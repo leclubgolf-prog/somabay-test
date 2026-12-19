@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S02"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S02"></script><script src="./golfs.js?v=S02"></script><script src="./fiches.js?v=S02"></script><script src="./somabay.js?v=S02"></script><script src="./engine.js?v=S02"></script><script src="./firebase-config.js?v=S02"></script>
+<title>Inscription · Somabay World Cup 2027</title>
+</head><body>
+<div id="sb-app">
+<main>
+<h1>Mon inscription</h1>
+<p class="sb-but" id="but">Inscrivez-vous en 1 minute avec votre mobile : un code SMS confirme que c’est bien vous. <b>C’est gratuit et ouvert à tous</b>, avec ou sans carte LeClub Golf.</p>
+
+<ol class="sb-etapes" aria-label="Étapes de l’inscription"><li id="e1" class="on">Mobile</li><li id="e2">Code</li><li id="e3">Pseudo</li><li id="e4">Région</li><li id="e5">Confirmation</li></ol>
+
+<section class="carte pk" id="s1">
+  <h2>1 · Votre numéro de mobile</h2>
+  <p class="sb-mu">Un seul compte par numéro. Votre numéro sert uniquement à vous reconnaître : il n’est jamais affiché aux autres joueurs.</p>
+  <label class="lb" for="tel">Mobile</label>
+  <input class="ch" id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" maxlength="20">
+  <p class="note">France : 06 ou 07. Outre-Mer : indicatif compris (par exemple +262, +687, +689).</p>
+  <p class="err" id="m1" role="alert"></p>
+  <button class="btn plein" id="b1" type="button">Recevoir mon code SMS</button>
+</section>
+
+<section class="carte pk cache" id="s2">
+  <h2>2 · Le code reçu par SMS</h2>
+  <p class="sb-mu">Nous avons envoyé un code à 6 chiffres au <b id="masq"></b>. Il confirme que ce numéro est bien le vôtre.</p>
+  <label class="lb" for="code">Code à 6 chiffres</label>
+  <input class="ch" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+  <p class="note sb-test">Site de test : aucun SMS n’est envoyé. Le code est <b id="ct"></b>.</p>
+  <p class="err" id="m2" role="alert"></p>
+  <button class="btn plein" id="b2" type="button">Valider mon code</button>
+  <div class="btns"><button class="btn alt" id="b2r" type="button">Changer de numéro</button></div>
+</section>
+
+<section class="carte pk cache" id="s2b">
+  <h2>Bon retour !</h2>
+  <p class="sb-mu">Ce numéro a déjà un compte Somabay World Cup 2027 : un seul compte par numéro. Vous retrouvez votre compte :</p>
+  <p id="retour" class="ok"></p>
+  <button class="btn plein" id="b2b" type="button">Retrouver mon compte</button>
+</section>
+
+<section class="carte pk cache" id="s3">
+  <h2>3 · Votre pseudo</h2>
+  <p class="sb-mu">C’est le nom que verront les autres joueurs à la table et dans les classements.</p>
+  <label class="lb" for="ps">Pseudo</label>
+  <input class="ch" id="ps" type="text" maxlength="14" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="MaxFairway">
+  <p class="note">De 2 à 14 caractères. Vous pourrez le changer dans votre profil.</p>
+  <p class="err" id="m3" role="alert"></p>
+  <button class="btn plein" id="b3" type="button">Continuer</button>
+</section>
+
+<section class="carte pk cache" id="s4">
+  <h2>4 · Votre région</h2>
+  <p class="sb-mu">Vous jouerez les qualifications sur les parcours de votre région, puis sa finale régionale. Avec une carte LeClub Golf, la région vient de votre golf de rattachement.</p>
+  <div class="choix" role="group" aria-label="Avez-vous une carte LeClub Golf ?">
+    <button class="chip" id="avec" type="button" aria-pressed="false">J’ai une carte LeClub Golf</button>
+    <button class="chip" id="sans" type="button" aria-pressed="false">Je n’ai pas de carte</button>
+  </div>
+  <div id="zc" class="cache" style="margin-top:14px">
+    <label class="lb" for="num">Numéro de ma carte</label>
+    <input class="ch" id="num" type="text" inputmode="numeric" maxlength="12" placeholder="1001 0001">
+    <p class="note sb-test">Site de test : cartes de démonstration <b>1001 0001</b> (UGOLF Mionnay), <b>1001 0002</b> (Golf Bourbon La Réunion), <b>1001 0003</b> (Golf de Saint-Cast, carte qui expire le 30/06/2027) et <b>1001 0004</b> (carte expirée).</p>
+    <p class="err" id="m4c" role="alert"></p>
+    <button class="btn plein" id="b4c" type="button">Lire ma carte</button>
+  </div>
+  <div id="zr" class="cache" style="margin-top:14px">
+    <p class="lb">Choisissez votre région (13 régions)</p>
+    <div class="choix" id="regs" role="radiogroup" aria-label="Région"></div>
+    <p class="err" id="m4r" role="alert"></p>
+    <button class="btn plein" id="b4r" type="button" style="margin-top:12px">Continuer</button>
+  </div>
+</section>
+
+<section class="carte pk cache" id="s5">
+  <h2>5 · Vérifiez et confirmez</h2>
+  <p class="sb-mu">Dernière étape : vérifiez votre région, car elle ne pourra plus changer.</p>
+  <dl class="recap">
+    <dt>Pseudo</dt><dd id="rp"></dd>
+    <dt>Mobile</dt><dd id="rt"></dd>
+    <dt>Carte LeClub Golf</dt><dd id="rc"></dd>
+    <dt>Golf de rattachement</dt><dd id="rg"></dd>
+    <dt>Région</dt><dd id="rr"></dd>
+  </dl>
+  <div class="lock" role="note"><span aria-hidden="true">🔒</span><div><b>Votre région sera bloquée jusqu’à la fin de la compétition</b> (finale nationale, octobre 2027). Vous ne pourrez pas en changer, même si votre carte expire ou si vous déménagez : c’est la règle pour tous les joueurs.</div></div>
+  <p class="err" id="m5" role="alert"></p>
+  <button class="btn plein" id="b5" type="button" style="margin-top:14px">Je confirme et j’entre dans le jeu</button>
+  <div class="btns"><button class="btn alt" id="b5r" type="button">Modifier ma région</button></div>
+</section>
+</main>
+</div>
+<style>
+.sb-etapes{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;counter-reset:i}
+.sb-etapes li{counter-increment:i;padding:4px 10px;border-radius:999px;border:1px solid #ffffff33;color:var(--mu);font-size:13px;font-weight:700}
+.sb-etapes li::before{content:counter(i) " · "}
+.sb-etapes li.on{border-color:var(--pk);color:var(--tx);background:#ff4fa31f}.sb-etapes li.ok{border-color:var(--tl);color:var(--tl)}
+main{max-width:620px;margin:0 auto}
+.recap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 6px}.recap dt{color:var(--mu)}.recap dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--pk);border-color:#fff;color:#0e0626}
+</style>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  if (SB.compte() && !/[?&]sbtest=nouveau/.test(location.search)) { location.replace(SB.lien('accueil')); return; }
+  SB.cadre({});
+  var st = { tel: '', h: '', pseudo: '', carte: null, golf: null, region: '' };
+  var show = function (id) { ['s1', 's2', 's2b', 's3', 's4', 's5'].forEach(function (s) { $(s).classList.toggle('cache', s !== id); });
+    var n = { s1: 1, s2: 2, s2b: 2, s3: 3, s4: 4, s5: 5 }[id]; for (var k = 1; k <= 5; k++) { $('e' + k).className = k < n ? 'ok' : (k === n ? 'on' : ''); }
+    var f = $(id).querySelector('input'); if (f && !f.closest('.cache')) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } } scrollTo(0, 0); };
+  $('ct').textContent = SB.CODE_TEST;
+  $('b1').onclick = function () { var n = SB.numero($('tel').value); if (!n) { $('m1').textContent = 'Numéro de mobile non reconnu : 10 chiffres commençant par 06 ou 07, ou l’indicatif de votre territoire (+262, +687…).'; return; } $('m1').textContent = ''; st.tel = n; $('masq').textContent = SB.masque(n); show('s2'); };
+  $('tel').onkeydown = function (e) { if (e.key === 'Enter') { $('b1').click(); } };
+  $('b2r').onclick = function () { show('s1'); };
+  $('b2').onclick = function () {
+    var c = $('code').value.replace(/\D/g, ''); if (c !== SB.CODE_TEST) { $('m2').textContent = c.length !== 6 ? 'Le code compte 6 chiffres.' : 'Code incorrect. Vérifiez le SMS reçu (site de test : ' + SB.CODE_TEST + ').'; return; }
+    $('m2').textContent = ''; $('b2').disabled = true; $('b2').textContent = 'Vérification…';
+    SB.empreinte(st.tel).then(function (h) { st.h = h; return SB.chercherNumero(h); }).then(function (r) {
+      $('b2').disabled = false; $('b2').textContent = 'Valider mon code';
+      if (r.etat === 'connu' && r.fiche) { st.connu = r.fiche; var g = r.fiche.g ? SB.golf(r.fiche.g) : null; $('retour').textContent = r.fiche.p + ' · ' + r.fiche.r + (g ? ' · ' + g.nom : ''); show('s2b'); return; }
+      show('s3');
+    });
+  };
+  $('code').onkeydown = function (e) { if (e.key === 'Enter') { $('b2').click(); } };
+  $('b2b').onclick = function () { var f = st.connu; var cp = f.c ? SB.carte(f.c) : null;
+    SB.enregistrer({ h: st.h, tel: SB.masque(st.tel), pseudo: f.p, region: f.r, golf: f.g || null, carte: f.c ? { num: f.c, fin: (SB.CARTES[f.c] || {}).fin || '', expiree: !(cp && cp.ok) } : null, depuis: f.t || new Date().toISOString(), retour: true });
+    location.href = SB.lien('accueil'); };
+  $('b3').onclick = function () { var p = $('ps').value.trim(); if (p.length < 2) { $('m3').textContent = 'Votre pseudo doit compter au moins 2 caractères.'; return; } if (!/^[\p{L}\p{N} _.\-']+$/u.test(p)) { $('m3').textContent = 'Lettres, chiffres, espace, tiret, point ou tiret bas seulement.'; return; } $('m3').textContent = ''; st.pseudo = p; show('s4'); };
+  $('ps').onkeydown = function (e) { if (e.key === 'Enter') { $('b3').click(); } };
+  var mode = function (avec) { $('avec').setAttribute('aria-pressed', String(avec)); $('sans').setAttribute('aria-pressed', String(!avec)); $('zc').classList.toggle('cache', !avec); $('zr').classList.toggle('cache', avec); };
+  $('avec').onclick = function () { mode(true); $('num').focus(); };
+  $('sans').onclick = function () { mode(false); st.carte = null; st.golf = null; };
+  $('regs').innerHTML = SB.regions.map(function (r) { return '<button class="chip" type="button" role="radio" aria-checked="false" data-r="' + SB.esc(r) + '">' + SB.esc(r) + '</button>'; }).join('');
+  $('regs').onclick = function (e) { var b = e.target.closest('[data-r]'); if (!b) { return; } st.region = b.getAttribute('data-r'); [].forEach.call($('regs').children, function (x) { x.setAttribute('aria-checked', String(x === b)); }); $('m4r').textContent = ''; };
+  $('b4c').onclick = function () { var r = SB.carte($('num').value); if (!r.ok) { $('m4c').textContent = r.why; return; } $('m4c').textContent = ''; st.carte = { num: r.num, fin: r.fin, expiree: false }; st.golf = r.golf; st.region = r.region; recap(); };
+  $('num').onkeydown = function (e) { if (e.key === 'Enter') { $('b4c').click(); } };
+  $('b4r').onclick = function () { if (!st.region || st.carte) { st.carte = null; st.golf = null; } if (!st.region) { $('m4r').textContent = 'Choisissez votre région pour continuer.'; return; } recap(); };
+  var recap = function () { var g = st.golf ? SB.golf(st.golf) : null; $('rp').textContent = st.pseudo; $('rt').textContent = SB.masque(st.tel); $('rc').textContent = st.carte ? 'n° ' + SB.carteTexte(st.carte.num) + ' · valable jusqu’au ' + SB.dateCourte(st.carte.fin) : 'Pas de carte (le jeu reste gratuit et ouvert à tous)';
+    $('rg').textContent = g ? g.nom + ' · ' + g.ville : '—'; $('rr').textContent = st.region + (st.carte ? ' (reprise de votre carte)' : ' (choisie par vous)'); show('s5'); };
+  $('b5r').onclick = function () { show('s4'); };
+  $('b5').onclick = function () {
+    $('b5').disabled = true; $('b5').textContent = 'Création du compte…';
+    var fiche = { p: st.pseudo, r: st.region, g: st.golf || '', c: st.carte ? st.carte.num : '', t: new Date().toISOString() };
+    SB.reserverNumero(st.h, fiche).then(function (r) {
+      if (!r.ok) { $('b5').disabled = false; $('b5').textContent = 'Je confirme et j’entre dans le jeu'; $('m5').textContent = 'Ce numéro a déjà un compte : un seul compte par numéro. Recommencez avec le code SMS pour le retrouver.'; return; }
+      SB.enregistrer({ h: st.h, tel: SB.masque(st.tel), pseudo: st.pseudo, region: st.region, golf: st.golf, carte: st.carte, depuis: fiche.t });
+      location.href = SB.lien('accueil');
+    });
+  };
+})();
+</script>
+<style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>

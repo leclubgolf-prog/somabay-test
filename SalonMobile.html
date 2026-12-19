@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script><script id="gc-route">(function(){var P={"TableMobile": "Prototype", "TableMobilePaysage": "Prototype", "GreencutTourMobile": "GreencutTour", "ModeJeuMobile": "ModeJeu", "ParcoursMobile": "Parcours", "ParcoursMobilePaysage": "Parcours", "ConnexionMobile": "Connexion", "ConnexionMobilePaysage": "Connexion", "OuvertureMobile": "Ouverture", "OuvertureMobilePaysage": "Ouverture", "LeagueTourMobile": "LeagueTour"};var R={};for(var k in P){if(!R[P[k]]||R[P[k]].indexOf('Paysage')>=0)R[P[k]]=k}var f=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');var pref=null;try{pref=localStorage.getItem('greencut.ui')}catch(e){}var wide=matchMedia('(min-width:1024px) and (min-height:500px) and (pointer:fine)').matches;var big=innerWidth>=1024;var want=pref||(wide?'desk':'mob');var q=location.search.replace(/([?&])o=[hv](&|$)/,'$1').replace(/[?&]$/,'');if(want==='desk'&&P[f]){location.replace(P[f]+'.html'+q+location.hash);return}if(want==='mob'&&R[f]){location.replace(R[f]+'.html'+q+location.hash);return}window.GCUI={desk:!!R[f],other:R[f]||P[f]||'',wide:wide,big:big};})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0618">
+<title>Practice à plusieurs · Somabay World Cup 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Titillium+Web:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0b0618;--pn:#170c33;--ln:#ffffff26;--tx:#f3eefc;--mu:#b9acd6;--pk:#ff4fa3;--go:#ffd166;--tl:#5eead4}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font-family:'Titillium Web',system-ui,sans-serif}
+body{padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.w{max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.logo{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:26px;letter-spacing:1px;color:var(--pk);text-shadow:0 0 14px #ff4fa388}
+.back{color:var(--mu);font-size:15px;text-decoration:none;border:2px solid var(--ln);border-radius:999px;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center}
+h1{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:30px;margin:6px 0 4px}
+p.sub{margin:0 0 14px;color:var(--mu);font-size:16px;line-height:1.4}
+.card{background:var(--pn);border:2px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mu);margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase}
+input{width:100%;min-height:50px;border-radius:12px;border:2px solid #ffffff44;background:#0e0626;color:var(--tx);font:600 20px 'Titillium Web',sans-serif;padding:0 14px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-width:52px;min-height:48px;border-radius:999px;border:2px solid #ffffff44;background:transparent;color:var(--tx);font:700 20px 'Barlow Condensed',sans-serif;font-style:italic;cursor:pointer}
+.chip.on{background:var(--pk);border-color:#fff;color:#0e0626}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:999px;border:3px solid #fff;background:var(--pk);color:#0e0626;font:800 22px 'Barlow Condensed',sans-serif;font-style:italic;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--tx);border-color:#ffffff66}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.code{font:800 56px 'Barlow Condensed',sans-serif;font-style:italic;letter-spacing:8px;color:var(--go);text-align:center;text-shadow:0 0 16px #ffd16666;margin:4px 0}
+.seat{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:1px solid #ffffff1a;font-size:18px}.seat:last-child{border:0}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--tl);box-shadow:0 0 8px var(--tl)}.dot.ai{background:#8f84ad;box-shadow:none}
+.tag{margin-left:auto;font-size:14px;color:var(--mu)}
+.msg{word-break:break-word;min-height:22px;color:var(--go);font-size:16px;margin:8px 0}.err{color:#ff8fb8}
+.note{font-size:14px;color:var(--mu);line-height:1.4}
+.hide{display:none!important}
+.tvrow{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #ffffff1a;font-size:17px}.tvrow:last-child{border:0}
+.tvrow .nm{flex:1;min-width:0}.tvrow .nm small{display:block;color:var(--mu);font-size:14px}.tvrow .st{font-size:14px;color:var(--go);white-space:nowrap}
+.tvrow.off .nm,.tvrow.off .st{opacity:.6}.tvrow.ok .st{color:var(--tl)}
+.tvb{min-height:44px;min-width:96px;border-radius:999px;border:2px solid var(--tl);background:transparent;color:var(--tl);font:700 16px 'Titillium Web',sans-serif;cursor:pointer;padding:0 12px}
+.tvb[aria-pressed="true"]{background:var(--tl);color:#0e0626}.tvb[disabled]{opacity:.45;cursor:not-allowed}
+.fdot{width:10px;height:10px;border-radius:50%;flex:none;background:#8f84ad}.fdot.on{background:#3ddc84}.fdot.game{background:var(--go)}
+.bet{color:var(--tl);font-weight:700}.nobet{color:var(--go)}
+.tst{margin-top:14px;border:2px dashed #ffffff33;border-radius:14px;padding:10px 12px}.tst .btn{min-height:44px;font-size:17px}
+@media (orientation:landscape) and (max-height:480px){h1{font-size:24px}.code{font-size:44px}.w{max-width:780px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{margin-bottom:8px}}
+</style>
+<script src="./firebase-config.js?v=S02"></script><script src="./golfs.js?v=S02"></script><script src="./fiches.js?v=S02"></script><script src="./somabay.js?v=S02"></script><script src="./engine.js?v=S02"></script><script src="./multiplayer.js?v=S02"></script><script src="./presence.js?v=S02"></script>
+<meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<style id="sb-salon">.logo.sbn{text-transform:none;font-size:22px;letter-spacing:0}</style></head><body><div class="w">
+<div class="top"><span class="logo sbn">Somabay World Cup 2027</span><a class="back" href="Practice.html">← Practice</a></div>
+
+<section id="vCreate" class="hide"><h1>Créer une table</h1>
+<p class="sub">Vous êtes l’hôte : la partie tourne sur votre appareil. Gardez cette page ouverte jusqu’à la fin.</p>
+<div class="grid"><div>
+<div class="card"><label for="ps1">Votre pseudo</label><input id="ps1" maxlength="14" autocomplete="off" autocapitalize="off"></div>
+<div class="card"><label>Places à la table (joueurs réels + simulés)</label><div class="chips" id="np"></div>
+<p class="note" id="crs" style="margin:10px 0 0"></p></div></div>
+<div><div class="card" id="tvc"><label>Inviter mes favoris en ligne</label><p class="note" id="tvn" style="margin:0 0 6px"></p><div id="tvl"></div><p class="msg" id="tvm"></p></div>
+<div id="pre"><button class="btn" id="mk">Créer la table</button></div>
+<div id="room" class="hide"><div class="card"><label>Code de la table</label><div class="code" id="code"></div>
+<button class="btn alt" id="cp" style="min-height:46px;font-size:19px">Copier le lien d’invitation</button></div>
+<div class="card"><label>Joueurs</label><div id="seats"></div></div>
+<div class="card"><label>Prêt à jouer ?</label><p class="note" id="bt1" style="margin:0 0 10px"></p><button class="btn" id="bet1">Je suis prêt</button><button class="btn alt hide" id="rc1" style="margin-top:8px;min-height:46px;font-size:18px">Recharger le solde de démonstration</button></div>
+<p class="msg" id="wt1"></p>
+<button class="btn" id="go" disabled>Lancer la partie</button>
+<p class="note" style="margin-top:8px">Les places libres sont tenues par des joueurs simulés. Un joueur qui ne répond pas pendant 60 secondes est couché automatiquement.</p></div></div></div>
+<div class="msg" id="m1"></div></section>
+
+<section id="vJoin" class="hide"><h1>Rejoindre une table</h1>
+<p class="sub">Entrez le code que l’hôte vous a communiqué.</p>
+<div class="grid"><div><div class="card"><label for="ps2">Votre pseudo</label><input id="ps2" maxlength="14" autocomplete="off" autocapitalize="off"></div>
+<div class="card" id="cj"><label for="cd">Code de la table</label><input id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:28px"></div>
+<button class="btn" id="jn">Rejoindre</button></div>
+<div id="wait" class="hide"><div class="card"><label>En attente de l’hôte</label><div id="seats2"></div></div>
+<div class="card"><label>Prêt à jouer ?</label><p class="note" id="bt2" style="margin:0 0 10px"></p><button class="btn" id="bet2">Je suis prêt</button><button class="btn alt hide" id="rc2" style="margin-top:8px;min-height:46px;font-size:18px">Recharger le solde de démonstration</button></div><p class="note">La partie démarrera dès que l’hôte la lance : cette page s’ouvrira toute seule sur la table.</p></div></div>
+<div class="msg" id="m2"></div></section>
+
+<div class="tst"><p class="note" style="margin:0 0 8px">TEST : voir le bandeau qu’un favori reçoit quand vous l’invitez.</p><button class="btn alt" id="tvdemo">✉ Simuler une invitation à une table</button></div>
+<p class="note" style="margin-top:16px">Practice : la partie ne compte pour rien. Site de test : pseudos et parties de démonstration uniquement. La table ne garde rien après la partie.</p>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id); const q = new URLSearchParams(location.search); const mode = q.get('m') === 'join' ? 'join' : 'create';
+  const MP = window.GreencutMP; let ad = null; let nP = 6; let code = ''; let stop = null;
+  // V83 (EVO 18) : favoris invités, mise de chacun
+  const G = window.GreencutEngine; const TV = G.tinv; const FV = G.fav; const WL = G.wallet; let sent = {}; let picked = []; let lobby = null; let mySeat = -1; let myBet = false;
+  let ps = 'MaxFairway'; try { ps = localStorage.getItem('greencut.pseudo') || ps; } catch (x) { }
+  $('ps1').value = ps; $('ps2').value = ps; $(mode === 'join' ? 'vJoin' : 'vCreate').classList.remove('hide');
+  const pseudo = (id) => { const v = ($(id).value || '').trim().replace(/[<>&"']/g, '').slice(0, 14) || 'Joueur'; try { localStorage.setItem('greencut.pseudo', v); } catch (x) { } return v; };
+  const say = (id, t, e) => { const m = $(id); m.textContent = t || ''; m.className = 'msg' + (e ? ' err' : ''); };
+  const conn = async (id) => { say(id, 'Connexion…'); try { ad = ad || await MP.fbAdapter(); say(id, ''); return ad; } catch (e) { say(id, 'Connexion impossible : ' + (e.message || e), true); return null; } };
+  const crsId = GreencutEngine.courseSaved(); const ci = GreencutEngine.courseInfo(crsId); $('crs').textContent = 'Parcours : ' + (ci ? ci.name : 'Augusta National') + ' (choisi à l’étape précédente).';
+  const np = $('np'); [4, 5, 6].forEach((n) => { const b = document.createElement('button'); b.className = 'chip' + (n === nP ? ' on' : ''); b.textContent = n; b.onclick = () => { nP = n; [...np.children].forEach((c) => c.classList.toggle('on', Number(c.textContent) === n)); picked = picked.slice(0, TV.maxFor(n)); drawFav(); }; np.appendChild(b); });
+  const listSeats = (el, lobby, total) => { el.innerHTML = ''; const have = lobby.seats; for (let i = 0; i < total; i++) { const s = have.find((x) => x.seat === i); const d = document.createElement('div'); d.className = 'seat'; d.innerHTML = '<span class="dot' + (s ? '' : ' ai') + '"></span><span></span><span class="tag"></span>'; d.children[1].textContent = s ? s.pseudo : 'Joueur simulé'; d.children[2].textContent = s ? (i === 0 ? 'hôte' : 'connecté') : 'place libre'; if (s) { const b = document.createElement('span'); b.className = s.bet ? 'bet' : 'nobet'; b.textContent = s.bet ? ' · prêt ✓' : ' · pas encore prêt'; d.children[2].appendChild(b); } el.appendChild(d); } };
+  // Liste des favoris à inviter (avant la création : cocher ; après : « Inviter » et l'état de chaque invitation)
+  const seatedUids = () => (lobby ? lobby.seats.map((x) => x.uid) : [FV.myId()]);
+  const drawFav = () => { if (!$('tvl')) { return; } const R0 = TV.rows({ nP, sent, seated: seatedUids(), picked }); const el = $('tvl'); el.innerHTML = '';
+    $('tvn').textContent = R0.max ? 'Jusqu’à ' + R0.max + ' favori' + (R0.max > 1 ? 's' : '') + ' pour une table de ' + nP + ' places. Ils reçoivent un bandeau et ont 2 minutes pour répondre.' : '';
+    if (R0.none) { const p = document.createElement('p'); p.className = 'note'; p.style.margin = '0'; p.textContent = R0.noneTxt; el.appendChild(p); return; }
+    R0.rows.forEach((r) => { const d = document.createElement('div'); d.className = r.cls; d.innerHTML = '<span class="fdot"></span><span class="nm"><span></span><small></small></span>'; d.firstChild.className = 'fdot ' + r.st;
+      d.querySelector('.nm span').textContent = '★ ' + r.name; d.querySelector('small').textContent = r.why || r.stTxt;
+      if (r.status) { const t = document.createElement('span'); t.className = 'st'; t.textContent = r.status; d.appendChild(t); }
+      else { const b = document.createElement('button'); b.type = 'button'; b.className = 'tvb'; b.disabled = !r.can;
+        if (!code) { b.setAttribute('aria-pressed', r.on ? 'true' : 'false'); b.textContent = r.on ? '✓ Coché' : 'Cocher'; b.onclick = () => { picked = r.on ? picked.filter((u) => u !== r.uid) : picked.concat(r.uid); drawFav(); }; }
+        else { b.textContent = 'Inviter'; b.onclick = () => { sendTo([r]); }; }
+        b.setAttribute('aria-label', (code ? 'Inviter ' : 'Cocher ') + r.name); d.appendChild(b); }
+      el.appendChild(d); }); };
+  const sendTo = (list) => { const free = Math.max(0, nP - (lobby ? lobby.seats.length : 1)); const r = TV.invite(code, { course: crsId, places: free, nP }, list); Object.assign(sent, r.sent); picked = []; say('tvm', r.msg); drawFav(); };
+  TV.onAnswer = (p) => { if (TV.answered(sent, p, code)) { say('tvm', p.n + (p.r === 'oui' ? ' a accepté : il arrive à la table.' : ' a refusé l’invitation.')); drawFav(); } };
+  FV.watch(drawFav); setInterval(drawFav, 1000); drawFav();
+  // Mise de chacun : 10 000 pts pris au lancement sur son propre solde
+  const drawBet = (k) => { const w = WL.get(); const can = TV.canStake(w); $('bt' + k).textContent = myBet ? 'C’est noté : 10 000 jetons offerts pour cette partie, jamais crédités.' : TV.stakeTxt(w);
+    const b = $('bet' + k); b.disabled = myBet || !can; b.textContent = myBet ? '✓ Je suis prêt' : 'Je suis prêt'; $('rc' + k).classList.toggle('hide', myBet || can); };
+  const doBet = async (k) => { if (!TV.canStake()) { drawBet(k); return; } $('bet' + k).disabled = true; try { await MP.setBet(ad, code, mySeat); myBet = true; } catch (e) { say(k === 1 ? 'm1' : 'm2', 'Réponse non enregistrée : ' + (e.message || e), true); } drawBet(k); };
+  [1, 2].forEach((k) => { $('bet' + k).onclick = () => doBet(k); $('rc' + k).onclick = () => { WL.reset(); drawBet(k); }; });
+  $('tvdemo').onclick = () => { TV.demo(); };
+  $('mk').onclick = async () => {
+    const a = await conn('m1'); if (!a) { return; } $('mk').disabled = true; const p = pseudo('ps1');
+    try { code = await MP.createTable(a, { nP, course: crsId, pseudo: p }); } catch (e) { say('m1', 'Création impossible : ' + (e.message || e), true); $('mk').disabled = false; return; }
+    $('pre').classList.add('hide'); $('room').classList.remove('hide'); mySeat = 0; drawBet(1); if (picked.length) { const F0 = FV.load(); sendTo(F0.list.filter((f) => picked.indexOf(f.uid) >= 0)); } drawFav(); $('code').textContent = code; $('ps1').disabled = true; np.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    stop = MP.watchLobby(a, code, (l) => { lobby = l; listSeats($('seats'), l, l.meta.nP); const me = l.seats.find((x) => x.seat === 0); myBet = !!(me && me.bet); drawBet(1);
+      Object.keys(sent).forEach((u) => { if (l.seats.some((x) => x.uid === u)) { sent[u].r = 'oui'; } }); drawFav();
+      const wt = TV.waitTxt(l.seats); say('wt1', wt); $('go').disabled = !!wt; });
+    $('cp').onclick = () => { const url = location.href.replace(/SalonMobile\.html.*$/, 'SalonMobile.html?m=join&code=' + code); const b = $('cp'); const ok = (t, m) => { b.textContent = t; b.style.background = '#5eead4'; b.style.color = '#0e0626'; b.style.borderColor = '#5eead4'; say('m1', m); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = 'Copier le lien d’invitation'; b.style.background = ''; b.style.color = ''; b.style.borderColor = ''; }, 2500); }; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => ok('✓ Lien copié', 'Lien copié : envoyez-le aux autres joueurs.'), () => ok('Code : ' + code, 'Copie impossible : communiquez le code ' + code + ' aux autres joueurs.')); };
+    $('go').onclick = async () => { $('go').disabled = true; if (!MP.payStake(code, 0)) { say('m1', 'Solde insuffisant pour la mise : rechargez le solde de démonstration.', true); myBet = false; drawBet(1); return; } await MP.startGame(a, code); if (stop) { stop(); } location.href = 'TableMobile.html?mp=' + code + '&seat=0'; };
+  };
+  $('jn').onclick = async () => {
+    const a = await conn('m2'); if (!a) { return; } const c = ($('cd').value || '').trim(); if (c.length < 5) { say('m2', 'Le code comporte 5 caractères.', true); return; }
+    $('jn').disabled = true; const r = await MP.joinTable(a, c, { pseudo: pseudo('ps2') }); if (r.error) { say('m2', r.error, true); $('jn').disabled = false; return; }
+    say('m2', 'Vous êtes à la table ' + r.code + '.'); code = r.code; mySeat = r.seat; drawBet(2); $('cj').classList.add('hide'); $('jn').classList.add('hide'); $('ps2').disabled = true; $('wait').classList.remove('hide');
+    stop = MP.watchLobby(a, r.code, (l) => { listSeats($('seats2'), l, l.meta.nP); const me = l.seats.find((x) => x.seat === r.seat); myBet = !!(me && me.bet); drawBet(2); if (l.meta.state === 'playing') { if (stop) { stop(); } if (myBet) { MP.payStake(r.code, r.seat); } location.href = 'TableMobile.html?mp=' + r.code + '&seat=' + r.seat; } });
+  };
+  if (q.get('code')) { $('cd').value = String(q.get('code')).toUpperCase().slice(0, 5); }
+  // V83 : « Accepter » sur le bandeau d'invitation ouvre le salon avec ?auto=1 : on rejoint la table tout seul
+  if (mode === 'join' && q.get('auto') === '1' && q.get('code')) { $('jn').click(); }
+  if (mode === 'join') { $('tvc').classList.add('hide'); }
+})();
+</script><style id="gc-switch-css">#gc-switch{position:fixed;left:10px;bottom:10px;z-index:99999;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:#0e0626ee;border:1px solid #ffffff55;color:#f3eefc;font:700 12px 'Titillium Web',system-ui,sans-serif;text-decoration:none;opacity:1;transition:opacity .3s,transform .3s}#gc-switch.off{opacity:0;transform:translateY(12px);pointer-events:none}</style><script>(function(){function go(){var u=window.GCUI;if(!u||!u.other)return;var stay=!u.desk&&(u.wide||u.big||innerWidth>=1024);if(!u.desk&&!stay)return;var a=document.createElement('a');a.id='gc-switch';a.href=u.other+'.html'+location.search.replace(/([?&])o=[hv](&|$)/,'$1').replace(/[?&]$/,'');a.textContent=u.desk?'Version mobile':'Version ordinateur';a.title=u.desk?'Afficher la version mobile du jeu':'Afficher la version ordinateur du jeu';a.addEventListener('click',function(){try{localStorage.setItem('greencut.ui',u.desk?'mob':'desk')}catch(e){}});document.body.appendChild(a);if(stay)return;var intro=true;setTimeout(function(){intro=false;a.classList.add('off')},5000);addEventListener('mousemove',function(e){if(intro)return;var r=a.getBoundingClientRect();var near=e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6;if(near&&a.classList.contains('off')&&document.elementsFromPoint){var u=document.elementsFromPoint(e.clientX,e.clientY).filter(function(x){return x!==a&&!a.contains(x)})[0];if(u&&u.closest&&u.closest('a,button,input,select,[onclick]'))near=false}a.classList.toggle('off',!near)})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script><style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>

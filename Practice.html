@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S02"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S02"></script><script src="./golfs.js?v=S02"></script><script src="./fiches.js?v=S02"></script><script src="./somabay.js?v=S02"></script><script src="./engine.js?v=S02"></script><script src="./firebase-config.js?v=S02"></script><script src="./presence.js?v=S02"></script>
+<title>Practice · Somabay World Cup 2027</title>
+</head><body>
+<div id="sb-app">
+<main>
+<h1>Practice</h1>
+<p class="sb-but">Le Practice sert à découvrir la table, sans enjeu : <b>des parties libres qui ne comptent pour rien</b>. Choisissez un parcours du réseau, puis jouez seul ou avec vos favoris.</p>
+<div id="secours"></div>
+<div class="carte go" style="display:flex;gap:12px;align-items:flex-start"><span aria-hidden="true" style="font-size:22px">🎁</span><div><b>10 000 jetons offerts à chaque partie.</b> <span class="sb-mu">Ils servent seulement pendant la partie : à la fin, ils disparaissent. Rien n’est crédité, et la partie ne compte ni pour le classement ni pour la qualification.</span></div></div>
+<div id="encours"></div>
+
+<div class="grille">
+<section class="carte" aria-labelledby="t1">
+  <h2 id="t1">1 · Choisissez un parcours</h2>
+  <p class="sb-mu sb-pt" id="nb"></p>
+  <label class="lb" for="q">Rechercher un golf ou une ville</label>
+  <input class="ch" id="q" type="search" placeholder="Nom du golf, ville ou code postal" autocomplete="off">
+  <label class="lb" for="reg" style="margin-top:10px">Région</label>
+  <select class="ch" id="reg"></select>
+  <div class="golfs reg" id="liste" role="listbox" aria-label="Parcours du réseau" style="margin-top:10px"></div>
+</section>
+<section class="carte pk" aria-labelledby="t2" id="jeu">
+  <h2 id="t2">2 · Jouez</h2>
+  <div id="sel"></div>
+  <a class="btn plein" id="solo" href="#" style="margin-top:12px">Jouer seul ▶︎</a>
+  <p class="note">Seul face à des joueurs simulés, de 4 à 6 places à la table.</p>
+  <div id="multi">
+    <a class="btn tl plein" id="amis" href="#" style="margin-top:12px">Inviter mes favoris</a>
+    <a class="btn alt plein" id="code" href="#" style="margin-top:10px">Rejoindre une table avec un code</a>
+    <p class="note">Vous créez une table de 4 à 6 places et vous invitez vos favoris en ligne : les places libres sont tenues par des joueurs simulés. Chacun reçoit ses 10 000 jetons offerts.</p>
+  </div>
+</section>
+</div>
+</main>
+</div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var c = SB.compte(); if (!c) { return; }
+  SB.cadre({});
+  if (!SB.MULTI) { $('secours').innerHTML = '<p class="sb-secours">' + SB.secours + '</p>'; $('multi').innerHTML = '<p class="note">' + SB.secours + '</p>'; }
+  var E = window.GreencutEngine; var sel = E.courseSaved();
+  try { var g0 = JSON.parse(localStorage.getItem('greencut.partie') || 'null'); if (g0 && g0.s && !(g0.s.gate)) { var cid = g0.s.course; var gg = SB.golf(cid);
+    $('encours').innerHTML = '<div class="carte tl"><b>Une partie de Practice est en cours' + (gg ? ' sur ' + SB.esc(gg.nom) : '') + '.</b> <span class="sb-mu">Reprenez-la, ou choisissez un parcours ci-dessous : une nouvelle partie remplace la partie en cours.</span><div class="btns"><a class="btn tl" href="TableMobile.html">Reprendre ma partie ▶︎</a></div></div>'; } } catch (e) { /* rien */ }
+  $('reg').innerHTML = '<option value="">Toutes les régions (' + SB.golfs.length + ' parcours)</option>' + SB.regions.map(function (r) { var n = SB.golfs.filter(function (g) { return g.region === r; }).length; return '<option value="' + SB.esc(r) + '">' + SB.esc(r) + ' (' + n + ')</option>'; }).join('');
+  $('reg').value = c.region;
+  var tags = function (g) { var t = ''; if (g.id === SB.nationale) { t += '<span class="tag go">Finale nationale</span>'; } if (SB.estFinale(g.id)) { t += '<span class="tag vi">Finale régionale</span>'; } if (c.golf === g.id) { t += '<span class="tag tl">Mon golf</span>'; } return t; };
+  var draw = function () {
+    var q = SB.norm($('q').value.trim()); var r = $('reg').value;
+    var L = SB.golfs.filter(function (g) { return (!r || g.region === r) && (!q || SB.norm(g.nom + ' ' + g.ville + ' ' + g.cp + ' ' + g.dep).indexOf(q) >= 0); });
+    $('nb').textContent = L.length + ' parcours' + (r ? ' en ' + r : ' dans les 13 régions') + '. Les parcours de finale sont signalés.';
+    var by = {}; L.forEach(function (g) { (by[g.region] = by[g.region] || []).push(g); });
+    var html = Object.keys(by).sort(function (a, b) { return SB.norm(a) < SB.norm(b) ? -1 : 1; }).map(function (rg) { return (r ? '' : '<h3>' + SB.esc(rg) + '</h3>') + by[rg].map(function (g) {
+      return '<button class="golf' + (g.id === sel ? ' on' : '') + '" type="button" role="option" aria-selected="' + (g.id === sel) + '" data-id="' + g.id + '"><b>' + SB.esc(g.nom) + '</b><small>' + SB.esc(g.ville) + ' · ' + g.cp + ' · ' + SB.esc(g.dep) + '</small><span class="tg">' + tags(g) + '</span></button>'; }).join(''); }).join('');
+    $('liste').innerHTML = html || '<p class="sb-mu">Aucun golf trouvé. Essayez un autre nom, une ville ou une autre région.</p>';
+  };
+  var pick = function () {
+    var g = SB.golf(sel); var C = window.SB_COURSES[sel];
+    $('sel').innerHTML = g ? '<p style="margin:0"><b style="font-size:18px">' + SB.esc(g.nom) + '</b><br><span class="sb-mu">' + SB.esc(g.ville) + ' (' + g.cp + ') · ' + SB.esc(g.region) + ' · Par 72</span></p><p class="note">' + SB.esc(C ? C.tip : '') + '</p>' : '<p class="sb-mu">Choisissez un parcours dans la liste.</p>';
+    $('solo').textContent = 'Jouer seul ▶︎';
+  };
+  $('liste').onclick = function (e) { var b = e.target.closest('[data-id]'); if (!b) { return; } sel = b.getAttribute('data-id'); E.courseSave(sel); draw(); pick(); if (innerWidth < 900) { $('jeu').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  var nouvelle = function () { E.courseSave(sel); try { localStorage.removeItem('greencut.partie'); localStorage.removeItem('greencut.abandon'); } catch (e) { /* rien */ } };
+  $('solo').onclick = function (e) { e.preventDefault(); nouvelle(); location.href = 'TableMobile.html'; };
+  if (SB.MULTI) { $('amis').onclick = function (e) { e.preventDefault(); E.courseSave(sel); location.href = 'SalonMobile.html?m=create'; }; $('code').onclick = function (e) { e.preventDefault(); location.href = 'SalonMobile.html?m=join'; }; }
+  $('q').oninput = draw; $('reg').onchange = draw;
+  draw(); pick();
+})();
+</script>
+<style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>
