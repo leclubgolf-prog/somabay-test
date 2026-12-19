@@ -1646,7 +1646,7 @@ const TINV = {
   canStake(w) { w = w || WALLET.get(); return w.pts >= this.STAKE; },
   stakeTxt(w) { w = w || WALLET.get(); return this.canStake(w) ? '10 000 jetons offerts à chacun pour cette partie de Practice : ils ne sont jamais crédités. Touchez « Je suis prêt ».'
     : 'Solde insuffisant pour la mise (' + w.pts.toLocaleString('fr-FR').replace(/ | /g, ' ') + ' pts) : rechargez le solde de démonstration pour continuer le test.'; },
-  waitTxt(seats) { const w = (seats || []).filter((s) => !s.bet).map((s) => s.pseudo); return w.length ? 'En attente de la mise de ' + w.join(', ') + '.' : ''; },
+  waitTxt(seats) { const w = (seats || []).filter((s) => !s.bet).map((s) => s.pseudo); return w.length ? 'En attente de : ' + w.join(', ') + '.' : ''; },
   // Bouton TEST du salon : une invitation de test s'affiche en haut de l'écran
   demo() { const F = FAV.load(); const f = F.list[0]; const I = this.load(); I.got = I.got.filter((g) => !g.demo); this.save(I);
     return this.receive({ n: f ? f.name : 'Jo_Drive', c: 'TEST1', co: 'augusta', p: 3, np: 6, demo: true }); }

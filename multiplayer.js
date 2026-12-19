@@ -111,7 +111,7 @@
       startTick(eng, ctl);
       let last = -1; ctl.stop.push(ad.on(T(code) + '/view/' + seat, (txt) => { if (!txt) { return; } let v; try { v = JSON.parse(txt); } catch (x) { return; } if (v.seq <= last) { return; } last = v.seq; if (v.abd) { ctl.abdSeen = true; } eng.mpApplyView(v);
         if (quitted) { return; } if (v.abd && !ctl.abdDone) { ctl.abdDone = true; credit(code, Math.max(0, v.abd.chips || 0)); eng.setState({ mpAbd: true }); wSync(); }
-        if (ctl.abdDone) { eng.setState({ tableMsg: 'Vous avez été retiré de la partie après 3 tours sans action : abandon, mise perdue, jetons restants recrédités sur votre solde. Vous regardez la fin de la partie.' }); } }));
+        if (ctl.abdDone) { eng.setState({ tableMsg: 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas. Vous regardez la fin de la partie.' }); } }));
       return ctl;
     }
     // ----- hôte : fait tourner la partie -----
@@ -141,7 +141,7 @@
     const origAct = eng.heroAct.bind(eng); eng.heroAct = (k, to, st) => { const who = st === undefined ? 0 : st; if (!ctl.auto) { idle[who] = 0; } return origAct(k, to, st); };
     const quitReq = {}; ctl.quitReq = quitReq;
     const abandonSeat = (who) => { const s = eng.state; const st = s.stacks.slice(); abd[who] = { chips: Math.max(0, st[who]), self: !!quitReq[who] }; st[who] = 0; const upd = { stacks: st };
-      if (who === 0) { const nv = credit(code, abd[0].chips); if (nv) { upd.pts = nv.pts; } upd.tableMsg = 'Vous avez été retiré de la partie après 3 tours sans action : abandon, mise perdue, jetons restants recrédités sur votre solde.'; }
+      if (who === 0) { const nv = credit(code, abd[0].chips); if (nv) { upd.pts = nv.pts; } upd.tableMsg = 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas.'; }
       if (who !== 0) { delete eng._humans[who]; }
       eng.setState(upd); tryNext(); nxUpdate(); };
     const holeKey = () => { const s = eng.state; return s.hole + '|' + s.h.phase + '|' + s.h.turn + '|' + s.h.round + '|' + s.h.pot + '|' + (s.turnSeat === undefined ? '' : s.turnSeat); };

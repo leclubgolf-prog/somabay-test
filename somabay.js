@@ -137,25 +137,89 @@
     gateTitle: 'Practice · partie libre',
     gateIntro: '10 000 jetons offerts pour cette partie. Elle ne compte pour rien : à la fin, les jetons disparaissent, rien n’est crédité.',
     start: 'Jouer avec 10 000 jetons offerts',
-    quit: 'Quitter, c’est arrêter votre partie de Practice. Elle ne comptait pour rien : les jetons disparaissent, rien n’est crédité. Les autres joueurs continuent sans vous.'
+    quit: 'Quitter la partie : rien n’est perdu, cette partie de Practice ne compte pas. Les jetons disparaissent, rien n’est crédité. Les autres joueurs continuent sans vous.'
   };
+  // Somabay n'a ni fees, ni points, ni solde, ni mise (décision de Cédric du 19/12/2026) : tout texte affiché par les pages de jeu
+  // reprises de Greencut passe par ce dictionnaire. Une mise au poker devient une « enchère », miser devient « enchérir »
+  // ou « engager des jetons ». Le test outils/somabay/e2e_mots.py échoue si l'un de ces mots reste visible.
+  var NBSP = '[\\d\u00a0\u202f ]';
+  var MOTS = [
+    // quitter une partie de Practice : rien n'est perdu, la partie ne compte pas
+    [/Quitter et perdre ma mise/g, 'Quitter la partie'],
+    [/Partie (\d+) abandonnée : mise perdue(, jetons restants recrédités)?/g, 'Partie $1 quittée : elle ne compte pas'],
+    [/Partie abandonnée/g, 'Partie quittée'],
+    [new RegExp('[+−-]?' + NBSP + '+ pts recrédités', 'g'), ''], [/[+−-]?0 pt rendu/g, ''],
+    [/ ?Votre score est enregistré tout de suite et vos [\d\u00a0\u202f ]+ pts de jetons sont recrédités\. Ce n’est pas un abandon\./g, ' Votre score est enregistré tout de suite. Ce n’est pas un abandon.'],
+    [/Vous avez quitté la table : la mise de départ \(10 000 pts\) est perdue ; [^.]*\./g, 'Vous avez quitté la partie : rien n’est perdu, cette partie de Practice ne compte pas.'],
+    [/Vous avez quitté la table : les 10 000 pts engagés dans cette partie sont perdus\./g, 'Vous avez quitté la partie : rien n’est perdu, cette partie de Practice ne compte pas.'],
+    [/^Vos jetons ont été recrédités\.$/g, 'Les jetons de cette partie disparaissent : en Practice, rien n’est crédité.'],
+    [/Partie (\d+) : mise de départ/g, 'Partie $1 : 10 000 jetons offerts'],
+    [/Partie (\d+) : retour des jetons/g, 'Partie $1 : jetons rendus au jeu'],
+    [/ · recrédités sur votre solde à la fin de la partie/g, ''],
+    [/Vous n’avez plus de jetons\. Recharger 10 000 pts contre 100 fees \?[^]*$/g, 'Vous n’avez plus de jetons.'],
+    [/En attente de la mise de /g, 'En attente de : '],
+    // aides et table (vocabulaire du poker)
+    [/conseil de mise/g, 'conseil de jeu'], [/[Aa]ide à la mise/g, function (m) { return m.charAt(0) === 'A' ? 'Aide au jeu' : 'aide au jeu'; }],
+    [/options de mise/g, 'options de relance'], [/Montant de la mise/g, 'Montant de la relance'],
+    [/Aucune mise à suivre/g, 'Rien à suivre'], [/la mise à suivre/g, 'ce qu’il faut suivre'],
+    [/La mise est trop chère pour vos chances/g, 'Suivre coûte trop cher pour vos chances'],
+    [/avant de miser gros/g, 'avant d’engager beaucoup de jetons'],
+    [/personne n’a misé/g, 'personne n’a encore engagé de jetons'],
+    [/\bMISE (?=\d)/g, 'ENCHÈRE '], [/\bMiser(?= \d|$)/g, 'Enchérir'], [/(\S) mise (?=\d)/g, '$1 enchérit '],
+    // leçons « Apprendre »
+    [/Mises et bluff/g, 'Enchères et bluff'], [/Les mises/g, 'Les enchères'], [/Pas de mises/g, 'Pas d’enchères'],
+    [/vous n’avez rien à miser/g, 'vous n’engagez aucun jeton'], [/Un trou avec mises/g, 'Un trou avec enchères'],
+    [/c’est miser tous ses jetons/g, 'c’est engager tous ses jetons'], [/Miser tous ses jetons/g, 'Engager tous ses jetons'],
+    [/Passer sans miser/g, 'Passer sans enchérir'], [/jetons misés/g, 'jetons engagés'],
+    [/(\d[\d\u00a0\u202f ]*) points de jetons/g, '$1 jetons'],
+    [/(\d+) points? à cocher/g, function (m, n) { return n + (n === '1' ? ' élément' : ' éléments') + ' à cocher'; }],
+    [/Points cochés/g, 'Éléments cochés'], [/un point vous paraît flou/g, 'un élément vous paraît flou'], [/les points ci-dessus/g, 'les éléments ci-dessus'],
+    // dernier filet : mots isolés
+    [/\b([Ll]a|[Dd]e|[Qq]ue) (mises?|miser)\b/g, function (m, a, w) { var e = { l: 'l', d: 'd', q: 'qu' }[a.charAt(0).toLowerCase()]; if (a.charAt(0) !== a.charAt(0).toLowerCase()) { e = e.charAt(0).toUpperCase() + e.slice(1); } return e + '’' + (w === 'miser' ? 'enchérir' : (w === 'mises' ? 'enchères' : 'enchère')); }],
+    [/\bmises\b/g, 'enchères'], [/\bMises\b/g, 'Enchères'], [/\bmise\b/g, 'enchère'], [/\bMise\b/g, 'Enchère'], [/\bMISES?\b/g, 'ENCHÈRE'],
+    [/\bmiser\b/g, 'enchérir'], [/\bMiser\b/g, 'Enchérir'], [/\bmis(é|ée|és|ées)(?![\wÀ-ÿ])/g, 'engag$1'],
+    [new RegExp('(\\d' + NBSP + '*?)[\\s\u00a0\u202f]*pts\\b', 'g'), '$1 jetons'], [/\bpts\b/g, 'jetons'], [/\bpt\b/g, 'jeton']
+  ];
+  // ce qui parle encore d'argent après le dictionnaire n'a pas de sens dans Somabay : le texte n'est pas affiché
+  var ARGENT = /\b(fees?|FEES|[Ss]oldes?|SOLDE|[Cc]onversions?|[Cc]onverti\w*|[Rr]econverti\w*|recrédit\w*|prélev\w*|débit\w*|points? du jeu|Points? du jeu)\b/;
   SB.reecrire = function (t) {
     if (typeof t !== 'string' || !t) { return t; }
-    return t
-      .replace(/ ?Votre score est enregistré tout de suite et vos [\d\u00a0\u202f ]+ pts de jetons sont recrédités\. Ce n’est pas un abandon\./, ' Votre score est enregistré tout de suite. Ce n’est pas un abandon.')
-      .replace(/Vous avez quitté la table : la mise de départ \(10 000 pts\) est perdue ; [^.]*\./, 'Vous avez quitté la table : la partie de Practice est terminée. Les jetons disparaissent : rien n’est crédité.')
-      .replace(/Vous avez quitté la table : les 10 000 pts engagés dans cette partie sont perdus\./, 'Vous avez quitté la table : la partie de Practice est terminée.')
-      .replace(/^Vos jetons ont été recrédités\.$/, 'Les jetons de cette partie disparaissent : en Practice, rien n’est crédité.');
+    for (var i = 0; i < MOTS.length; i++) { t = t.replace(MOTS[i][0], MOTS[i][1]); }
+    return ARGENT.test(t) ? '' : t;
   };
+  // toutes les valeurs d'un écran (listes et fiches comprises), recopiées sans toucher l'état du jeu
+  SB.nettoie = function (v, d) {
+    d = d || 0;
+    if (typeof v === 'string') { return SB.reecrire(v); }
+    if (!v || typeof v !== 'object' || d > 5 || v.nodeType) { return v; }
+    if (Array.isArray(v)) { return v.map(function (x) { return SB.nettoie(x, d + 1); }); }
+    if (Object.getPrototypeOf(v) !== Object.prototype) { return v; }
+    var o = {}; Object.keys(v).forEach(function (k) { o[k] = typeof v[k] === 'function' ? v[k] : SB.nettoie(v[k], d + 1); }); return o;
+  };
+  // pages de jeu reprises de Greencut (table, Apprendre, ouverture) : chaque affichage passe par le dictionnaire
+  (function () {
+    var mount = W.GCMount;
+    var pose = function (m) {
+      return function (tpls, C, root) {
+        if (C && C.prototype && C.prototype.renderVals && !C.prototype.renderVals.__sb) {
+          var rv = C.prototype.renderVals; C.prototype.renderVals = function () { return SB.nettoie(rv.apply(this, arguments)); }; C.prototype.renderVals.__sb = true;
+        }
+        return m(tpls, C, root);
+      };
+    };
+    if (typeof mount === 'function') { W.GCMount = pose(mount); } else {
+      Object.defineProperty(W, 'GCMount', { configurable: true, enumerable: true, get: function () { return mount; }, set: function (f) { mount = typeof f === 'function' ? pose(f) : f; } });
+    }
+  })();
   function patchView(v) {
     if (!v || typeof v !== 'object') { return v; }
     var c = SB.compte() || {}; var g = c.golf ? SB.golf(c.golf) : null; var k = this && this.state ? this.state : {};
-    Object.keys(v).forEach(function (n) { if (typeof v[n] === 'string') { v[n] = SB.reecrire(v[n]); } });
+    // les textes passent ensuite par SB.nettoie (dictionnaire), après les remplacements ci-dessous
     v.modeBadge = 'PRACTICE'; v.modeCls = 'classicmode'; v.tourOn = false; v.leagueOn = false; v.lowFunds = false; if ('leagueTitle' in v) { v.leagueTitle = 'Classement de la partie'; }
     v.tourHref = SB.lien('accueil'); v.tourBackLbl = 'Mon parcours vers l’Égypte'; v.leagueHref = SB.lien('practice');
     v.classicHref = SB.lien('practice'); v.modeHref = SB.lien('accueil');
     if (k.gate && !k.quit && !(k.h && k.h.hole >= 18 && k.h.phase === 'done' && k.games > 1)) { v.gateTitle = k.fresh ? TXT.gateTitle : v.gateTitle; if (k.fresh) { v.gateIntro = TXT.gateIntro; } }
-    if (typeof v.startLabel === 'string' && /10 000 pts|fees|Nouvelle partie|Rejouer/i.test(v.startLabel)) { v.startLabel = TXT.start; }
+    if (typeof v.startLabel === 'string') { v.startLabel = TXT.start; }  // jamais « Je confirme : 10 000 pts » ni conversion
     if (typeof v.gateTxt === 'string' && /pts|fees|solde/i.test(v.gateTxt)) { v.gateTxt = ''; }
     if (v.quitTour && !k.tour && typeof v.quitTourTxt === 'string') { v.quitTourTxt = TXT.quit; }
     if (k.gate && k.fresh && typeof v.startLabel === 'string') { v.startLabel = TXT.start; }

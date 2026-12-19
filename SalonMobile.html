@@ -39,7 +39,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .tst{margin-top:14px;border:2px dashed #ffffff33;border-radius:14px;padding:10px 12px}.tst .btn{min-height:44px;font-size:17px}
 @media (orientation:landscape) and (max-height:480px){h1{font-size:24px}.code{font-size:44px}.w{max-width:780px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{margin-bottom:8px}}
 </style>
-<script src="./firebase-config.js?v=S02"></script><script src="./golfs.js?v=S02"></script><script src="./fiches.js?v=S02"></script><script src="./somabay.js?v=S02"></script><script src="./engine.js?v=S02"></script><script src="./multiplayer.js?v=S02"></script><script src="./presence.js?v=S02"></script>
+<script src="./firebase-config.js?v=S03"></script><script src="./golfs.js?v=S03"></script><script src="./fiches.js?v=S03"></script><script src="./somabay.js?v=S03"></script><script src="./engine.js?v=S03"></script><script src="./multiplayer.js?v=S03"></script><script src="./presence.js?v=S03"></script>
 <meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
 <style id="sb-salon">.logo.sbn{text-transform:none;font-size:22px;letter-spacing:0}</style></head><body><div class="w">
 <div class="top"><span class="logo sbn">Somabay World Cup 2027</span><a class="back" href="Practice.html">← Practice</a></div>
@@ -55,7 +55,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 <div id="room" class="hide"><div class="card"><label>Code de la table</label><div class="code" id="code"></div>
 <button class="btn alt" id="cp" style="min-height:46px;font-size:19px">Copier le lien d’invitation</button></div>
 <div class="card"><label>Joueurs</label><div id="seats"></div></div>
-<div class="card"><label>Prêt à jouer ?</label><p class="note" id="bt1" style="margin:0 0 10px"></p><button class="btn" id="bet1">Je suis prêt</button><button class="btn alt hide" id="rc1" style="margin-top:8px;min-height:46px;font-size:18px">Recharger le solde de démonstration</button></div>
+<div class="card"><label>Prêt à jouer ?</label><p class="note" id="bt1" style="margin:0 0 10px"></p><button class="btn" id="bet1">Je suis prêt</button><button class="btn alt hide" id="rc1" style="margin-top:8px;min-height:46px;font-size:18px">Réessayer</button></div>
 <p class="msg" id="wt1"></p>
 <button class="btn" id="go" disabled>Lancer la partie</button>
 <p class="note" style="margin-top:8px">Les places libres sont tenues par des joueurs simulés. Un joueur qui ne répond pas pendant 60 secondes est couché automatiquement.</p></div></div></div>
@@ -67,7 +67,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 <div class="card" id="cj"><label for="cd">Code de la table</label><input id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:28px"></div>
 <button class="btn" id="jn">Rejoindre</button></div>
 <div id="wait" class="hide"><div class="card"><label>En attente de l’hôte</label><div id="seats2"></div></div>
-<div class="card"><label>Prêt à jouer ?</label><p class="note" id="bt2" style="margin:0 0 10px"></p><button class="btn" id="bet2">Je suis prêt</button><button class="btn alt hide" id="rc2" style="margin-top:8px;min-height:46px;font-size:18px">Recharger le solde de démonstration</button></div><p class="note">La partie démarrera dès que l’hôte la lance : cette page s’ouvrira toute seule sur la table.</p></div></div>
+<div class="card"><label>Prêt à jouer ?</label><p class="note" id="bt2" style="margin:0 0 10px"></p><button class="btn" id="bet2">Je suis prêt</button><button class="btn alt hide" id="rc2" style="margin-top:8px;min-height:46px;font-size:18px">Réessayer</button></div><p class="note">La partie démarrera dès que l’hôte la lance : cette page s’ouvrira toute seule sur la table.</p></div></div>
 <div class="msg" id="m2"></div></section>
 
 <div class="tst"><p class="note" style="margin:0 0 8px">TEST : voir le bandeau qu’un favori reçoit quand vous l’invitez.</p><button class="btn alt" id="tvdemo">✉ Simuler une invitation à une table</button></div>
@@ -105,7 +105,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
   FV.watch(drawFav); setInterval(drawFav, 1000); drawFav();
   // Mise de chacun : 10 000 pts pris au lancement sur son propre solde
   const drawBet = (k) => { const w = WL.get(); const can = TV.canStake(w); $('bt' + k).textContent = myBet ? 'C’est noté : 10 000 jetons offerts pour cette partie, jamais crédités.' : TV.stakeTxt(w);
-    const b = $('bet' + k); b.disabled = myBet || !can; b.textContent = myBet ? '✓ Je suis prêt' : 'Je suis prêt'; $('rc' + k).classList.toggle('hide', myBet || can); };
+    const b = $('bet' + k); b.disabled = myBet || !can; b.textContent = myBet ? '✓ Je suis prêt' : 'Je suis prêt'; $('rc' + k).classList.add('hide'); };
   const doBet = async (k) => { if (!TV.canStake()) { drawBet(k); return; } $('bet' + k).disabled = true; try { await MP.setBet(ad, code, mySeat); myBet = true; } catch (e) { say(k === 1 ? 'm1' : 'm2', 'Réponse non enregistrée : ' + (e.message || e), true); } drawBet(k); };
   [1, 2].forEach((k) => { $('bet' + k).onclick = () => doBet(k); $('rc' + k).onclick = () => { WL.reset(); drawBet(k); }; });
   $('tvdemo').onclick = () => { TV.demo(); };
@@ -117,7 +117,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
       Object.keys(sent).forEach((u) => { if (l.seats.some((x) => x.uid === u)) { sent[u].r = 'oui'; } }); drawFav();
       const wt = TV.waitTxt(l.seats); say('wt1', wt); $('go').disabled = !!wt; });
     $('cp').onclick = () => { const url = location.href.replace(/SalonMobile\.html.*$/, 'SalonMobile.html?m=join&code=' + code); const b = $('cp'); const ok = (t, m) => { b.textContent = t; b.style.background = '#5eead4'; b.style.color = '#0e0626'; b.style.borderColor = '#5eead4'; say('m1', m); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = 'Copier le lien d’invitation'; b.style.background = ''; b.style.color = ''; b.style.borderColor = ''; }, 2500); }; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => ok('✓ Lien copié', 'Lien copié : envoyez-le aux autres joueurs.'), () => ok('Code : ' + code, 'Copie impossible : communiquez le code ' + code + ' aux autres joueurs.')); };
-    $('go').onclick = async () => { $('go').disabled = true; if (!MP.payStake(code, 0)) { say('m1', 'Solde insuffisant pour la mise : rechargez le solde de démonstration.', true); myBet = false; drawBet(1); return; } await MP.startGame(a, code); if (stop) { stop(); } location.href = 'TableMobile.html?mp=' + code + '&seat=0'; };
+    $('go').onclick = async () => { $('go').disabled = true; if (!MP.payStake(code, 0)) { say('m1', 'Lancement impossible pour le moment : réessayez dans un instant.', true); myBet = false; drawBet(1); return; } await MP.startGame(a, code); if (stop) { stop(); } location.href = 'TableMobile.html?mp=' + code + '&seat=0'; };
   };
   $('jn').onclick = async () => {
     const a = await conn('m2'); if (!a) { return; } const c = ($('cd').value || '').trim(); if (c.length < 5) { say('m2', 'Le code comporte 5 caractères.', true); return; }

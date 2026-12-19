@@ -185,7 +185,7 @@ button.chip{min-height:28px;box-sizing:border-box}input[type=range]{height:28px}
 button.chip{min-height:28px;box-sizing:border-box}input[type=range]{height:28px}span.chip{cursor:default}
 .mc i[data-n="Approach"]{font-size:1.18em!important;top:1.55em!important}</style>
 <style id="gc-desk">html,body{margin:0;background:#0b0618}body{overflow-x:hidden}#gc-stage{position:relative;margin:0 auto;overflow:hidden}#app{position:absolute;left:0;top:0;transform-origin:0 0}</style>
-<script src="./support.js?v=S02"></script><script src="./golfs.js?v=S02"></script><script src="./fiches.js?v=S02"></script><script src="./somabay.js?v=S02"></script><script src="./engine.js?v=S02"></script><script src="./firebase-config.js?v=S02"></script><script src="./presence.js?v=S02"></script>
+<script src="./support.js?v=S03"></script><script src="./golfs.js?v=S03"></script><script src="./fiches.js?v=S03"></script><script src="./somabay.js?v=S03"></script><script src="./engine.js?v=S03"></script><script src="./firebase-config.js?v=S03"></script><script src="./presence.js?v=S03"></script>
 <meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style><style id="gc-longname">.mc i[data-n="Approach"]{font-size:1.18em!important;top:1.55em!important}</style>
 <style id="sb-table">.sbn{text-transform:none!important;letter-spacing:0!important}.gc-logo.sbn{font-size:14px!important;white-space:normal!important;line-height:1.05!important;max-width:9.5em}@media (min-width:380px){.gc-logo.sbn{font-size:15px!important}}.t.fl.sbn[style*="font-size:18px"]{font-size:18px!important}.sbreg{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:10px 12px;border-radius:12px;border:1.5px solid #ffd16699;background:#ffd1660f;font-size:14px;line-height:1.4}.sbreg b{overflow-wrap:anywhere}.sbreg .sbl{color:#ffd166}</style></head><body><div id="gc-stage"><div id="app"></div></div>
 <script id="tv" type="text/plain">
@@ -281,11 +281,11 @@ button.chip{min-height:28px;box-sizing:border-box}input[type=range]{height:28px}
 <div style="max-width:900px">
 <div class="pn" style="padding:18px 22px;margin-bottom:14px">
 <div class="gd" style="font-size:19px;font-weight:900">Vous avez compris cette marche quand…</div>
-<div class="mu" style="font-size:14px;margin-top:2px">Cochez honnêtement : si un point vous paraît flou, retournez voir la leçon.</div>
+<div class="mu" style="font-size:14px;margin-top:2px">Cochez honnêtement : si un élément vous paraît flou, retournez voir la leçon.</div>
 <sc-for list="{{checks}}" as="ck" hint-placeholder-count="3"><button class="ck {{ck.cls}}" onClick="{{ck.pick}}"><span class="bx">{{ck.mark}}</span><span>{{ck.label}}</span></button></sc-for>
 </div>
 <div class="pn" style="padding:16px 22px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-<span class="chip {{exoCls}}">Exercices : {{exoDone}} / {{exoTotal}}</span><span class="chip {{chkCls}}">Points cochés : {{chkDone}} / {{chkTotal}}</span>
+<span class="chip {{exoCls}}">Exercices : {{exoDone}} / {{exoTotal}}</span><span class="chip {{chkCls}}">Éléments cochés : {{chkDone}} / {{chkTotal}}</span>
 </div>
 <button class="cta {{valCls}}" onClick="{{validate}}">{{valLabel}}</button>
 <sc-if value="{{justDone}}" hint-placeholder-val="{{ false }}">
@@ -391,11 +391,11 @@ button.chip{min-height:28px;box-sizing:border-box}input[type=range]{height:28px}
 <div style="max-width:900px">
 <div class="pn" style="padding:18px 22px;margin-bottom:14px">
 <div class="gd" style="font-size:19px;font-weight:900">Vous avez compris cette marche quand…</div>
-<div class="mu" style="font-size:14px;margin-top:2px">Cochez honnêtement : si un point vous paraît flou, retournez voir la leçon.</div>
+<div class="mu" style="font-size:14px;margin-top:2px">Cochez honnêtement : si un élément vous paraît flou, retournez voir la leçon.</div>
 <sc-for list="{{checks}}" as="ck" hint-placeholder-count="3"><button class="ck {{ck.cls}}" onClick="{{ck.pick}}"><span class="bx">{{ck.mark}}</span><span>{{ck.label}}</span></button></sc-for>
 </div>
 <div class="pn" style="padding:16px 22px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-<span class="chip {{exoCls}}">Exercices : {{exoDone}} / {{exoTotal}}</span><span class="chip {{chkCls}}">Points cochés : {{chkDone}} / {{chkTotal}}</span>
+<span class="chip {{exoCls}}">Exercices : {{exoDone}} / {{exoTotal}}</span><span class="chip {{chkCls}}">Éléments cochés : {{chkDone}} / {{chkTotal}}</span>
 </div>
 <button class="cta {{valCls}}" onClick="{{validate}}">{{valLabel}}</button>
 <sc-if value="{{justDone}}" hint-placeholder-val="{{ false }}">
