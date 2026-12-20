@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S04"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S04"></script><script src="./golfs.js?v=S04"></script><script src="./fiches.js?v=S04"></script><script src="./calendrier.js?v=S04"></script><script src="./somabay.js?v=S04"></script><script src="./qualif.js?v=S04"></script><script src="./engine.js?v=S04"></script><script src="./firebase-config.js?v=S04"></script><script src="./presence.js?v=S04"></script>
+<title>Qualifications · Somabay World Cup 2027</title>
+</head><body>
+<div id="sb-app">
+<main>
+<h1>Qualifications</h1>
+<p class="sb-but">Cette page sert à <b>jouer vos cartes de qualification</b> sur les parcours de votre région, du 1er avril au 31 août 2027 (heure de Paris). Le Top 50 de chaque région (Top 25 si la région compte moins de 50 inscrits), ex æquo compris, va en finale régionale.</p>
+<div id="test"></div>
+<section class="carte go" id="etat" aria-live="polite"></section>
+<div id="encours"></div>
+
+<div class="grille">
+<section class="carte" aria-labelledby="t1">
+  <h2 id="t1">1 · Choisissez un parcours de votre région</h2>
+  <p class="sb-mu sb-pt" id="nb"></p>
+  <label class="lb" for="q">Rechercher un golf ou une ville</label>
+  <input class="ch" id="q" type="search" placeholder="Nom du golf, ville ou code postal" autocomplete="off">
+  <div class="golfs" id="liste" role="listbox" aria-label="Parcours de ma région" style="margin-top:10px"></div>
+</section>
+<section class="carte pk" aria-labelledby="t2" id="jeu">
+  <h2 id="t2">2 · Jouez votre carte</h2>
+  <div id="sel"></div>
+  <a class="btn plein" id="go" href="#" style="margin-top:12px">Jouer une carte de qualification ▶︎</a>
+  <p class="note" id="goNote"></p>
+</section>
+</div>
+
+<section class="carte" aria-labelledby="t3">
+  <h2 id="t3">Comment ça marche ?</h2>
+  <ul class="tx" style="padding-left:20px;margin:0">
+    <li>Une carte = <b>18 trous</b> sur un parcours de votre région, avec <b>10 000 jetons de compétition offerts</b>. Ils servent seulement pendant la carte : ils ne sont jamais crédités.</li>
+    <li>Votre score retenu est le <b>net</b> : le brut (vos coups par rapport au par) plus le bonus de jetons de la fin de carte (de −4 si vous finissez avec le plus de jetons, à +2). Plus il est bas, mieux c’est.</li>
+    <li><b>Cartes illimitées</b> : <span id="phrase"></span></li>
+    <li>Vous êtes classé à partir de votre <b>4e carte</b> : votre total est la somme de vos 4 meilleures cartes au net.</li>
+    <li>Une carte <b>abandonnée ou non terminée ne compte pas</b>.</li>
+    <li>Qualifiés pour la finale régionale : le <b>Top 50 et ex æquo</b> de chaque région (Top 25 et ex æquo si la région compte moins de 50 inscrits).</li>
+    <li>Pour l’instant, la carte se joue à la table face à des joueurs simulés. Plus tard, les tables de compétition seront tirées au sort entre vrais joueurs.</li>
+  </ul>
+  <div class="btns"><a class="btn alt" href="Classement.html">Voir le classement</a><a class="btn alt" href="Accueil.html">Mon parcours vers l’Égypte</a></div>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var c = SB.compte(); if (!c) { return; }
+  var Q = SB.Q; var E = window.GreencutEngine;
+  SB.cadre({}); Q.cadreTest($('test'));
+  $('phrase').textContent = Q.PHRASE;
+  var e = Q.etat(); var cr = Q.compteARebours(); var M = Q.moi(); var r = M && M.r;
+  var golfs = Q.golfsRegion(c.region);
+  var etat = '<span class="tag ' + (e === 'ouvert' ? '' : 'off') + '">' + (e === 'avant' ? 'Bientôt' : (e === 'ouvert' ? 'Ouvertes' : 'Terminées')) + '</span>' +
+    '<p style="margin:10px 0 4px"><b>' + SB.esc(cr.txt) + '</b>' + (cr.reste ? ' ' + SB.esc(cr.reste) : '') + '</p>';
+  if (e !== 'avant' && r) {
+    etat += '<div class="stats"><div class="stat"><small>Ma région</small><b>' + SB.esc(c.region) + '</b></div>' +
+      '<div class="stat"><small>Mon rang</small><b>' + (r.classe ? r.posTxt + ' / ' + M.C.classes.length : '—') + '</b></div>' +
+      '<div class="stat"><small>Mon total</small><b>' + Q.sg(r.total) + '</b></div>' +
+      '<div class="stat"><small>Cartes jouées</small><b>' + r.n + '</b></div></div>' + Q.statutHTML(r);
+  } else {
+    etat += '<p class="sb-mu" style="margin:0">Votre région : <b>' + SB.esc(c.region) + '</b> · ' + golfs.length + ' parcours. En attendant, entraînez-vous au <a href="Practice.html">Practice</a>.</p>';
+  }
+  $('etat').innerHTML = etat;
+  // carte en cours (partie commencée à la table)
+  try { var g0 = JSON.parse(localStorage.getItem('greencut.partie') || 'null'); var m0 = Q.enCours(g0 && g0.s);
+    if (g0 && g0.s && !g0.s.gate && m0) { var gg = SB.golf(m0.golf);
+      $('encours').innerHTML = '<div class="carte tl"><b>Une carte de qualification est en cours' + (gg ? ' sur ' + SB.esc(gg.nom) : '') + '.</b> <span class="sb-mu">Terminez-la pour qu’elle compte : une carte non terminée ne compte pas.</span><div class="btns"><a class="btn tl" href="TableMobile.html">Reprendre ma carte ▶︎</a></div></div>'; } } catch (x) { /* rien */ }
+  var sel = (Q.enCours() || {}).golf || E.courseSaved();
+  if (!golfs.some(function (g) { return g.id === sel; })) { sel = (SB.finales[c.region] && golfs.some(function (g) { return g.id === SB.finales[c.region]; })) ? SB.finales[c.region] : (golfs[0] || {}).id; }
+  var tags = function (g) { var t = ''; if (g.id === SB.nationale) { t += '<span class="tag go">Finale nationale</span>'; } if (SB.estFinale(g.id)) { t += '<span class="tag vi">Finale régionale</span>'; } if (c.golf === g.id) { t += '<span class="tag tl">Mon golf</span>'; } return t; };
+  var draw = function () {
+    var q = SB.norm($('q').value.trim());
+    var L = golfs.filter(function (g) { return !q || SB.norm(g.nom + ' ' + g.ville + ' ' + g.cp + ' ' + g.dep).indexOf(q) >= 0; });
+    $('nb').textContent = L.length + ' parcours en ' + c.region + ' : les cartes de qualification se jouent seulement dans votre région.';
+    $('liste').innerHTML = L.map(function (g) {
+      return '<button class="golf' + (g.id === sel ? ' on' : '') + '" type="button" role="option" aria-selected="' + (g.id === sel) + '" data-id="' + g.id + '"><b>' + SB.esc(g.nom) + '</b><small>' + SB.esc(g.ville) + ' · ' + g.cp + ' · ' + SB.esc(g.dep) + '</small><span class="tg">' + tags(g) + '</span></button>'; }).join('') ||
+      '<p class="sb-mu">Aucun golf trouvé dans votre région. Essayez un autre nom ou une ville.</p>';
+  };
+  var pick = function () {
+    var g = SB.golf(sel);
+    $('sel').innerHTML = g ? '<p style="margin:0"><b style="font-size:18px">' + SB.esc(g.nom) + '</b><br><span class="sb-mu">' + SB.esc(g.ville) + ' (' + g.cp + ') · ' + SB.esc(g.region) + ' · Par 72</span></p>' : '<p class="sb-mu">Choisissez un parcours dans la liste.</p>';
+    var ouvert = e === 'ouvert' && !!g;
+    $('go').classList.toggle('off', !ouvert); $('go').setAttribute('aria-disabled', String(!ouvert));
+    $('go').textContent = e === 'avant' ? 'Ouverture le ' + Q.DEBUT_TXT : (e === 'clos' ? 'Qualifications terminées' : 'Jouer une carte de qualification ▶︎');
+    $('goNote').textContent = e === 'ouvert' ? '18 trous, 10 000 jetons offerts, face à des joueurs simulés (4 à 6 places). Votre net compte pour le classement de la région.' :
+      (e === 'avant' ? 'Le bouton s’activera à l’ouverture. En attendant, le Practice est ouvert sur tous les parcours.' : 'Les résultats sont définitifs : rendez-vous sur « Mon parcours vers l’Égypte ».');
+  };
+  $('liste').onclick = function (ev) { var b = ev.target.closest('[data-id]'); if (!b) { return; } sel = b.getAttribute('data-id'); draw(); pick(); if (innerWidth < 900) { $('jeu').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  $('go').onclick = function (ev) {
+    ev.preventDefault(); if (Q.etat() !== 'ouvert' || !SB.golf(sel)) { return; }
+    if (!Q.commencer(sel)) { return; }
+    E.courseSave(sel); try { localStorage.removeItem('greencut.partie'); localStorage.removeItem('greencut.abandon'); } catch (x) { /* rien */ }
+    location.href = 'TableMobile.html';
+  };
+  $('q').oninput = draw;
+  draw(); pick();
+})();
+</script>
+<style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>

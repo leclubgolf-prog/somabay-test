@@ -807,7 +807,7 @@ v.favRows = rows;
 const q = s.favQ || ''; const res = FAV.search(q, F);
 v.favQ = q; v.favOnQ = (e) => this.setState({ favQ: e && e.target ? e.target.value : String(e || ''), favMsg: '' });
 v.favRes = res.map((p) => ({ name: p.name, src: p.src, lbl: p.fav ? '★ Favori' : '☆ Ajouter', cls: p.fav ? 'on' : '', add: () => { if (!FAV.find(FAV.load(), p)) { say(FAV.add(FAV.load(), p), 'q'); } } }));
-v.favResHint = q.trim().length < 2 ? 'Tapez au moins 2 lettres d’un pseudo : joueurs croisés à une table de Practice.' : (res.length ? '' : 'Aucun joueur connu avec ce pseudo.');
+v.favResHint = q.trim().length < 2 ? 'Tapez au moins 2 lettres d’un pseudo : joueurs inscrits aux qualifications ou croisés à une table de Practice.' : (res.length ? '' : 'Aucun joueur connu avec ce pseudo.');
 v.favHasHint = !!v.favResHint;
 v.favMsg = s.favMsg || ''; v.favMsgQ = !!s.favMsg && s.favAt === 'q'; v.favMsgL = !!s.favMsg && s.favAt !== 'q'; v.favMsgCls = s.favWarn ? 'fvmsg warn' : 'fvmsg';
 v.favVisFavCls = F.vis === 'fav' ? 'on' : ''; v.favVisNoneCls = F.vis === 'none' ? 'on' : '';
@@ -1646,7 +1646,7 @@ const TINV = {
   canStake(w) { w = w || WALLET.get(); return w.pts >= this.STAKE; },
   stakeTxt(w) { w = w || WALLET.get(); return this.canStake(w) ? '10 000 jetons offerts à chacun pour cette partie de Practice : ils ne sont jamais crédités. Touchez « Je suis prêt ».'
     : 'Solde insuffisant pour la mise (' + w.pts.toLocaleString('fr-FR').replace(/ | /g, ' ') + ' pts) : rechargez le solde de démonstration pour continuer le test.'; },
-  waitTxt(seats) { const w = (seats || []).filter((s) => !s.bet).map((s) => s.pseudo); return w.length ? 'En attente de : ' + w.join(', ') + '.' : ''; },
+  waitTxt(seats) { const w = (seats || []).filter((s) => !s.bet).map((s) => s.pseudo); return w.length ? 'En attente de la mise de ' + w.join(', ') + '.' : ''; },
   // Bouton TEST du salon : une invitation de test s'affiche en haut de l'écran
   demo() { const F = FAV.load(); const f = F.list[0]; const I = this.load(); I.got = I.got.filter((g) => !g.demo); this.save(I);
     return this.receive({ n: f ? f.name : 'Jo_Drive', c: 'TEST1', co: 'augusta', p: 3, np: 6, demo: true }); }

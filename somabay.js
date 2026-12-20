@@ -15,7 +15,7 @@
   SB.FIN_COMPETITION = 'la fin de la compétition (finale nationale, octobre 2027)';
   SB.ETAPES = [
     { n: 1, titre: 'Inscription et Practice', quand: 'Dès maintenant', txt: 'Inscrivez-vous, choisissez votre région et découvrez la table en Practice, sur tous les parcours du réseau.' },
-    { n: 2, titre: 'Qualifications', quand: 'Avril → août 2027', txt: 'Cartes illimitées sur les parcours de votre région. Vos 4 meilleures cartes au net comptent. Le Top 50 de chaque région se qualifie.' },
+    { n: 2, titre: 'Qualifications', quand: 'Avril → août 2027', txt: 'Cartes illimitées sur les parcours de votre région. Vos 4 meilleures cartes au net comptent. Le Top 50 de chaque région se qualifie (Top 25 sous 50 inscrits), ex æquo compris.' },
     { n: 3, titre: 'Finales régionales', quand: 'Septembre 2027', txt: '13 finales, une par région, en 4 tours. Les 5 premiers (ex æquo compris) vont en finale nationale.' },
     { n: 4, titre: 'Finale nationale', quand: 'Octobre 2027', txt: 'À Golf de Belle Dune, en 4 tours. Les 2 premiers sont invités à la finale internationale.' }
   ];
@@ -128,7 +128,7 @@
   var LIBRES = ['', 'index', 'Ouverture', 'OuvertureMobile', 'OuvertureMobilePaysage', 'Inscription', 'Reglement'];
   if (LIBRES.indexOf(file) < 0 && !SB.compte() && !/[?&]sbtest=libre/.test(location.search)) { location.replace('OuvertureMobile.html'); }
   SB.lien = function (k) {
-    return { accueil: 'Accueil.html', practice: 'Practice.html', classement: 'Classement.html', reglement: 'Reglement.html', apprendre: 'ParcoursMobile.html',
+    return { accueil: 'Accueil.html', practice: 'Practice.html', qualif: 'Qualifications.html', classement: 'Classement.html', reglement: 'Reglement.html', apprendre: 'ParcoursMobile.html',
       profil: 'TableMobile.html?go=profil&from=mode', favoris: 'TableMobile.html?go=profil&tab=fav&from=mode', table: 'TableMobile.html', salon: 'SalonMobile.html?m=create' }[k] || 'Accueil.html';
   };
 
@@ -139,9 +139,10 @@
     start: 'Jouer avec 10 000 jetons offerts',
     quit: 'Quitter la partie : rien n’est perdu, cette partie de Practice ne compte pas. Les jetons disparaissent, rien n’est crédité. Les autres joueurs continuent sans vous.'
   };
-  // Somabay n'a ni fees, ni points, ni solde, ni mise (décision de Cédric du 19/12/2026) : tout texte affiché par les pages de jeu
-  // reprises de Greencut passe par ce dictionnaire. Une mise au poker devient une « enchère », miser devient « enchérir »
-  // ou « engager des jetons ». Le test outils/somabay/e2e_mots.py échoue si l'un de ces mots reste visible.
+  // Somabay n'a ni fees, ni points, ni solde (décisions de Cédric du 19/12/2026 et du 20/12/2026) : tout texte affiché par les
+  // pages de jeu reprises de Greencut passe par ce dictionnaire. Les mots du poker restent pour les jetons à la table
+  // (miser, mise, relancer, suivre, pot, tapis : des jetons de compétition sans valeur) ; « mise de départ » et « mise perdue »
+  // restent interdits. Le test outils/somabay/e2e_mots.py échoue si un mot interdit reste visible.
   var NBSP = '[\\d\u00a0\u202f ]';
   var MOTS = [
     // quitter une partie de Practice : rien n'est perdu, la partie ne compte pas
@@ -157,27 +158,13 @@
     [/Partie (\d+) : retour des jetons/g, 'Partie $1 : jetons rendus au jeu'],
     [/ · recrédités sur votre solde à la fin de la partie/g, ''],
     [/Vous n’avez plus de jetons\. Recharger 10 000 pts contre 100 fees \?[^]*$/g, 'Vous n’avez plus de jetons.'],
-    [/En attente de la mise de /g, 'En attente de : '],
-    // aides et table (vocabulaire du poker)
-    [/conseil de mise/g, 'conseil de jeu'], [/[Aa]ide à la mise/g, function (m) { return m.charAt(0) === 'A' ? 'Aide au jeu' : 'aide au jeu'; }],
-    [/options de mise/g, 'options de relance'], [/Montant de la mise/g, 'Montant de la relance'],
-    [/Aucune mise à suivre/g, 'Rien à suivre'], [/la mise à suivre/g, 'ce qu’il faut suivre'],
-    [/La mise est trop chère pour vos chances/g, 'Suivre coûte trop cher pour vos chances'],
-    [/avant de miser gros/g, 'avant d’engager beaucoup de jetons'],
-    [/personne n’a misé/g, 'personne n’a encore engagé de jetons'],
-    [/\bMISE (?=\d)/g, 'ENCHÈRE '], [/\bMiser(?= \d|$)/g, 'Enchérir'], [/(\S) mise (?=\d)/g, '$1 enchérit '],
+    // pénalité au golf : un coup, jamais un « point »
+    [/(\d+) points? de pénalité/g, function (m, n) { return n + (n === '1' ? ' coup' : ' coups') + ' de pénalité'; }],
     // leçons « Apprendre »
-    [/Mises et bluff/g, 'Enchères et bluff'], [/Les mises/g, 'Les enchères'], [/Pas de mises/g, 'Pas d’enchères'],
-    [/vous n’avez rien à miser/g, 'vous n’engagez aucun jeton'], [/Un trou avec mises/g, 'Un trou avec enchères'],
-    [/c’est miser tous ses jetons/g, 'c’est engager tous ses jetons'], [/Miser tous ses jetons/g, 'Engager tous ses jetons'],
-    [/Passer sans miser/g, 'Passer sans enchérir'], [/jetons misés/g, 'jetons engagés'],
     [/(\d[\d\u00a0\u202f ]*) points de jetons/g, '$1 jetons'],
     [/(\d+) points? à cocher/g, function (m, n) { return n + (n === '1' ? ' élément' : ' éléments') + ' à cocher'; }],
     [/Points cochés/g, 'Éléments cochés'], [/un point vous paraît flou/g, 'un élément vous paraît flou'], [/les points ci-dessus/g, 'les éléments ci-dessus'],
-    // dernier filet : mots isolés
-    [/\b([Ll]a|[Dd]e|[Qq]ue) (mises?|miser)\b/g, function (m, a, w) { var e = { l: 'l', d: 'd', q: 'qu' }[a.charAt(0).toLowerCase()]; if (a.charAt(0) !== a.charAt(0).toLowerCase()) { e = e.charAt(0).toUpperCase() + e.slice(1); } return e + '’' + (w === 'miser' ? 'enchérir' : (w === 'mises' ? 'enchères' : 'enchère')); }],
-    [/\bmises\b/g, 'enchères'], [/\bMises\b/g, 'Enchères'], [/\bmise\b/g, 'enchère'], [/\bMise\b/g, 'Enchère'], [/\bMISES?\b/g, 'ENCHÈRE'],
-    [/\bmiser\b/g, 'enchérir'], [/\bMiser\b/g, 'Enchérir'], [/\bmis(é|ée|és|ées)(?![\wÀ-ÿ])/g, 'engag$1'],
+    // dernier filet : pts -> jetons
     [new RegExp('(\\d' + NBSP + '*?)[\\s\u00a0\u202f]*pts\\b', 'g'), '$1 jetons'], [/\bpts\b/g, 'jetons'], [/\bpt\b/g, 'jeton']
   ];
   // ce qui parle encore d'argent après le dictionnaire n'a pas de sens dans Somabay : le texte n'est pas affiché
@@ -230,6 +217,8 @@
     v.sbCanExp = !!(c.carte && !c.carte.expiree);
     v.sbExp = function () { var x = SB.compte(); if (x && x.carte) { x.carte.expiree = true; SB.enregistrer(x); } try { this.setState({ sbTick: Date.now() }); } catch (e) { /* rien */ } }.bind(this);
     v.favSentence = typeof v.favSentence === 'string' ? v.favSentence : v.favSentence;
+    // carte de qualification (qualif.js) : badge, textes de départ, d'abandon et de fin de carte
+    if (SB.Q && SB.Q.vue) { v = SB.Q.vue(this, v) || v; }
     return v;
   }
   function adapteMoteur(E) {
@@ -248,10 +237,14 @@
         var u = link.call(this, kind); return /go=/.test(u) && !/from=/.test(u) && LIBRES.indexOf(file) < 0 && !/^(TableMobile|TableMobilePaysage|Prototype)$/.test(file) ? u + '&from=mode' : u;
       };
       P.tourPatch = function (v) { return patchView.call(this, tp.call(this, v)); };
+      // carte de qualification terminée ou abandonnée : déposée dans le registre des cartes (qualif.js)
+      var th = P.tourHook;
+      P.tourHook = function (p, n) { th.call(this, p, n); if (SB.Q && SB.Q.crochet) { try { SB.Q.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay qualification', e); } } } };
       return r;
     };
     var saved = E.courseSaved;
     E.courseSaved = function () { var q = saved.call(E); return W.SB_COURSES[q] ? q : (SB.compte() && SB.finales[SB.compte().region]) || SB.nationale; };
+    if (SB.Q && SB.Q.adapte) { SB.Q.adapte(E); }
     E.courseCatalog = function () { return Object.keys(W.SB_COURSES).map(function (k) { var c = W.SB_COURSES[k]; return { id: c.id, name: c.name, short: c.short, place: c.place, country: c.country, par: 72, status: 'ok' }; }); };
   }
   var real = W.GreencutEngine;
@@ -265,9 +258,10 @@
   SB.initiales = function (p) { p = String(p || '?').trim(); return (p.slice(0, 2) || '?').toUpperCase(); };
   SB.favLigne = function () { try { var F = W.GreencutEngine && W.GreencutEngine.fav; var n = F && F.count ? F.count() : 0; return n ? n + ' favori' + (n > 1 ? 's' : '') : 'Aucun favori pour l’instant'; } catch (e) { return 'Vos joueurs suivis'; } };
   SB.MENU = [
-    ['accueil', 'Mon parcours vers l’Égypte', 'Les 4 étapes et les dates'],
+    ['accueil', 'Mon parcours vers l’Égypte', 'Mon statut, mes cartes, les 4 étapes'],
     ['practice', 'Practice', 'Parties libres pour découvrir la table'],
-    ['classement', 'Classement', 'À venir (qualifications en avril 2027)'],
+    ['qualif', 'Qualifications', 'Jouer une carte de qualification'],
+    ['classement', 'Classement', 'Le classement de chaque région'],
     ['apprendre', 'Apprendre à jouer', 'Les règles pas à pas'],
     ['profil', 'Mon profil', 'Pseudo, avatar, région'],
     ['favoris', 'Favoris ★', 'Les joueurs que vous suivez'],

@@ -2,26 +2,88 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S03"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S03"></script><script src="./golfs.js?v=S03"></script><script src="./fiches.js?v=S03"></script><script src="./somabay.js?v=S03"></script><script src="./engine.js?v=S03"></script><script src="./firebase-config.js?v=S03"></script><script src="./presence.js?v=S03"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S04"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S04"></script><script src="./golfs.js?v=S04"></script><script src="./fiches.js?v=S04"></script><script src="./calendrier.js?v=S04"></script><script src="./somabay.js?v=S04"></script><script src="./qualif.js?v=S04"></script><script src="./engine.js?v=S04"></script><script src="./firebase-config.js?v=S04"></script><script src="./presence.js?v=S04"></script>
 <title>Classement · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
-<main style="max-width:760px;margin:0 auto">
+<main style="max-width:820px;margin:0 auto">
 <h1>Classement</h1>
-<p class="sb-but">Cette page montrera le classement de votre région pendant les qualifications. <b>Il s’ouvrira en avril 2027</b> : en attendant, entraînez-vous au Practice.</p>
+<p class="sb-but">Cette page montre le <b>classement des qualifications de chaque région</b>, au net : la somme des 4 meilleures cartes. Touchez un joueur pour voir ses cartes.</p>
+<div id="test"></div>
 <section class="carte">
-  <span class="tag off">À venir · avril 2027</span>
-  <h2 style="margin-top:10px">Comment il fonctionnera</h2>
-  <ul class="tx" style="padding-left:20px;margin:0">
-    <li>Un classement par région, au <b>net</b>.</li>
-    <li>Votre total = la somme de vos <b>4 meilleures cartes</b>. Vous êtes classé à partir de votre 4e carte ; avant, la page affiche « Encore n cartes à jouer ».</li>
-    <li>Qualifiés pour la finale régionale : le <b>Top 50</b> de la région, ex æquo compris (Top 25 si la région compte moins de 50 inscrits). La ligne de qualification s’affiche en direct.</li>
-    <li>Les ★ repèrent vos favoris, et un filtre « Mes favoris » les montre seuls.</li>
-  </ul>
+  <label class="lb" for="reg">Région</label>
+  <select class="ch" id="reg"></select>
+  <p class="sb-mu sb-pt" id="info" style="margin:8px 0 0"></p>
 </section>
-<div class="btns"><a class="btn" href="Practice.html">Jouer au Practice ▶︎</a><a class="btn alt" href="Accueil.html">Mon parcours vers l’Égypte</a></div>
+<div id="corps" aria-live="polite"></div>
+<div class="btns"><a class="btn" href="Qualifications.html">Jouer une carte de qualification ▶︎</a><a class="btn alt" href="Accueil.html">Mon parcours vers l’Égypte</a></div>
 </main>
 </div>
-<script>SB.compte() && SB.cadre({});</script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var c = SB.compte(); if (!c) { return; }
+  var Q = SB.Q; var FAV = window.GreencutEngine && window.GreencutEngine.fav;
+  SB.cadre({}); Q.cadreTest($('test'));
+  var reg = c.region; var filtre = 'tous'; var ouverts = {}; var msg = '';
+  try { var h = /[?&#]r=([^&]+)/.exec(location.search + location.hash); if (h && SB.regions.indexOf(decodeURIComponent(h[1])) >= 0) { reg = decodeURIComponent(h[1]); } } catch (x) { /* rien */ }
+  $('reg').innerHTML = SB.regions.map(function (r) { return '<option value="' + SB.esc(r) + '">' + SB.esc(r) + (r === c.region ? ' (ma région)' : '') + '</option>'; }).join('');
+  $('reg').value = reg;
+  var estFav = function (p) { return !!(FAV && FAV.isFav(p)); };
+  var ligneHTML = function (r) {
+    var star = r.me ? '<span class="cl-s" aria-hidden="true"></span>' : '<button type="button" class="cl-s' + (estFav(r.pseudo) ? ' on' : '') + '" data-f="' + SB.esc(r.pseudo) + '" aria-pressed="' + estFav(r.pseudo) + '" aria-label="' + (estFav(r.pseudo) ? 'Retirer ' : 'Ajouter ') + SB.esc(r.pseudo) + (estFav(r.pseudo) ? ' de mes favoris' : ' à mes favoris') + '">' + (estFav(r.pseudo) ? '★' : '☆') + '</button>';
+    var g = r.golf ? SB.golf(r.golf) : null; var o = !!ouverts[r.id];
+    var det = '';
+    if (o) {
+      det = r.meilleures.length ? '<div class="cl-d"><p class="note" style="margin:0 0 6px">' + (r.classe ? 'Ses 4 meilleures cartes (elles font son total) :' : 'Ses cartes (' + Q.encore(r.manque).toLowerCase() + ') :') + '</p><ul class="cartes">' + r.meilleures.map(function (k) { return Q.carteLi(k, {}); }).join('') + '</ul></div>' :
+        '<div class="cl-d"><p class="note" style="margin:0">Aucune carte jouée pour l’instant.</p></div>';
+    }
+    return '<li class="' + (r.me ? 'me' : '') + (r.classe && !r.q ? ' hq' : '') + '"><div class="cl-l"><span class="cl-p">' + (r.posTxt || '–') + '</span>' + star +
+      '<button type="button" class="cl-n" data-d="' + SB.esc(r.id) + '" aria-expanded="' + o + '"><b>' + SB.esc(r.pseudo) + (r.me ? ' (vous)' : '') + '</b><small class="cl-i">' + (g ? '<span class="cl-g">' + SB.esc(g.nom) + '</span><span class="cl-c">&nbsp;· ' : '<span class="cl-c">') + (r.classe ? r.n + ' carte' + (r.n > 1 ? 's' : '') : SB.esc(r.statut)) + '</span>' + Q.pastille(r) + '</small></button>' +
+      '<span class="cl-t">' + (r.classe ? Q.sg(r.total) : '') + '</span></div>' + det + '</li>';
+  };
+  var draw = function () {
+    var e = Q.etat(); var C = Q.classement(reg); var moi = C.classes.concat(C.non).filter(function (r) { return r.me; })[0];
+    $('info').textContent = C.inscrits + ' inscrits en ' + reg + ' · qualifiés pour la finale régionale : ' + Q.regleTop(C) + '.';
+    if (e === 'avant') {
+      $('corps').innerHTML = '<section class="carte go"><span class="tag off">Bientôt</span><p style="margin:10px 0 4px"><b>Les qualifications ouvrent le ' + Q.DEBUT_TXT + '.</b></p>' +
+        '<p class="sb-mu" style="margin:0">Le classement de la région apparaîtra ici dès les premières cartes. Vous êtes classé à partir de votre 4e carte : votre total est la somme de vos 4 meilleures cartes au net. ' + Q.PHRASE + '</p></section>';
+      return;
+    }
+    var F = function (L) { return filtre === 'fav' ? L.filter(function (r) { return r.me || estFav(r.pseudo); }) : L; };
+    var cl = F(C.classes), non = F(C.non); var html = '';
+    if (moi) {
+      html += '<section class="carte pk moi-cl" aria-label="Ma ligne"><div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between"><b style="font-size:18px">Ma ligne</b>' + Q.statutHTML(moi) + '</div>' +
+        '<div class="stats"><div class="stat"><small>Mon rang</small><b>' + (moi.classe ? moi.posTxt + ' / ' + C.classes.length : '—') + '</b></div><div class="stat"><small>Mon total</small><b>' + Q.sg(moi.total) + '</b></div>' +
+        '<div class="stat"><small>Écart avec le cut</small><b>' + SB.esc(Q.ecartTxt(moi, C)) + '</b></div></div></section>';
+    } else {
+      html += '<p class="note" style="margin:0 0 10px">Vous êtes inscrit en ' + SB.esc(c.region) + ' : <a href="#" id="maReg">revenir à ma région</a>.</p>';
+    }
+    html += '<div class="filtres" role="group" aria-label="Filtre du classement"><button type="button" class="chip' + (filtre === 'tous' ? ' on' : '') + '" data-v="tous" aria-pressed="' + (filtre === 'tous') + '">Tous</button>' +
+      '<button type="button" class="chip' + (filtre === 'fav' ? ' on' : '') + '" data-v="fav" aria-pressed="' + (filtre === 'fav') + '">★ Mes favoris</button></div><p class="sb-msg" id="msg" role="status">' + SB.esc(msg) + '</p>';
+    html += '<div class="ligneq' + (C.clos ? ' def' : '') + '">' + SB.esc(Q.ligneTxt(C)) + '</div>'; html += Q.legende(C);
+    html += '<h3 class="sec">' + (C.clos ? 'Classement final' : 'Classement provisoire') + ' · ' + C.classes.length + ' classé' + (C.classes.length > 1 ? 's' : '') + '</h3>';
+    if (cl.length) {
+      var lst = ''; var mis = false;
+      cl.forEach(function (r) { if (!mis && C.ligne !== null && !r.q) { mis = true; lst += '</ul><div class="ligneq' + (C.clos ? ' def' : '') + '">' + (C.clos ? 'Cut : ' : 'Ligne du cut provisoire : ') + Q.sg(C.ligne) + '</div><ul class="cl">'; } lst += ligneHTML(r); });
+      html += '<ul class="cl">' + lst + '</ul>';
+    } else {
+      html += '<p class="sb-mu">' + (filtre === 'fav' ? 'Aucun de vos favoris n’est classé dans cette région. Touchez ☆ à côté d’un joueur pour l’ajouter.' : 'Personne n’est encore classé : il faut 4 cartes.') + '</p>';
+    }
+    if (non.length) { html += '<h3 class="sec">Pas encore classés · ' + C.non.length + '</h3><ul class="cl">' + non.map(ligneHTML).join('') + '</ul>'; }
+    html += '<p class="note">' + Q.PHRASE + ' ' + (C.clos ? 'Les qualifications sont terminées : ce classement est définitif.' : 'Le classement change à chaque carte déposée. Ex æquo : « T ».') + '</p>';
+    $('corps').innerHTML = html;
+    var b = $('maReg'); if (b) { b.onclick = function (ev) { ev.preventDefault(); reg = c.region; $('reg').value = reg; draw(); }; }
+  };
+  $('corps').onclick = function (ev) {
+    var f = ev.target.closest('[data-v]'); if (f) { filtre = f.getAttribute('data-v'); msg = ''; draw(); return; }
+    var s = ev.target.closest('[data-f]');
+    if (s && FAV) { var r = FAV.toggle(FAV.load(), { name: s.getAttribute('data-f'), src: 'Qualifications · ' + reg }); msg = r.why; draw(); var m = $('msg'); if (m) { m.className = 'sb-msg' + (r.ok ? '' : ' err'); } return; }
+    var d = ev.target.closest('[data-d]'); if (d) { var k = d.getAttribute('data-d'); ouverts[k] = !ouverts[k]; draw(); var n = document.querySelector('[data-d="' + k.replace(/"/g, '') + '"]'); if (n) { n.focus(); } }
+  };
+  $('reg').onchange = function () { reg = $('reg').value; ouverts = {}; msg = ''; draw(); };
+  draw();
+})();
+</script>
 <style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>
