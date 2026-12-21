@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S04"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S04"></script><script src="./golfs.js?v=S04"></script><script src="./fiches.js?v=S04"></script><script src="./calendrier.js?v=S04"></script><script src="./somabay.js?v=S04"></script><script src="./qualif.js?v=S04"></script><script src="./engine.js?v=S04"></script><script src="./firebase-config.js?v=S04"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S06"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S06"></script><script src="./golfs.js?v=S06"></script><script src="./fiches.js?v=S06"></script><script src="./calendrier.js?v=S06"></script><script src="./somabay.js?v=S06"></script><script src="./qualif.js?v=S06"></script><script src="./engine.js?v=S06"></script><script src="./firebase-config.js?v=S06"></script>
 <title>Inscription · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -45,7 +45,7 @@
   <h2>3 · Votre pseudo</h2>
   <p class="sb-mu">C’est le nom que verront les autres joueurs à la table et dans les classements.</p>
   <label class="lb" for="ps">Pseudo</label>
-  <input class="ch" id="ps" type="text" maxlength="14" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="MaxFairway">
+  <input class="ch" id="ps" type="text" maxlength="14" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="MaxFairway">
   <p class="note">De 2 à 14 caractères. Vous pourrez le changer dans votre profil.</p>
   <p class="err" id="m3" role="alert"></p>
   <button class="btn plein" id="b3" type="button">Continuer</button>
@@ -125,7 +125,10 @@ main{max-width:620px;margin:0 auto}
   $('b2b').onclick = function () { var f = st.connu; var cp = f.c ? SB.carte(f.c) : null;
     SB.enregistrer({ h: st.h, tel: SB.masque(st.tel), pseudo: f.p, region: f.r, golf: f.g || null, carte: f.c ? { num: f.c, fin: (SB.CARTES[f.c] || {}).fin || '', expiree: !(cp && cp.ok) } : null, depuis: f.t || new Date().toISOString(), retour: true });
     location.href = SB.lien('accueil'); };
-  $('b3').onclick = function () { var p = $('ps').value.trim(); if (p.length < 2) { $('m3').textContent = 'Votre pseudo doit compter au moins 2 caractères.'; return; } if (!/^[\p{L}\p{N} _.\-']+$/u.test(p)) { $('m3').textContent = 'Lettres, chiffres, espace, tiret, « . » ou tiret bas seulement.'; return; } $('m3').textContent = ''; st.pseudo = p; show('s4'); };
+  // S05 : pseudos réservés (« Somabay », « Greencut », « LeClub Golf » et variantes), même règle que la table (engine.js)
+  var RES = function (p) { var R = window.GreencutEngine && window.GreencutEngine.pseudo; return !!(R && R.reserve(p)); };
+  $('ps').oninput = function () { $('m3').textContent = RES($('ps').value) ? window.GreencutEngine.pseudo.msg : ''; };
+  $('b3').onclick = function () { var p = $('ps').value.trim(); if (p.length < 2) { $('m3').textContent = 'Votre pseudo doit compter au moins 2 caractères.'; return; } if (RES(p)) { $('m3').textContent = window.GreencutEngine.pseudo.msg; return; } if (!/^[\p{L}\p{N} _.\-']+$/u.test(p)) { $('m3').textContent = 'Lettres, chiffres, espace, tiret, « . » ou tiret bas seulement.'; return; } $('m3').textContent = ''; st.pseudo = p; show('s4'); };
   $('ps').onkeydown = function (e) { if (e.key === 'Enter') { $('b3').click(); } };
   var mode = function (avec) { $('avec').setAttribute('aria-pressed', String(avec)); $('sans').setAttribute('aria-pressed', String(!avec)); $('zc').classList.toggle('cache', !avec); $('zr').classList.toggle('cache', avec); };
   $('avec').onclick = function () { mode(true); $('num').focus(); };
