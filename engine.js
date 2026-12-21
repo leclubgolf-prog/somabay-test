@@ -724,7 +724,7 @@ v.foldRestAct = () => { if (this.foldRest()) { go(); } };
 v.mFoldRest = () => this.setState({ sheet: 'fold' });
 // Profil : « Enregistrer et fermer » (V51) : enregistre le pseudo puis revient là d'où l'on vient (Tour, Mode de jeu, ou la partie)
 v.saveClose = () => { const k = this.state; const d = (k.pseudoDraft || '').trim();
-  if (d && d !== k.pseudo) { if (d.length < 2) { this.setState({ pseudoMsg: '2 caractères minimum' }); return; } try { localStorage.setItem('greencut.pseudo', d); } catch (x) { /* stockage */ } this.setState({ pseudo: d, pseudoDraft: d }); }
+  if (d && d !== k.pseudo) { if (d.length < 2) { this.setState({ pseudoMsg: '2 caractères minimum' }); return; } if (PSEUDO.reserve(d)) { this.setState({ pseudoMsg: PSEUDO.msg }); return; } try { localStorage.setItem('greencut.pseudo', d); } catch (x) { /* stockage */ } this.setState({ pseudo: d, pseudoDraft: d }); }
   profileSave(this.state);
   const m = typeof window !== 'undefined' && window.location ? /[?&]from=(tour|mode|league)\b/.exec(window.location.search || '') : null;
   if (m && !this.isLive(this.state)) { window.location.href = this.tourLink(m[1]); return; }
@@ -753,6 +753,11 @@ if (myTurn && typeof v.turnTxt === 'string') { const base = v.turnTxt.split(' ·
   const wait = nxi.wait || []; const iAmReady = (nxi.ready || []).indexOf(me) >= 0;
   const sec = Math.max(0, Math.ceil(((nxi.end || Date.now()) - Date.now()) / 1000)); v.nextLabel = nxi.paused ? 'Décompte en pause' : (iAmReady && wait.length ? 'Prêt ✓ · encore ' + sec + ' s' : 'Trou suivant dans ' + sec + ' s');
   if (v.doneCols !== undefined) { v.doneCols = '1fr'; } v.nextFs = '15px'; } }
+// multijoueur (V88) : passage de relais : le bandeau du tour montre « Reprise de la table… » pendant la pause (boutons de mise coupés),
+// puis 4 secondes « Partie reprise : un joueur simulé remplace … » (même si c'est à moi de jouer : les boutons restent actifs) ; « Partie interrompue » et « joueur parti » restent affichés
+{ const rb = this._mpRelay; if (rb && rb.txt && (!rb.until || Date.now() < rb.until)) {
+  if (typeof v.turnTxt === 'string') { v.turnTxt = rb.txt; if (typeof v.turnCls === 'string') { v.turnCls = 'rl'; } }
+  if (rb.pause) { if (typeof v.actCls === 'string') { v.actCls = 'off'; } if (typeof v.raiseCls === 'string') { v.raiseCls = 'off'; } if (s.h && s.h.phase === 'done' && typeof v.nextLabel === 'string') { v.nextLabel = rb.txt; v.nextWs = 'normal'; v.nextLh = '1.1'; if (typeof v.nextFs === 'string') { v.nextFs = '14px'; } } } } }
 // un seul avertissement, après 2 tours d’affilée sans action (V51)
 // fenêtre de mise / fin de partie (V58) : on peut la fermer (✕) ; un bouton la rouvre
 // V68 (retour de Cédric du 29/11) : fermer la fenêtre « Nouvelle partie classique » (ou « Mode tournoi / league · carte du tour n »)
@@ -1421,6 +1426,20 @@ const LEAGUE = {
     return LEAGUE_CFG.filter((l) => l.tours.length).filter((l) => !k || this.norm(l.name + ' ' + l.golf + ' ' + l.city).indexOf(k) >= 0)
       .sort((a, b) => ((b.golf === g) - (a.golf === g)) || (a.tours[0].start < b.tours[0].start ? -1 : (a.tours[0].start > b.tours[0].start ? 1 : 0))); }
 };
+// V87 (décision de Cédric du 21/12/2026) : pseudos réservés, dans les deux jeux (Somabay World Cup 2027 et Somabay).
+// Refusés : « Somabay World Cup 2027 », « Somabay », « LeClub Golf » et leurs variantes proches (majuscules, accents, espaces,
+// tirets, points, chiffres ajoutés…). Le pseudo garde toujours l'écriture exacte saisie par le joueur.
+// Version de test : un pseudo déjà enregistré n'est pas bloqué, mais le joueur voit une fois le message « désormais réservé ».
+const PSEUDO = {
+  RESERVES: ['greencut', 'somabay', 'leclubgolf'],
+  msg: 'Ce pseudo est réservé : choisissez-en un autre.',
+  avisTxt: 'Ce pseudo est désormais réservé : merci d’en choisir un autre dans votre profil.',
+  cle(p) { return String(p || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); },
+  reserve(p) { const k = this.cle(p); return !!k && this.RESERVES.indexOf(k) >= 0; },
+  // message à montrer une seule fois par pseudo (gardé sur l'appareil) : '' sinon
+  avis() { try { const p = localStorage.getItem('greencut.pseudo') || ''; if (!this.reserve(p) || localStorage.getItem('greencut.pseudoAvis') === p) { return ''; }
+    localStorage.setItem('greencut.pseudoAvis', p); return this.avisTxt; } catch (x) { return ''; } }
+};
 // EVO 18 · V80 (décisions de Cédric du 13/12/2026) : « Mes favoris ».
 // Favori à sens unique (pas d'accord à demander), 20 au maximum, repère ★ turquoise dans tous les modes.
 // Gardés sur l'appareil (greencut.favoris). État en ligne : rempli par presence.js (Firebase, variante multijoueur) dans FAV.pres ;
@@ -1689,6 +1708,7 @@ window.GreencutEngine = {
   league: LEAGUE,
   wallet: WALLET,
   fav: FAV,
+  pseudo: PSEUDO,
   inv: INV,
   tinv: TINV,
   playWhere,

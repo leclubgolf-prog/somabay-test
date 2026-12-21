@@ -1,7 +1,7 @@
 /* SOMABAY - liste des golfs du réseau, générée par outils/somabay/import_golfs.py à partir de
-   docs/somabay/liste_des_golfs_qualifications_somabay_v2.xlsx. Ne pas modifier à la main : relancer le script. */
+   docs/somabay/liste_des_golfs_qualifications_somabay_v3.xlsx. Ne pas modifier à la main : relancer le script. */
 window.SB_GOLFS = {
-"source": "liste_des_golfs_qualifications_somabay_v2.xlsx",
+"source": "liste_des_golfs_qualifications_somabay_v3.xlsx",
 "regions": [
 "Auvergne-Rhône-Alpes",
 "Bourgogne-Franche-Comté",
@@ -259,7 +259,7 @@ window.SB_GOLFS = {
 "nom": "Golf Public de Chalon-sur-Saône",
 "adresse": "Parc de loisirs, Prairie Saint Nicolas",
 "ville": "Châtenoy en Bresse",
-"dep": "Saône-Et-Loire",
+"dep": "Saône-et-Loire",
 "region": "Bourgogne-Franche-Comté",
 "pays": "France",
 "cp": "71380"
@@ -451,7 +451,7 @@ window.SB_GOLFS = {
 "ville": "Plomelin",
 "dep": "Finistère",
 "region": "Bretagne",
-"pays": "france",
+"pays": "France",
 "cp": "29700"
 },
 {
@@ -471,7 +471,7 @@ window.SB_GOLFS = {
 "ville": "Souancé-au-Perche",
 "dep": "Eure-et-Loir",
 "region": "Centre-Val de Loire",
-"pays": "france",
+"pays": "France",
 "cp": "28400"
 },
 {
@@ -561,7 +561,7 @@ window.SB_GOLFS = {
 "ville": "Ballan-Mire",
 "dep": "Indre-et-Loire",
 "region": "Centre-Val de Loire",
-"pays": "FRance",
+"pays": "France",
 "cp": "37510"
 },
 {
@@ -781,7 +781,7 @@ window.SB_GOLFS = {
 "ville": "Vittel",
 "dep": "Vosges",
 "region": "Grand Est",
-"pays": "france",
+"pays": "France",
 "cp": "88800"
 },
 {
@@ -1129,7 +1129,7 @@ window.SB_GOLFS = {
 "nom": "Crécy Golf Club",
 "adresse": "Route de Guérard",
 "ville": "Crécy-la-Chapelle",
-"dep": "Seine et Marne",
+"dep": "Seine-et-Marne",
 "region": "Île-de-France",
 "pays": "France",
 "cp": "77580"
@@ -1199,7 +1199,7 @@ window.SB_GOLFS = {
 "nom": "Golf International de Roissy",
 "adresse": "Allée du golf",
 "ville": "Roissy-en-France",
-"dep": "Val d'Oise",
+"dep": "Val-d'Oise",
 "region": "Île-de-France",
 "pays": "France",
 "cp": "95700"
@@ -1841,7 +1841,7 @@ window.SB_GOLFS = {
 "ville": "Casteljaloux",
 "dep": "Lot-et-Garonne",
 "region": "Nouvelle-Aquitaine",
-"pays": "france",
+"pays": "France",
 "cp": "47700"
 },
 {

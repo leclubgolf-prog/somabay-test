@@ -39,7 +39,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .tst{margin-top:14px;border:2px dashed #ffffff33;border-radius:14px;padding:10px 12px}.tst .btn{min-height:44px;font-size:17px}
 @media (orientation:landscape) and (max-height:480px){h1{font-size:24px}.code{font-size:44px}.w{max-width:780px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{margin-bottom:8px}}
 </style>
-<script src="./firebase-config.js?v=S04"></script><script src="./golfs.js?v=S04"></script><script src="./fiches.js?v=S04"></script><script src="./calendrier.js?v=S04"></script><script src="./somabay.js?v=S04"></script><script src="./qualif.js?v=S04"></script><script src="./engine.js?v=S04"></script><script src="./multiplayer.js?v=S04"></script><script src="./presence.js?v=S04"></script>
+<script src="./firebase-config.js?v=S06"></script><script src="./golfs.js?v=S06"></script><script src="./fiches.js?v=S06"></script><script src="./calendrier.js?v=S06"></script><script src="./somabay.js?v=S06"></script><script src="./qualif.js?v=S06"></script><script src="./engine.js?v=S06"></script><script src="./multiplayer.js?v=S06"></script><script src="./presence.js?v=S06"></script>
 <meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
 <style id="sb-salon">.logo.sbn{text-transform:none;font-size:22px;letter-spacing:0}</style></head><body><div class="w">
 <div class="top"><span class="logo sbn">Somabay World Cup 2027</span><a class="back" href="Practice.html">← Practice</a></div>
@@ -47,7 +47,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 <section id="vCreate" class="hide"><h1>Créer une table</h1>
 <p class="sub">Vous êtes l’hôte : la partie tourne sur votre appareil. Gardez cette page ouverte jusqu’à la fin.</p>
 <div class="grid"><div>
-<div class="card"><label for="ps1">Votre pseudo</label><input id="ps1" maxlength="14" autocomplete="off" autocapitalize="off"></div>
+<div class="card"><label for="ps1">Votre pseudo</label><input id="ps1" maxlength="14" autocomplete="off" autocapitalize="sentences"><p class="msg err" id="pe1" style="min-height:0;margin:6px 0 0"></p></div>
 <div class="card"><label>Places à la table (joueurs réels + simulés)</label><div class="chips" id="np"></div>
 <p class="note" id="crs" style="margin:10px 0 0"></p></div></div>
 <div><div class="card" id="tvc"><label>Inviter mes favoris en ligne</label><p class="note" id="tvn" style="margin:0 0 6px"></p><div id="tvl"></div><p class="msg" id="tvm"></p></div>
@@ -63,7 +63,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 
 <section id="vJoin" class="hide"><h1>Rejoindre une table</h1>
 <p class="sub">Entrez le code que l’hôte vous a communiqué.</p>
-<div class="grid"><div><div class="card"><label for="ps2">Votre pseudo</label><input id="ps2" maxlength="14" autocomplete="off" autocapitalize="off"></div>
+<div class="grid"><div><div class="card"><label for="ps2">Votre pseudo</label><input id="ps2" maxlength="14" autocomplete="off" autocapitalize="sentences"><p class="msg err" id="pe2" style="min-height:0;margin:6px 0 0"></p></div>
 <div class="card" id="cj"><label for="cd">Code de la table</label><input id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:28px"></div>
 <button class="btn" id="jn">Rejoindre</button></div>
 <div id="wait" class="hide"><div class="card"><label>En attente de l’hôte</label><div id="seats2"></div></div>
@@ -82,6 +82,9 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
   let ps = 'MaxFairway'; try { ps = localStorage.getItem('greencut.pseudo') || ps; } catch (x) { }
   $('ps1').value = ps; $('ps2').value = ps; $(mode === 'join' ? 'vJoin' : 'vCreate').classList.remove('hide');
   const pseudo = (id) => { const v = ($(id).value || '').trim().replace(/[<>&"']/g, '').slice(0, 14) || 'Joueur'; try { localStorage.setItem('greencut.pseudo', v); } catch (x) { } return v; };
+  // V87 : pseudos réservés (« Greencut », « Somabay », « LeClub Golf » et variantes) : message sous le champ, partie bloquée
+  const bad = (n) => { const R = G.pseudo; const v = ($('ps' + n).value || '').trim(); const r = !!(R && R.reserve(v)); const vieux = r && v === ps; /* déjà enregistré sur l'appareil : pas bloqué */ $('pe' + n).textContent = r ? (vieux ? R.avisTxt : R.msg) : ''; return r && !vieux; };
+  $('ps1').addEventListener('input', () => bad(1)); $('ps2').addEventListener('input', () => bad(2)); bad(1); bad(2);
   const say = (id, t, e) => { const m = $(id); m.textContent = t || ''; m.className = 'msg' + (e ? ' err' : ''); };
   const conn = async (id) => { say(id, 'Connexion…'); try { ad = ad || await MP.fbAdapter(); say(id, ''); return ad; } catch (e) { say(id, 'Connexion impossible : ' + (e.message || e), true); return null; } };
   const crsId = GreencutEngine.courseSaved(); const ci = GreencutEngine.courseInfo(crsId); $('crs').textContent = 'Parcours : ' + (ci ? ci.name : 'Augusta National') + ' (choisi à l’étape précédente).';
@@ -110,7 +113,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
   [1, 2].forEach((k) => { $('bet' + k).onclick = () => doBet(k); $('rc' + k).onclick = () => { WL.reset(); drawBet(k); }; });
   $('tvdemo').onclick = () => { TV.demo(); };
   $('mk').onclick = async () => {
-    const a = await conn('m1'); if (!a) { return; } $('mk').disabled = true; const p = pseudo('ps1');
+    if (bad(1)) { return; } const a = await conn('m1'); if (!a) { return; } $('mk').disabled = true; const p = pseudo('ps1');
     try { code = await MP.createTable(a, { nP, course: crsId, pseudo: p }); } catch (e) { say('m1', 'Création impossible : ' + (e.message || e), true); $('mk').disabled = false; return; }
     $('pre').classList.add('hide'); $('room').classList.remove('hide'); mySeat = 0; drawBet(1); if (picked.length) { const F0 = FV.load(); sendTo(F0.list.filter((f) => picked.indexOf(f.uid) >= 0)); } drawFav(); $('code').textContent = code; $('ps1').disabled = true; np.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     stop = MP.watchLobby(a, code, (l) => { lobby = l; listSeats($('seats'), l, l.meta.nP); const me = l.seats.find((x) => x.seat === 0); myBet = !!(me && me.bet); drawBet(1);
@@ -120,7 +123,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
     $('go').onclick = async () => { $('go').disabled = true; if (!MP.payStake(code, 0)) { say('m1', 'Lancement impossible pour le moment : réessayez dans un instant.', true); myBet = false; drawBet(1); return; } await MP.startGame(a, code); if (stop) { stop(); } location.href = 'TableMobile.html?mp=' + code + '&seat=0'; };
   };
   $('jn').onclick = async () => {
-    const a = await conn('m2'); if (!a) { return; } const c = ($('cd').value || '').trim(); if (c.length < 5) { say('m2', 'Le code comporte 5 caractères.', true); return; }
+    if (bad(2)) { return; } const a = await conn('m2'); if (!a) { return; } const c = ($('cd').value || '').trim(); if (c.length < 5) { say('m2', 'Le code comporte 5 caractères.', true); return; }
     $('jn').disabled = true; const r = await MP.joinTable(a, c, { pseudo: pseudo('ps2') }); if (r.error) { say('m2', r.error, true); $('jn').disabled = false; return; }
     say('m2', 'Vous êtes à la table ' + r.code + '.'); code = r.code; mySeat = r.seat; drawBet(2); $('cj').classList.add('hide'); $('jn').classList.add('hide'); $('ps2').disabled = true; $('wait').classList.remove('hide');
     stop = MP.watchLobby(a, r.code, (l) => { listSeats($('seats2'), l, l.meta.nP); const me = l.seats.find((x) => x.seat === r.seat); myBet = !!(me && me.bet); drawBet(2); if (l.meta.state === 'playing') { if (stop) { stop(); } if (myBet) { MP.payStake(r.code, r.seat); } location.href = 'TableMobile.html?mp=' + r.code + '&seat=' + r.seat; } });

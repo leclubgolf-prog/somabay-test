@@ -1,7 +1,8 @@
 /* GREENCUT – table multijoueur de TEST (Firebase Realtime Database).
-   Principe : l'appareil de l'hôte (place 0) fait tourner le jeu ; les autres joueurs envoient leurs actions et reçoivent
+   Principe : l'appareil de l'hôte fait tourner le jeu ; les autres joueurs envoient leurs actions et reçoivent
    une « vue » de leur point de vue (cartes des autres non incluses dans l'écran). Limite assumée : l'hôte voit tout ; pas pour la production.
-   Données : tables/{code}/meta, seats/{n}, view/{n} (texte JSON), act/{id}, ready/{n}. */
+   V88 : passage de relais : l'hôte enregistre la partie complète (etat, lisible par lui seul) ; s'il part, le remplaçant (meta/rem) reprend la main.
+   Données : tables/{code}/meta (host, hs = place de l'hôte, rem, vie), seats/{n}, view/{n} (texte JSON, lisible par son joueur seul), act/{id}, ready/{n}, vie/{n}, etat. */
 (function () {
   const TURN_MS = 60000;
   const AI_NAMES = ['Fairway_Fox', 'BirdieBandit', 'Dune_Queen', 'Sunset_Sam', 'Caddy_Kid', 'Links_Lou', 'Mulligan_Max'];
@@ -12,16 +13,19 @@
     const put = (p, v) => { const ks = p.split('/').filter(Boolean); let o = bus.store; ks.slice(0, -1).forEach((k) => { if (typeof o[k] !== 'object' || o[k] === null) { o[k] = {}; } o = o[k]; }); if (v === null || v === undefined) { delete o[ks[ks.length - 1]]; } else { o[ks[ks.length - 1]] = JSON.parse(JSON.stringify(v)); } };
     const fire = () => { bus.ls.slice().forEach((l) => { const v = get(l.p); const j = JSON.stringify(v === undefined ? null : v); if (l.kind === 'value' && j !== l.last) { l.last = j; l.cb(v === undefined ? null : JSON.parse(j)); } if (l.kind === 'child' && v) { Object.keys(v).forEach((k) => { if (!l.seen[k]) { l.seen[k] = 1; l.cb(k, JSON.parse(JSON.stringify(v[k]))); } }); } }); };
     return {
-      uid: () => uid, kind: 'mem',
-      set: (p, v) => { put(p, v); Promise.resolve().then(fire); return Promise.resolve(); },
+      uid: () => uid, kind: 'mem', now: () => Date.now(), ts: () => Date.now(), online: () => !(bus.off && bus.off[uid]),
+      onDisconnect: (p, v) => { bus.od = bus.od || []; const e = { uid, p, v }; bus.od.push(e); return () => { bus.od = bus.od.filter((x) => x !== e); }; },
+      set: (p, v) => { if (bus.off && bus.off[uid]) { return Promise.resolve(); } put(p, v); Promise.resolve().then(fire); return Promise.resolve(); },
       get: (p) => { const v = get(p); return Promise.resolve(v === undefined ? null : JSON.parse(JSON.stringify(v))); },
       on: (p, cb) => { const l = { p, kind: 'value', cb, last: undefined }; bus.ls.push(l); Promise.resolve().then(() => { const v = get(p); l.last = JSON.stringify(v === undefined ? null : v); cb(v === undefined ? null : JSON.parse(l.last)); }); return () => { bus.ls = bus.ls.filter((x) => x !== l); }; },
       onChildAdded: (p, cb) => { const l = { p, kind: 'child', cb, seen: {} }; bus.ls.push(l); Promise.resolve().then(fire); return () => { bus.ls = bus.ls.filter((x) => x !== l); }; },
-      push: (p, v) => { const id = 'k' + String(++bus.n).padStart(6, '0'); put(p + '/' + id, v); Promise.resolve().then(fire); return Promise.resolve(id); },
-      transaction: (p, fn) => { const cur = get(p); const nv = fn(cur === undefined ? null : JSON.parse(JSON.stringify(cur))); if (nv === undefined) { return Promise.resolve(false); } put(p, nv); Promise.resolve().then(fire); return Promise.resolve(true); },
+      push: (p, v) => { if (bus.off && bus.off[uid]) { return Promise.resolve(null); } const id = 'k' + String(++bus.n).padStart(6, '0'); put(p + '/' + id, v); Promise.resolve().then(fire); return Promise.resolve(id); },
+      transaction: (p, fn) => { if (bus.off && bus.off[uid]) { return Promise.resolve(false); } const cur = get(p); const nv = fn(cur === undefined ? null : JSON.parse(JSON.stringify(cur))); if (nv === undefined) { return Promise.resolve(false); } put(p, nv); Promise.resolve().then(fire); return Promise.resolve(true); },
       remove: (p) => { put(p, null); Promise.resolve().then(fire); return Promise.resolve(); }
     };
   }
+  // tests : la page d'un joueur se ferme (ses écritures « à la déconnexion » sont faites, comme sur Firebase)
+  function memDrop(bus, uid) { (bus.od || []).filter((e) => e.uid === uid).forEach((e) => { memAdapter(bus, '__srv').set(e.p, e.v); }); bus.od = (bus.od || []).filter((e) => e.uid !== uid); bus.off = bus.off || {}; bus.off[uid] = true; }
   // ---------- Firebase réel ----------
   function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('chargement ' + src)); document.head.appendChild(s); }); }
   async function fbAdapter() {
@@ -32,9 +36,12 @@
     await window.__gcFbLoad;
     if (!firebase.apps.length) { firebase.initializeApp(cfg); }
     const user = firebase.auth().currentUser || (await firebase.auth().signInAnonymously()).user; const db = ((d) => ({ ref: (x) => d.ref(/^\./.test(x) ? x : 'somabay/' + x) }))(firebase.database()); const uid = user.uid;
+    // V88 : heure du serveur (signe de vie de l'hôte) et état de la connexion
+    let fbOff = 0; let fbOn = true; db.ref('.info/serverTimeOffset').on('value', (s) => { fbOff = s.val() || 0; }); db.ref('.info/connected').on('value', (s) => { fbOn = s.val() !== false; });
     try { localStorage.setItem('greencut.uid', uid); } catch (x) { /* stockage */ }
     return {
-      uid: () => uid, kind: 'firebase',
+      uid: () => uid, kind: 'firebase', now: () => Date.now() + fbOff, ts: () => ((firebase.database.ServerValue && firebase.database.ServerValue.TIMESTAMP) || Date.now()), online: () => fbOn,
+      onDisconnect: (p, v) => { const r = db.ref(p); if (!r.onDisconnect) { return () => {}; } const od = r.onDisconnect(); od.set(v); return () => { try { od.cancel(); } catch (x) { /* hors ligne */ } }; },
       set: (p, v) => db.ref(p).set(v),
       get: (p) => db.ref(p).get().then((s) => s.val()),
       on: (p, cb) => { const r = db.ref(p); const f = r.on('value', (s) => cb(s.val())); return () => r.off('value', f); },
@@ -49,7 +56,7 @@
   // ---------- salon ----------
   async function createTable(ad, o) {
     for (let k = 0; k < 8; k++) {
-      const nPc = Math.max(4, Math.min(6, Math.round(o.nP) || 6)); const code = genCode(); const ok = await ad.transaction(T(code) + '/meta', (cur) => (cur ? undefined : { host: ad.uid(), nP: nPc, course: o.course, state: 'lobby', created: Date.now() }));
+      const nPc = Math.max(4, Math.min(6, Math.round(o.nP) || 6)); const code = genCode(); const ok = await ad.transaction(T(code) + '/meta', (cur) => (cur ? undefined : { host: ad.uid(), nP: nPc, course: o.course, state: 'lobby', created: Date.now(), hs: 0 }));
       if (ok) { await ad.set(T(code) + '/seats/0', { uid: ad.uid(), pseudo: o.pseudo, av: o.av || 0 }); return code; }
     }
     throw new Error('Impossible de créer une table');
@@ -78,6 +85,7 @@
     const v = w.get(); if (v.pts < STAKE) { return false; } v.pts -= STAKE; w.set(v); try { localStorage.setItem(BK(code), JSON.stringify({ seat, stake: STAKE, t: Date.now(), done: false })); } catch (x) { /* stockage */ } return true; }
   function credit(code, chips) { const w = W(); let k = null; try { k = JSON.parse(localStorage.getItem(BK(code)) || 'null'); } catch (x) { k = null; } if (!w || !k || k.done) { return null; }
     const v = w.get(); v.pts += Math.max(0, Math.round(chips || 0)); w.set(v); k.done = true; k.chips = Math.max(0, Math.round(chips || 0)); try { localStorage.setItem(BK(code), JSON.stringify(k)); } catch (x) { /* stockage */ } return v; }
+  function doneStake(code) { try { const k = JSON.parse(localStorage.getItem(BK(code)) || 'null'); if (k && !k.done) { k.done = true; localStorage.setItem(BK(code), JSON.stringify(k)); } } catch (x) { /* stockage */ } }
   function startGame(ad, code) { return ad.get(T(code) + '/meta').then((m) => ad.set(T(code) + '/meta', Object.assign({}, m, { state: 'playing', started: Date.now() }))); }
   // ---------- jeu ----------
   // V53 : passage au trou suivant en multijoueur : décompte de 10 s, « Je suis prêt » pour aller plus vite,
@@ -85,84 +93,185 @@
   const NEXT_MS = 10000; const PAUSE_MAX = 60000;
   const isReading = (s) => !!(s && ((s.screen && s.screen !== 'table') || ['help', 'why', 'rank', 'hole', 'tuto'].indexOf(s.sheet) >= 0));
   const startTick = (eng, ctl) => { const i = setInterval(() => { const s = eng.state; if (eng._mpNext && s.h && s.h.phase === 'done') { eng.setState({ mpTick: Date.now() }); } }, 1000); ctl.stop.push(() => clearInterval(i)); };
+  // V88 : passage de relais. L'appareil qui fait tourner la table (l'« hôte ») enregistre la partie complète en ligne
+  // (tables/{code}/etat, lisible par l'hôte seul) et donne signe de vie toutes les 4 s (meta/vie). S'il se tait
+  // (page fermée, réseau perdu, téléphone en veille), le remplaçant désigné (meta/rem) reprend la main après 15 s,
+  // ou n'importe quel vrai joueur restant après 30 s ; la place du joueur parti est tenue par un joueur simulé.
+  const HB_MS = 4000; const STALE_MS = 15000;
+  const RELAY_TXT = 'Reprise de la table… Un autre joueur reprend la main : la partie continue dans un instant.';
+  const GONE_TXT = 'Vous avez quitté la table pendant la partie (page fermée, réseau perdu ou mise en veille) : un joueur simulé a pris votre place. En Practice, rien n’est perdu : la partie ne compte pas. Vous regardez la fin de la partie.';
+  const STOP_TXT = 'Partie interrompue : plus aucun joueur ne peut faire tourner la table. Cette partie ne compte pas : vous pouvez en rejouer une.';
+  // bandeau du tour (visible pendant les mises, sur ordinateur et téléphone) : textes courts
+  const RELAY_BAN = '⏳ Reprise de la table…'; const GONE_BAN = 'Un joueur simulé a pris votre place'; const STOP_BAN = 'Partie interrompue : elle ne compte pas';
+  const noteBan = (n) => '↻ Partie reprise : un joueur simulé remplace ' + n;
+  const relayNote = (n) => 'Partie reprise : ' + n + ' a quitté la table, un joueur simulé tient sa place. ';
+  const hostSeat = (m) => (m && typeof m.hs === 'number' ? m.hs : 0);
+  const SETUP = ['setState', 'advance', 'heroAct'];
   async function attach(eng, o) {
-    const ad = o.adapter; const code = o.code; const seat = o.seat; const meta = await ad.get(T(code) + '/meta'); const seatsObj = (await ad.get(T(code) + '/seats')) || {};
+    const ad = o.adapter; const code = o.code; const me = o.seat; const myUid = ad.uid(); const meta = await ad.get(T(code) + '/meta'); const seatsObj = (await ad.get(T(code) + '/seats')) || {};
     const humans = Object.keys(seatsObj).map(Number).filter((k) => seatsObj[k]).sort((a, b) => a - b);
     const nP = Math.max(4, Math.min(6, meta.nP)); const names = []; let ai = 0; for (let i = 0; i < nP; i++) { names[i] = seatsObj[i] ? seatsObj[i].pseudo : AI_NAMES[ai++ % AI_NAMES.length]; }
-    const ctl = { code, seat, nP, humans, names, stop: [], turnTimer: null };
+    const hbMs = o.hbMs || HB_MS; const stale1 = o.staleMs || STALE_MS; const stale2 = 2 * stale1; const lostMs = 4 * stale1;
+    const now = () => (ad.now ? ad.now() : Date.now()); const ts = () => (ad.ts ? ad.ts() : Date.now());
+    const ctl = { code, seat: me, nP, humans, names, stop: [], turnTimer: null, role: '' };
     eng._mpCtl = ctl; eng._mpWallet = true;
+    const own = {}; SETUP.forEach((k) => { own[k] = Object.prototype.hasOwnProperty.call(eng, k) ? eng[k] : null; });
+    const reset = () => { ctl.stop.forEach((f) => { try { f(); } catch (x) { /* déjà arrêté */ } }); ctl.stop.length = 0; clearTimeout(ctl.turnTimer);
+      SETUP.forEach((k) => { if (own[k]) { eng[k] = own[k]; } else { delete eng[k]; } }); eng._mpSend = null; eng._mpOn = false; eng._mpQuit = null; eng._mpNext = null; eng._humans = {}; };
+    const base = []; ctl.halt = () => { reset(); base.forEach((f) => { try { f(); } catch (x) { /* déjà arrêté */ } }); base.length = 0; ctl.role = ''; };
     const wSync = () => { const w = W(); if (w) { const v = w.get(); eng.setState({ pts: v.pts, fees: v.fees }); } };
     // V80 (EVO 18) : vrais joueurs de la table (étoile ☆/★ sur leur place) ; retenus pour « + Ajouter un favori »
-    try { const FV = window.GreencutEngine && window.GreencutEngine.fav; eng._mpReal = humans.filter((k) => k !== seat && seatsObj[k] && seatsObj[k].uid).map((k) => ({ uid: seatsObj[k].uid, name: seatsObj[k].pseudo }));
+    try { const FV = window.GreencutEngine && window.GreencutEngine.fav; eng._mpReal = humans.filter((k) => k !== me && seatsObj[k] && seatsObj[k].uid).map((k) => ({ uid: seatsObj[k].uid, name: seatsObj[k].pseudo }));
       if (FV) { eng._mpReal.forEach((p) => FV.remember(p.uid, p.name)); } } catch (x) { eng._mpReal = []; }
-    if (seat !== 0) {
-      // ----- joueur invité : reçoit sa vue, envoie ses actions -----
-      eng.setState(eng.initial({ nP, course: meta.course, pseudo: names[seat], pseudoDraft: names[seat] })); wSync();
-      eng._mpSend = (a) => { ad.push(T(code) + '/act', { seat, kind: a.kind, to: a.to || 0, hole: eng.state.hole, t: Date.now() }); };
-      eng._opp = names.filter((x, i) => i !== 0).slice(0, nP - 1);
+    const QK = 'greencut.mpq.' + code + '.' + me; const isQuit = () => { try { return !!localStorage.getItem(QK); } catch (x) { return false; } };
+    const markQuit = () => { try { localStorage.setItem(QK, '1'); } catch (x) { /* stockage */ } doneStake(code); };
+    let metaNow = meta;
+
+    // ----- joueur invité : reçoit sa vue, envoie ses actions ; reprend la main si l'hôte se tait -----
+    function asGuest(fresh) {
+      ctl.role = 'guest';
+      if (fresh) { eng.setState(eng.initial({ nP, course: meta.course, pseudo: names[me], pseudoDraft: names[me] })); wSync(); }
+      eng._mpSend = (a) => { ad.push(T(code) + '/act', { seat: me, kind: a.kind, to: a.to || 0, hole: eng.state.hole, t: Date.now() }); };
+      eng._opp = []; for (let i = 1; i < nP; i++) { eng._opp.push(names[(i + me) % nP]); }
       const realAdvance = eng.advance.bind(eng); eng._mpRealAdvance = realAdvance;
-      eng.advance = () => { ad.set(T(code) + '/ready/' + seat, eng.state.hole); };
-      const QK = 'greencut.mpq.' + code + '.' + seat; let quitted = false; try { quitted = !!localStorage.getItem(QK); } catch (x) { /* stockage */ }
-      eng._mpQuit = () => { quitted = true; try { localStorage.setItem(QK, '1'); } catch (x) { /* stockage */ } ad.push(T(code) + '/act', { seat, kind: 'quit', to: 0, hole: eng.state.hole, t: Date.now() }); ctl.stop.forEach((f) => { try { f(); } catch (x) { /* déjà arrêté */ } }); ctl.stop.length = 0; };
+      eng.advance = () => { ad.set(T(code) + '/ready/' + me, eng.state.hole); };
+      let quitted = isQuit();
+      eng._mpQuit = () => { quitted = true; markQuit(); ad.push(T(code) + '/act', { seat: me, kind: 'quit', to: 0, hole: eng.state.hole, t: Date.now() }); reset(); };
       ctl.stop.push(ad.on(T(code) + '/next', (txt) => { let n = null; try { n = txt ? JSON.parse(txt) : null; } catch (x) { n = null; } eng._mpNext = n ? Object.assign({ end: n.paused ? 0 : Date.now() + n.left }, n) : null; eng.setState({ mpTick: Date.now() }); }));
-      let readSent = 0; const gSet = eng.setState.bind(eng); eng.setState = (u) => { gSet(u); const t = eng.state; const r = t.h && t.h.phase === 'done' && isReading(t) ? t.hole : 0; if (r !== readSent && !quitted) { readSent = r; ad.set(T(code) + '/read/' + seat, r); } };
+      let readSent = 0; const gSet = eng.setState.bind(eng); eng.setState = (u) => { gSet(u); const t = eng.state; const r = t.h && t.h.phase === 'done' && isReading(t) ? t.hole : 0; if (r !== readSent && !quitted) { readSent = r; ad.set(T(code) + '/read/' + me, r); } };
       // V83 : fin de partie (vue reçue de l'hôte) : mes jetons restants me sont recrédités une seule fois
-      eng._mpEnd = (n) => { if (!ctl.abdDone && !ctl.abdSeen && credit(code, n.stacks[0])) { setTimeout(wSync, 0); } };
+      eng._mpEnd = (n) => { if (!ctl.abdDone && !ctl.abdSeen && !ctl.stopped && credit(code, n.stacks[0])) { setTimeout(wSync, 0); } };
       startTick(eng, ctl);
-      let last = -1; ctl.stop.push(ad.on(T(code) + '/view/' + seat, (txt) => { if (!txt) { return; } let v; try { v = JSON.parse(txt); } catch (x) { return; } if (v.seq <= last) { return; } last = v.seq; if (v.abd) { ctl.abdSeen = true; } eng.mpApplyView(v);
-        if (quitted) { return; } if (v.abd && !ctl.abdDone) { ctl.abdDone = true; credit(code, Math.max(0, v.abd.chips || 0)); eng.setState({ mpAbd: true }); wSync(); }
-        if (ctl.abdDone) { eng.setState({ tableMsg: 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas. Vous regardez la fin de la partie.' }); } }));
-      return ctl;
+      let last = -1; ctl.stop.push(ad.on(T(code) + '/view/' + me, (txt) => { if (!txt) { return; } let v; try { v = JSON.parse(txt); } catch (x) { return; } if (v.seq <= last) { return; } last = v.seq; if (v.abd) { ctl.abdSeen = true; } if (ctl.pausing) { ctl.pausing = false; eng._mpRelay = null; }
+        if (v.relay && ctl.relaySeen !== v.relay + '|' + v.relayAt) { ctl.relaySeen = v.relay + '|' + v.relayAt; showNote(v.relay); }
+        eng.mpApplyView(v);
+        if (quitted) { return; } if (v.abd && !ctl.abdDone) { ctl.abdDone = true; ctl.gone = !!v.abd.gone; if (ctl.gone) { eng._mpRelay = { txt: GONE_BAN, pause: true }; } credit(code, Math.max(0, v.abd.chips || 0)); eng.setState({ mpAbd: true }); wSync(); }
+        if (ctl.abdDone) { eng.setState({ tableMsg: ctl.gone ? GONE_TXT : 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas. Vous regardez la fin de la partie.' }); } }));
+      // signe de vie de ma place (le remplaçant est choisi parmi les vrais joueurs encore là)
+      const beat = () => { if (!quitted && !ctl.abdDone) { ad.set(T(code) + '/vie/' + me, ts()); } }; beat(); const bi = setInterval(beat, hbMs); ctl.stop.push(() => clearInterval(bi));
+      // surveillance de l'hôte : courte pause « Reprise de la table… », puis reprise de la main
+      const watch = () => {
+        const t0 = Date.now(); if (t0 - ctl.lastTick > 3000) { ctl.wokeAt = t0; } ctl.lastTick = t0; // réveil après une veille : on attend des nouvelles fraîches avant de décider
+        if (t0 - ctl.wokeAt < stale1 / 2 || (ad.online && !ad.online())) { return; }
+        const m = metaNow; if (!m || m.state !== 'playing' || quitted || ctl.abdDone || ctl.claiming || ctl.stopped || ctl.role !== 'guest') { return; }
+        const t = eng.state; if (t.h && t.h.hole >= 18 && t.h.phase === 'done') { return; }
+        const age = now() - (m.vie || 0); const silent = m.vie === 0 || age > stale1 * 0.6;
+        if (!silent) { ctl.silentSince = 0; } else if (!ctl.silentSince) { ctl.silentSince = t0; }
+        if (silent && !ctl.pausing) { ctl.pausing = true; eng._mpRelay = { txt: RELAY_BAN, pause: true }; eng.setState({ tableMsg: RELAY_TXT, mpTick: Date.now() }); }
+        if ((m.rem === myUid && (m.vie === 0 || age > stale1)) || age > stale2) { claim(m); }
+        if (ctl.silentSince && t0 - ctl.silentSince > lostMs && !ctl.claiming && ctl.role === 'guest' && !ctl.stopped) { interrupted(); } };
+      ctl.lastTick = Date.now(); ctl.wokeAt = 0; const wi = setInterval(watch, Math.max(50, Math.round(hbMs / 4))); ctl.stop.push(() => clearInterval(wi)); ctl.watch = watch;
     }
-    // ----- hôte : fait tourner la partie -----
-    eng._mpOn = true; eng._humans = {}; humans.forEach((k) => { if (k > 0) { eng._humans[k] = true; } }); eng._opp = names.slice(1);
-    const ps = names[0]; eng.setState(eng.initial({ nP, course: meta.course, pseudo: ps, pseudoDraft: ps })); wSync();
-    let seq = 0; let lastH = null; let lastKey = ''; let timer = null; let pending = false;
-    const idle = {}; const abd = {}; ctl.idle = idle; ctl.abd = abd; ctl.auto = false;
-    const ready = {}; const rawSet = eng.setState.bind(eng);
-    const reading = {}; let nx = null; const nextMs = o.nextMs || NEXT_MS; const pauseMax = o.pauseMax || PAUSE_MAX;
-    const readers = () => humans.filter((k) => !abd[k] && nx && reading[k] === nx.hole);
-    const nxPub = () => { if (!nx) { return; } const now = Date.now(); const paused = !nx.runSince; const left = paused ? nx.remain : Math.max(0, nx.remain - (now - nx.runSince)); const rd = readers();
-      const info = { hole: nx.hole, left, paused, who: rd.length ? names[rd[0]] : '', ready: humans.filter((k) => ready[k] === nx.hole || abd[k]), wait: humans.filter((k) => ready[k] !== nx.hole && !abd[k]).map((k) => names[k]) };
-      eng._mpNext = Object.assign({ end: paused ? 0 : now + left }, info); ad.set(T(code) + '/next', JSON.stringify(info)); rawSet({ mpTick: now }); };
-    const nxUpdate = () => { const s = eng.state;
-      if (!s.h || s.h.phase !== 'done' || s.h.hole >= 18) { if (nx) { clearTimeout(nx.t); clearTimeout(nx.pt); nx = null; eng._mpNext = null; ad.set(T(code) + '/next', ''); } return; }
-      if (!nx || nx.hole !== s.hole) { if (nx) { clearTimeout(nx.t); clearTimeout(nx.pt); } nx = { hole: s.hole, remain: nextMs, runSince: 0, pauseStart: 0, pausedTotal: 0, noPause: false }; }
-      const now = Date.now(); const pause = !nx.noPause && readers().length > 0;
-      if (pause) { if (nx.runSince) { nx.remain = Math.max(0, nx.remain - (now - nx.runSince)); nx.runSince = 0; clearTimeout(nx.t); }
-        if (!nx.pauseStart) { nx.pauseStart = now; nx.pt = setTimeout(() => { if (nx) { nx.noPause = true; nxUpdate(); } }, Math.max(0, pauseMax - nx.pausedTotal)); } }
-      else { if (nx.pauseStart) { nx.pausedTotal += now - nx.pauseStart; nx.pauseStart = 0; clearTimeout(nx.pt); }
-        if (!nx.runSince) { nx.runSince = now; clearTimeout(nx.t); const h = nx.hole; nx.t = setTimeout(() => { const t = eng.state; if (t.hole !== h || !t.h || t.h.phase !== 'done') { return; } humans.forEach((k) => { if (!abd[k]) { ready[k] = h; } }); tryNext(); }, nx.remain); } }
-      nxPub(); };
-    ctl.nextState = () => nx;
-    // V83 : fin de partie : les jetons restants de l'hôte lui sont recrédités une seule fois (pas après un abandon, déjà recrédités)
-    eng._mpEnd = (n) => { if (!abd[0] && credit(code, n.stacks[0])) { setTimeout(wSync, 0); } };
-    const realHuman = (k) => k === 0 || !!eng._humans[k];
-    const origAct = eng.heroAct.bind(eng); eng.heroAct = (k, to, st) => { const who = st === undefined ? 0 : st; if (!ctl.auto) { idle[who] = 0; } return origAct(k, to, st); };
-    const quitReq = {}; ctl.quitReq = quitReq;
-    const abandonSeat = (who) => { const s = eng.state; const st = s.stacks.slice(); abd[who] = { chips: Math.max(0, st[who]), self: !!quitReq[who] }; st[who] = 0; const upd = { stacks: st };
-      if (who === 0) { const nv = credit(code, abd[0].chips); if (nv) { upd.pts = nv.pts; } upd.tableMsg = 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas.'; }
-      if (who !== 0) { delete eng._humans[who]; }
-      eng.setState(upd); tryNext(); nxUpdate(); };
-    const holeKey = () => { const s = eng.state; return s.hole + '|' + s.h.phase + '|' + s.h.turn + '|' + s.h.round + '|' + s.h.pot + '|' + (s.turnSeat === undefined ? '' : s.turnSeat); };
-    const publish = () => {
-      pending = false; const s = eng.state; if (!s.h) { return; } const key = holeKey() + '|' + s.h.status.join(','); if (key === lastKey) { return; } lastKey = key; seq++;
-      humans.filter((k) => k > 0).forEach((k) => { const v = eng.mpViewFor(k, names); v.seq = seq; if (abd[k]) { v.abd = abd[k]; } ad.set(T(code) + '/view/' + k, JSON.stringify(v)); });
-      const qk = Object.keys(quitReq).map(Number).find((k) => !abd[k] && (s.h.phase === 'done' || (s.h.folded && s.h.folded[k]))); if (qk !== undefined) { abandonSeat(qk); return; }
-      clearTimeout(ctl.turnTimer);
-      nxUpdate();
-      if (s.h.phase === 'bet' && s.turnSeat >= 0 && realHuman(s.turnSeat) && !abd[s.turnSeat]) { const who = s.turnSeat; const hk = holeKey(); ctl.turnTimer = setTimeout(() => { const t = eng.state; if (holeKey() === hk) { const toCall = t.h.cur - t.h.rb[who]; ctl.auto = true; try { eng.heroAct(quitReq[who] || toCall > 0 ? 'fold' : 'call', 0, who); } finally { ctl.auto = false; } idle[who] = (idle[who] || 0) + 1; if (idle[who] >= 3 || quitReq[who]) { abandonSeat(who); } } }, quitReq[who] ? 0 : (o.turnMs || TURN_MS)); }
-    };
-    const origSet = eng.setState.bind(eng); eng.setState = (u) => { origSet(u); if (u && (u.h || u.stacks) && !pending) { pending = true; Promise.resolve().then(publish); } const t = eng.state; const r = t.h && t.h.phase === 'done' && isReading(t) ? t.hole : 0; if (r !== (reading[0] || 0)) { reading[0] = r; nxUpdate(); } };
-    ctl.stop.push(ad.onChildAdded(T(code) + '/act', (id, a) => { if (!a || a.done) { return; } if (a.kind === 'quit') { if (a.seat > 0 && !abd[a.seat]) { quitReq[a.seat] = true; const t = eng.state; if (t.h && (t.h.phase === 'done' || (t.h.folded && t.h.folded[a.seat]))) { abandonSeat(a.seat); } else { lastKey = ''; publish(); } } return; } if (a.hole !== eng.state.hole) { return; } eng.heroAct(a.kind, a.to, a.seat); }));
-    const realAdvance = eng.advance.bind(eng);
-    humans.filter((k) => k > 0).forEach((k) => { ctl.stop.push(ad.on(T(code) + '/read/' + k, (v) => { reading[k] = v || 0; nxUpdate(); })); });
-    startTick(eng, ctl);
-    const tryNext = () => { const s = eng.state; if (!s.h || s.h.phase !== 'done' || s.h.hole >= 18) { return; } if (humans.every((k) => ready[k] === s.hole || abd[k])) { realAdvance(false); } };
-    humans.filter((k) => k > 0).forEach((k) => { ctl.stop.push(ad.on(T(code) + '/ready/' + k, (v) => { ready[k] = v; tryNext(); nxUpdate(); })); });
-    eng.advance = (r) => { ready[0] = eng.state.hole; tryNext(); nxUpdate(); };
-    ctl.hostReadyState = () => ready;
-    pending = true; Promise.resolve().then(publish);
+    async function claim(m) {
+      ctl.claiming = true; const oldUid = m.host; const oldHs = hostSeat(m);
+      try {
+        const ok = await ad.transaction(T(code) + '/meta', (cur) => { if (!cur || cur.host !== oldUid || cur.state !== 'playing') { return undefined; } const age = now() - (cur.vie || 0);
+          if (!((cur.rem === myUid && (cur.vie === 0 || age > stale1)) || age > stale2)) { return undefined; } return Object.assign({}, cur, { host: myUid, hs: me, rem: '', vie: now() }); });
+        if (!ok) { return; }
+        let et = null; try { et = JSON.parse((await ad.get(T(code) + '/etat')) || 'null'); } catch (x) { et = null; }
+        if (!et || !et.s || !et.s.h) { interrupted(); return; }
+        reset(); asHost(et, oldHs);
+      } catch (x) { /* nouvel essai au prochain contrôle */ } finally { ctl.claiming = false; }
+    }
+    function showNote(n) { eng._mpRelay = { txt: noteBan(n), until: Date.now() + 4000 }; eng.setState({ mpTick: Date.now() }); const tm = setTimeout(() => { eng.setState({ mpTick: Date.now() }); }, 4100); ctl.stop.push(() => clearTimeout(tm)); }
+    function interrupted() {
+      ctl.stopped = true; reset(); const c = Math.max(0, (eng.state.stacks || [0])[0] || 0); if (credit(code, c)) { setTimeout(wSync, 0); } markQuit();
+      eng._mpRelay = { txt: STOP_BAN, pause: true }; eng.setState({ tableMsg: STOP_TXT, mpStop: true, turnSeat: -1 });
+    }
+
+    // ----- hôte : fait tourner la partie (dans son repère : sa place est la place 0 du moteur) -----
+    function asHost(et, oldHs) {
+      ctl.role = 'host'; const E = (w) => (w - me + nP) % nP; const Wd = (e) => (e + me) % nP;
+      const namesE = eng.mpRot(names, me);
+      const idle = (et && et.idle) || {}; const abd = (et && et.abd) || {}; const quitReq = (et && et.quitReq) || {}; const ready = (et && et.ready) || {};
+      ctl.idle = idle; ctl.abd = abd; ctl.auto = false; ctl.quitReq = quitReq;
+      const relayed = !!(et && oldHs !== undefined && oldHs !== me);
+      eng._mpOn = true; eng._mpSend = null; eng._humans = {}; eng._opp = namesE.slice(1);
+      if (relayed && !abd[oldHs]) { abd[oldHs] = { chips: 0, self: false, gone: true }; }
+      humans.forEach((w) => { if (w !== me && !abd[w]) { eng._humans[E(w)] = true; } });
+      let seq = et ? (et.seq || 0) + 10 : 0; const doneIds = {}; if (et && et.hole && Array.isArray(et.done)) { et.done.forEach((k) => { doneIds[k] = et.hole; }); } let lastKey = ''; let pending = false; let note = '';
+      if (!et) { eng.setState(eng.initial({ nP, course: meta.course, pseudo: names[me], pseudoDraft: names[me] })); wSync(); }
+      else {
+        // reconstruction de la partie enregistrée, tournée dans le repère du nouvel hôte
+        const r = (me - et.H + nP) % nP; const R = (a) => eng.mpRot(a, r); const ri = (x) => (x - r + nP) % nP; const S = et.s;
+        const mk = (h) => { const g = JSON.parse(JSON.stringify(h)); ['out', 'hands', 'rb', 'tot', 'folded', 'allin', 'acted', 'status', 'tag', 'rec', 'reveal', 'gains', 'wk'].forEach((f) => { if (Array.isArray(g[f])) { g[f] = R(g[f]); } }); g.dealer = ri(g.dealer); g.turn = ri(g.turn);
+          if (Array.isArray(g.status)) { g.status = g.status.map((x) => (x === 'À VOUS' || x === 'À JOUER' ? 'EN JEU' : x)); } return g; };
+        if (!eng.state || !eng.state.h) { eng.setState(eng.initial({ nP, course: meta.course, pseudo: names[me], pseudoDraft: names[me] })); }
+        if (relayed) { abd[oldHs].chips = Math.max(0, (S.stacks || [])[(oldHs - et.H + nP) % nP] || 0); note = relayNote(names[oldHs]); ctl.relayAt = Date.now(); }
+        const pace = eng._pace; let out;
+        if (S.h.phase === 'done' && S.pre) { out = eng.showdown(mk(S.pre.h), R(S.pre.st), [], R(S.pre.strokes)); }
+        else if (S.h.phase === 'done') { out = { h: mk(S.h), stacks: R(S.stacks), strokes: R(S.strokes), log: [], tableMsg: '', why: '', aiPending: false }; }
+        else { eng._pace = pace; out = eng.run(mk(S.h), R(S.stacks), [], R(S.strokes)); }
+        out.hole = et.hole; if (out.turnSeat === undefined) { out.turnSeat = -1; } if (note) { out.tableMsg = note + (out.tableMsg || ''); }
+        eng.setState(out); wSync(); if (relayed) { eng._mpRelay = null; showNote(names[oldHs]); }
+      }
+      const rawSet = eng.setState.bind(eng);
+      const reading = {}; let nx = null; const nextMs = o.nextMs || NEXT_MS; const pauseMax = o.pauseMax || PAUSE_MAX;
+      const others = () => humans.filter((w) => w !== me);
+      const readers = () => humans.filter((k) => !abd[k] && nx && reading[k] === nx.hole);
+      const nxPub = () => { if (!nx) { return; } const t0 = Date.now(); const paused = !nx.runSince; const left = paused ? nx.remain : Math.max(0, nx.remain - (t0 - nx.runSince)); const rd = readers();
+        const info = { hole: nx.hole, left, paused, who: rd.length ? names[rd[0]] : '', ready: humans.filter((k) => ready[k] === nx.hole || abd[k]), wait: humans.filter((k) => ready[k] !== nx.hole && !abd[k]).map((k) => names[k]) };
+        eng._mpNext = Object.assign({ end: paused ? 0 : t0 + left }, info); ad.set(T(code) + '/next', JSON.stringify(info)); rawSet({ mpTick: t0 }); };
+      const nxUpdate = () => { const s = eng.state; if (ctl.role !== 'host') { return; }
+        if (!s.h || s.h.phase !== 'done' || s.h.hole >= 18) { if (nx) { clearTimeout(nx.t); clearTimeout(nx.pt); nx = null; eng._mpNext = null; ad.set(T(code) + '/next', ''); } return; }
+        if (!nx || nx.hole !== s.hole) { if (nx) { clearTimeout(nx.t); clearTimeout(nx.pt); } nx = { hole: s.hole, remain: nextMs, runSince: 0, pauseStart: 0, pausedTotal: 0, noPause: false }; }
+        const t0 = Date.now(); const pause = !nx.noPause && readers().length > 0;
+        if (pause) { if (nx.runSince) { nx.remain = Math.max(0, nx.remain - (t0 - nx.runSince)); nx.runSince = 0; clearTimeout(nx.t); }
+          if (!nx.pauseStart) { nx.pauseStart = t0; nx.pt = setTimeout(() => { if (nx) { nx.noPause = true; nxUpdate(); } }, Math.max(0, pauseMax - nx.pausedTotal)); } }
+        else { if (nx.pauseStart) { nx.pausedTotal += t0 - nx.pauseStart; nx.pauseStart = 0; clearTimeout(nx.pt); }
+          if (!nx.runSince) { nx.runSince = t0; clearTimeout(nx.t); const h = nx.hole; nx.t = setTimeout(() => { const t = eng.state; if (t.hole !== h || !t.h || t.h.phase !== 'done') { return; } humans.forEach((k) => { if (!abd[k]) { ready[k] = h; } }); tryNext(); }, nx.remain); } }
+        nxPub(); };
+      ctl.stop.push(() => { if (nx) { clearTimeout(nx.t); clearTimeout(nx.pt); } nx = null; });
+      ctl.nextState = () => nx;
+      // V83 : fin de partie : les jetons restants de l'hôte lui sont recrédités une seule fois (pas après un abandon, déjà recrédités)
+      eng._mpEnd = (n) => { if (!abd[me] && credit(code, n.stacks[0])) { setTimeout(wSync, 0); } };
+      const realHuman = (e) => e === 0 || !!eng._humans[e];
+      const origAct = eng.heroAct.bind(eng); eng.heroAct = (k, to, st) => { const who = st === undefined ? me : Wd(st); if (!ctl.auto) { idle[who] = 0; } return origAct(k, to, st); };
+      const abandonSeat = (who) => { const s = eng.state; const st = s.stacks.slice(); const e = E(who); abd[who] = { chips: Math.max(0, st[e]), self: !!quitReq[who] }; st[e] = 0; const upd = { stacks: st };
+        if (who === me) { const nv = credit(code, abd[me].chips); if (nv) { upd.pts = nv.pts; } upd.tableMsg = 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas.'; }
+        if (who !== me) { delete eng._humans[e]; }
+        eng.setState(upd); tryNext(); nxUpdate(); };
+      const holeKey = () => { const s = eng.state; return s.hole + '|' + s.h.phase + '|' + s.h.turn + '|' + s.h.round + '|' + s.h.pot + '|' + (s.turnSeat === undefined ? '' : s.turnSeat); };
+      const save = () => { const s = eng.state; try { ad.set(T(code) + '/etat', JSON.stringify({ v: 1, H: me, seq, done: Object.keys(doneIds).filter((k) => doneIds[k] === s.hole), hole: s.hole, s: { h: s.h, stacks: s.stacks, strokes: s.strokes, pre: s.pre || null, turnSeat: s.turnSeat === undefined ? -1 : s.turnSeat }, abd, idle, quitReq, ready, t: Date.now() })); } catch (x) { /* réseau */ } };
+      ctl.save = save;
+      const publish = () => {
+        pending = false; if (ctl.role !== 'host') { return; } const s = eng.state; if (!s.h) { return; } const key = holeKey() + '|' + s.h.status.join(','); if (key === lastKey) { return; } lastKey = key; seq++;
+        const fresh = ctl.relayAt && Date.now() - ctl.relayAt < 8000 && note;
+        others().forEach((w) => { const v = eng.mpViewFor(E(w), namesE); v.seq = seq; if (abd[w]) { v.abd = abd[w]; } else if (fresh) { if (v.tableMsg.indexOf(note) !== 0) { v.tableMsg = note + v.tableMsg; } v.relay = names[oldHs]; v.relayAt = ctl.relayAt; } ad.set(T(code) + '/view/' + w, JSON.stringify(v)); });
+        save();
+        const qk = Object.keys(quitReq).map(Number).find((k) => !abd[k] && (s.h.phase === 'done' || (s.h.folded && s.h.folded[E(k)]))); if (qk !== undefined) { abandonSeat(qk); return; }
+        clearTimeout(ctl.turnTimer);
+        nxUpdate();
+        if (s.h.phase === 'bet' && s.turnSeat >= 0 && realHuman(s.turnSeat) && !abd[Wd(s.turnSeat)]) { const e = s.turnSeat; const who = Wd(e); const hk = holeKey(); ctl.turnTimer = setTimeout(() => { const t = eng.state; if (ctl.role === 'host' && holeKey() === hk) { const toCall = t.h.cur - t.h.rb[e]; ctl.auto = true; try { eng.heroAct(quitReq[who] || toCall > 0 ? 'fold' : 'call', 0, e); } finally { ctl.auto = false; } idle[who] = (idle[who] || 0) + 1; if (idle[who] >= 3 || quitReq[who]) { abandonSeat(who); } } }, quitReq[who] ? 0 : (o.turnMs || TURN_MS)); }
+      };
+      const origSet = eng.setState.bind(eng); eng.setState = (u) => { origSet(u); if (u && (u.h || u.stacks) && !pending) { pending = true; Promise.resolve().then(publish); } const t = eng.state; const r = t.h && t.h.phase === 'done' && isReading(t) ? t.hole : 0; if (r !== (reading[me] || 0)) { reading[me] = r; nxUpdate(); } };
+      ctl.stop.push(ad.onChildAdded(T(code) + '/act', (id, a) => { if (ctl.role !== 'host' || !a || a.done || doneIds[id]) { return; } doneIds[id] = a.kind === 'quit' ? -1 : a.hole; // actions déjà jouées (horloges des appareils différentes : on ne se fie pas à l'ordre des clés)
+        const w = Number(a.seat); if (w === me || humans.indexOf(w) < 0) { return; }
+        if (a.kind === 'quit') { if (!abd[w]) { quitReq[w] = true; const t = eng.state; if (t.h && (t.h.phase === 'done' || (t.h.folded && t.h.folded[E(w)]))) { abandonSeat(w); } else { lastKey = ''; publish(); } } return; }
+        if (abd[w] || a.hole !== eng.state.hole) { return; } eng.heroAct(a.kind, a.to, E(w)); }));
+      const realAdvance = eng.advance.bind(eng);
+      others().forEach((k) => { ctl.stop.push(ad.on(T(code) + '/read/' + k, (v) => { reading[k] = v || 0; nxUpdate(); })); });
+      startTick(eng, ctl);
+      const tryNext = () => { const s = eng.state; if (ctl.role !== 'host' || !s.h || s.h.phase !== 'done' || s.h.hole >= 18) { return; } if (humans.every((k) => ready[k] === s.hole || abd[k])) { realAdvance(false); } };
+      others().forEach((k) => { ctl.stop.push(ad.on(T(code) + '/ready/' + k, (v) => { ready[k] = v; tryNext(); nxUpdate(); })); });
+      eng.advance = () => { ready[me] = eng.state.hole; tryNext(); nxUpdate(); };
+      ctl.hostReadyState = () => ready;
+      // signe de vie de l'hôte, choix du remplaçant (le premier vrai joueur encore là), départ volontaire
+      const vie = {}; others().forEach((k) => { ctl.stop.push(ad.on(T(code) + '/vie/' + k, (v) => { vie[k] = v || 0; })); });
+      const pickRem = () => { const c = others().filter((k) => !abd[k] && seatsObj[k] && now() - (vie[k] || 0) < stale1)[0]; const u = c === undefined ? '' : seatsObj[c].uid; if (metaNow && metaNow.host === myUid && (metaNow.rem || '') !== u) { metaNow = Object.assign({}, metaNow, { rem: u }); ad.set(T(code) + '/meta/rem', u); } };
+      const beat = () => { if (ctl.role === 'host' && metaNow && metaNow.host === myUid) { ad.set(T(code) + '/meta/vie', ts()); pickRem(); } };
+      ad.set(T(code) + '/meta/hs', me); beat(); const bi = setInterval(beat, hbMs); ctl.stop.push(() => clearInterval(bi)); ctl.pickRem = pickRem;
+      if (ad.onDisconnect) { ctl.stop.push(ad.onDisconnect(T(code) + '/meta/vie', 0)); }
+      eng._mpQuit = () => { markQuit(); ctl.role = ''; ad.set(T(code) + '/meta/vie', 0); reset(); };
+      pending = true; Promise.resolve().then(publish);
+    }
+
+    // l'hôte qui a perdu la main (veille, réseau) ne la reprend pas : il regarde la fin de la partie
+    base.push(ad.on(T(code) + '/meta', (m) => { metaNow = m; if (m && ctl.role === 'host' && m.host !== myUid) { reset(); asGuest(false); } }));
+    if (meta.host === myUid) {
+      let et = null; try { et = JSON.parse((await ad.get(T(code) + '/etat')) || 'null'); } catch (x) { et = null; }
+      asHost(et && et.H === me && et.s && et.s.h ? et : null);
+    } else { asGuest(true); }
     return ctl;
   }
   async function autoAttach(eng) {
@@ -170,5 +279,5 @@
     try { const ad = await fbAdapter(); await attach(eng, { adapter: ad, code, seat }); eng.setState({ mpCode: code, mpSeat: seat, mpError: '' }); }
     catch (e) { eng.setState({ mpError: String(e && e.message || e) }); }
   }
-  window.GreencutMP = { memAdapter, fbAdapter, createTable, joinTable, watchLobby, startGame, attach, autoAttach, TURN_MS, STAKE, setBet, payStake, credit };
+  window.GreencutMP = { memAdapter, fbAdapter, createTable, joinTable, watchLobby, startGame, attach, autoAttach, TURN_MS, STAKE, setBet, payStake, credit, memDrop, HB_MS, STALE_MS };
 })();
