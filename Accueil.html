@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S09"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S09"></script><script src="./golfs.js?v=S09"></script><script src="./fiches.js?v=S09"></script><script src="./calendrier.js?v=S09"></script><script src="./somabay.js?v=S09"></script><script src="./qualif.js?v=S09"></script><script src="./enligne.js?v=S09"></script><script src="./finale.js?v=S09"></script><script src="./engine.js?v=S09"></script><script src="./firebase-config.js?v=S09"></script><script src="./presence.js?v=S09"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S10"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S10"></script><script src="./golfs.js?v=S10"></script><script src="./fiches.js?v=S10"></script><script src="./calendrier.js?v=S10"></script><script src="./somabay.js?v=S10"></script><script src="./qualif.js?v=S10"></script><script src="./enligne.js?v=S10"></script><script src="./finale.js?v=S10"></script><script src="./engine.js?v=S10"></script><script src="./firebase-config.js?v=S10"></script><script src="./presence.js?v=S10"></script>
 <title>Mon parcours vers l’Égypte · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -11,6 +11,7 @@
 <h1>Mon parcours vers l’Égypte</h1>
 <p class="sb-but">Cette page vous montre le chemin jusqu’à la finale internationale en Égypte : <b>4 étapes, avec leurs dates</b>, où vous en êtes, et toutes vos cartes de qualification et de finale.</p>
 <div id="test"></div>
+<div id="testI"></div>
 <div id="secours"></div>
 <div id="avis"></div>
 
@@ -84,6 +85,14 @@
   var parc = (SB.F.golf(c.region) || {}).nom;
   $('lockTxt').innerHTML = '<b>Votre région est bloquée</b> jusqu’à ' + SB.FIN_COMPETITION + '. ' + (SB.Q.etat() === 'clos' ? (parc ? 'Finale régionale sur le parcours : ' + SB.esc(parc) + '.' : '') : 'Vous jouerez les qualifications sur les parcours de la région ' + SB.esc(c.region) + ', puis sa finale régionale' + (parc ? ' sur le parcours : ' + SB.esc(parc) : '') + '.');
   var Q = SB.Q; Q.cadreTest($('test'));
+  // S10 : cadre TEST, refaire l'inscription sur cet appareil (autre joueur, autre région), avec une confirmation
+  var testI = function (sur) {
+    $('testI').innerHTML = '<section class="sb-test" aria-label="Inscription : bouton de test (testeurs uniquement)"><div class="sb-test-h"><span class="tag off">TEST</span><b>Inscription</b></div>' +
+      (sur ? '<p class="note" role="alert"><b>Quitter le compte ' + SB.esc(c.pseudo) + ' sur cet appareil ?</b> Vous vous inscrirez comme un nouveau joueur, sans aucune carte. Les cartes déjà envoyées au classement y restent.</p><div class="sb-test-b"><button type="button" class="chip" data-i="oui">Oui, nouvelle inscription</button><button type="button" class="chip" data-i="non">Annuler</button></div>' :
+        '<p class="note">Pour essayer avec un autre joueur ou une autre région. Ce bouton n’existera pas dans la version réelle.</p><div class="sb-test-b"><button type="button" class="chip" data-i="sur">Nouvelle inscription</button></div>') + '</section>';
+  };
+  testI(false);
+  $('testI').onclick = function (ev) { var b = ev.target.closest('[data-i]'); if (!b) { return; } var k = b.getAttribute('data-i'); if (k !== 'oui') { testI(k === 'sur'); return; } b.disabled = true; b.textContent = 'Un instant…'; SB.reinscrire(); };
   var e = Q.etat(); var F = SB.F; F.regler(); var cours = e === 'avant' ? 1 : (e === 'ouvert' ? 2 : (F.etat().phase === 'apres' ? 4 : 3));
   $('frise').innerHTML = SB.ETAPES.map(function (x) { var cl = x.n === cours ? 'now' : (x.n < cours ? 'fait' : ''); return '<li class="' + cl + '"><span class="n">' + (x.n < cours ? '✓' : x.n) + '</span><b>' + x.titre + '</b><span class="q">' + x.quand + '</span>' + (x.n === cours ? '<span class="ec">Étape en cours</span>' : '') + '<p>' + x.txt + '</p></li>'; }).join('') +
     '<li class="eg"><span class="n" aria-hidden="true">★</span><b>' + SB.EGYPTE.titre + '</b><span class="q">' + SB.EGYPTE.quand + '</span><p>' + SB.EGYPTE.txt + '</p></li>';
