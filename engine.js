@@ -327,7 +327,7 @@ const s = this.state; const n = NP; const ri = (x) => (x - k + n) % n; const R =
 const names = []; for (let i = 1; i < n; i++) { names.push(worldNames[(i + k) % n]); }
 const keep = this._opp; const keepOn = this._mpOn; this._opp = names; this._mpOn = false;
 try {
-const mk = (h) => { const g = JSON.parse(JSON.stringify(h)); ['out', 'hands', 'rb', 'tot', 'folded', 'allin', 'acted', 'status', 'tag', 'rec', 'reveal', 'gains'].forEach((f) => { if (Array.isArray(g[f])) { g[f] = R(g[f]); } }); g.dealer = ri(g.dealer); g.turn = ri(g.turn); return g; };
+const mk = (h) => { const g = JSON.parse(JSON.stringify(h)); ['out', 'hands', 'rb', 'tot', 'folded', 'allin', 'acted', 'status', 'tag', 'rec', 'reveal', 'gains', 'ab'].forEach((f) => { if (Array.isArray(g[f])) { g[f] = R(g[f]); } }); g.dealer = ri(g.dealer); g.turn = ri(g.turn); return g; };
 if (s.h.phase === 'done' && s.pre) {
 const p = s.pre; const out = this.showdown(mk(p.h), R(p.st), [], R(p.strokes));
 return { h: out.h, stacks: out.stacks, strokes: out.strokes, tableMsg: out.tableMsg, why: out.why, log: [], hole: s.hole, nP: n, names, turnSeat: -1 };
@@ -444,7 +444,9 @@ const comm = [deck.pop(), deck.pop(), deck.pop(), deck.pop(), deck.pop()];
 const z = () => Z(0); const f = () => Z(false);
 const h = { rec: rc, out: outP, hole, par, hands, comm, dealer, rb: z(), tot: z(), folded: f(), allin: f(), acted: f(), pot: 0, cur: 0, minRaise: 200, raises: 0, round: 0, status: ['', '', '', '', '', ''], tag: ['', '', '', '', '', ''], phase: 'bet', turn: 0 };
 const nextA = (from) => { let k = from; for (let n = 0; n < NP; n++) { k = (k + 1) % NP; if (!outP[k]) { return k; } } return from; };
-for (let i = 0; i < NP; i++) { if (outP[i]) { h.folded[i] = true; h.status[i] = 'ÉLIMINÉ'; } }
+// V89 (décision de Cédric du 22/12/2026) : un joueur qui quitte une table à plusieurs abandonne ; sa place reste vide (ABANDON), il ne joue plus aucun trou
+const abS = this._abdSeats || []; h.ab = Z(0); for (let i = 0; i < NP; i++) { if (abS[i]) { h.ab[i] = abS[i]; } }
+for (let i = 0; i < NP; i++) { if (outP[i]) { h.folded[i] = true; h.status[i] = h.ab[i] ? 'ABANDON' : 'ÉLIMINÉ'; } }
 if (noBet) { h.noBet = true; h.round = 3; log.push({ a: 'Plus d’adversaire avec des jetons : trou joué sans mise', b: '' }); return this.showdown(h, st, log, strokes); }
 const sb = nextA(dealer); const bb = nextA(sb);
 h.tag[dealer] = 'D'; h.tag[sb] = h.tag[sb] ? 'D · SB' : 'SB'; h.tag[bb] = 'BB';
@@ -511,7 +513,8 @@ h.boom = !!(h.allin[0] && gains[0] > 0 && mainWinners.includes(0)); h.loser = !!
 const rel = []; const how = [];
 for (let i = 0; i < NP; i++) {
 const base = ev[i].rel === null ? 4 : ev[i].rel;
-if (h.out && h.out[i]) { rel[i] = UNPLAYED; how[i] = 'éliminé'; }
+if (h.ab && h.ab[i]) { rel[i] = UNPLAYED; how[i] = 'abandon'; }
+else if (h.out && h.out[i]) { rel[i] = UNPLAYED; how[i] = 'éliminé'; }
 else if (h.folded[i]) { rel[i] = Math.min(4, base + 1); how[i] = 'couché'; }
 else { rel[i] = base; how[i] = ev[i].type === null ? 'bluff raté' : ev[i].type; }
 }
@@ -520,7 +523,7 @@ const strokes = strokesIn.map((a) => a.slice());
 for (let i = 0; i < NP; i++) { strokes[i][h.hole - 1] = par + rel[i]; }
 log.push({ a: '— Showdown —', b: '' });
 for (let i = 0; i < NP; i++) {
-h.status[i] = this.term(rel[i], par).toUpperCase() + (how[i] === 'golf' ? '' : ' · ' + how[i].toUpperCase());
+h.status[i] = how[i] === 'abandon' ? 'ABANDON' : this.term(rel[i], par).toUpperCase() + (how[i] === 'golf' ? '' : ' · ' + how[i].toUpperCase());
 log.push({ a: this.nm(i) + ' : ' + this.term(rel[i], par) + ' (' + how[i] + ')', b: this.signed(rel[i]) });
 }
 potLog.forEach((l) => { log.push(l); });
@@ -551,7 +554,8 @@ if (!h.noBet) { const shortW = mainWinners.filter((x) => h.allin[x]); const sh =
   for (let i = 0; i < NP; i++) { if (h.wk[i] === 'side') { wl.push({ n: who(i), role: 'POT ANNEXE', cls: 's', res: 'Pot annexe : +' + this.fmt(gains[i]) + ' jetons', hand: '', pk: '', why: sh }); }
     else if (h.wk[i] === 'refund') { wl.push({ n: who(i), role: 'MISE RENDUE', cls: 's', res: 'Mise rendue : +' + this.fmt(gains[i]) + ' jetons', hand: '', pk: '', why: 'Personne ne pouvait suivre cette part de la mise (au-delà du tapis le plus court) : elle revient à son propriétaire. Ce n’est pas un gain.' }); } }
 }
-const fl = []; const el = []; for (let i = 0; i < NP; i++) { if (h.out && h.out[i]) { el.push(who(i)); } else if (h.folded[i]) { fl.push(who(i)); } }
+const fl = []; const el = []; const ab = []; for (let i = 0; i < NP; i++) { if (h.ab && h.ab[i]) { ab.push(who(i)); } else if (h.out && h.out[i]) { el.push(who(i)); } else if (h.folded[i]) { fl.push(who(i)); } }
+if (ab.length) { wl.push({ n: ab.join(', '), role: 'ABANDON', cls: 'f', res: 'a quitté la partie : ne joue plus', hand: '', why: '' }); }
 if (el.length) { wl.push({ n: el.join(', '), role: 'ÉLIMINÉS', cls: 'f', res: 'plus de jetons : par + 2', hand: '', why: '' }); }
 if (fl.length) { wl.push({ n: fl.join(', '), role: 'COUCHÉS', cls: 'f', res: '+ 1 coup', hand: '', why: '' }); }
 const whyTxt = wl;
@@ -754,9 +758,10 @@ if (myTurn && typeof v.turnTxt === 'string') { const base = v.turnTxt.split(' ·
   const sec = Math.max(0, Math.ceil(((nxi.end || Date.now()) - Date.now()) / 1000)); v.nextLabel = nxi.paused ? 'Décompte en pause' : (iAmReady && wait.length ? 'Prêt ✓ · encore ' + sec + ' s' : 'Trou suivant dans ' + sec + ' s');
   if (v.doneCols !== undefined) { v.doneCols = '1fr'; } v.nextFs = '15px'; } }
 // multijoueur (V88) : passage de relais : le bandeau du tour montre « Reprise de la table… » pendant la pause (boutons de mise coupés),
-// puis 4 secondes « Partie reprise : un joueur simulé remplace … » (même si c'est à moi de jouer : les boutons restent actifs) ; « Partie interrompue » et « joueur parti » restent affichés
+// puis 8 secondes « Reprise de la table… <pseudo> a quitté la partie (abandon) » (V89) (même si c'est à moi de jouer : les boutons restent actifs) ; « Partie interrompue » et « joueur parti » restent affichés
 { const rb = this._mpRelay; if (rb && rb.txt && (!rb.until || Date.now() < rb.until)) {
   if (typeof v.turnTxt === 'string') { v.turnTxt = rb.txt; if (typeof v.turnCls === 'string') { v.turnCls = 'rl'; } }
+  if (!rb.pause && s.h && s.h.phase === 'done' && typeof v.tableMsg === 'string' && v.tableMsg.indexOf(rb.txt) < 0) { v.tableMsg = rb.txt + ' · ' + v.tableMsg; }
   if (rb.pause) { if (typeof v.actCls === 'string') { v.actCls = 'off'; } if (typeof v.raiseCls === 'string') { v.raiseCls = 'off'; } if (s.h && s.h.phase === 'done' && typeof v.nextLabel === 'string') { v.nextLabel = rb.txt; v.nextWs = 'normal'; v.nextLh = '1.1'; if (typeof v.nextFs === 'string') { v.nextFs = '14px'; } } } } }
 // un seul avertissement, après 2 tours d’affilée sans action (V51)
 // fenêtre de mise / fin de partie (V58) : on peut la fermer (✕) ; un bouton la rouvre
@@ -967,13 +972,14 @@ for (let k = 0; k < played; k++) { const sv = (typeof s.strokes[i][k] === 'numbe
 const net = sum + (played > 0 ? bn[i] : 0);
 const lastRel = played ? ((isFinite(s.strokes[i][played - 1]) ? s.strokes[i][played - 1] : P[played - 1] + UNPLAYED) - P[played - 1]) : null;
 let back = 0; let backAbs = 0; for (let k = 9; k < played; k++) { const sv = isFinite(s.strokes[i][k]) ? s.strokes[i][k] : P[k] + UNPLAYED; back += sv - P[k]; backAbs += sv; }
-rows.push({ i, bonus0: played > 0, name: names[i], brand: brands[i], played, brut, sum, net, bonus: bn[i], last: lastRel, stack: s.stacks[i], back, backAbs });
+const abd = (s.h && s.h.ab && s.h.ab[i]) || 0;
+rows.push({ i, bonus0: played > 0, name: names[i], brand: brands[i], played, brut, sum, net, bonus: bn[i], last: lastRel, stack: s.stacks[i], back, backAbs, abd });
 }
 const sb = (mode || s.sortBy) === 'brut' ? 'sum' : 'net'; const ob = sb === 'sum' ? 'back' : 'sum'; const tb3 = sb === 'sum' ? 'net' : 'back';
-rows.sort((a, b) => (a[sb] - b[sb]) || (a[ob] - b[ob]) || (a[tb3] - b[tb3]) || (b.stack - a.stack));
-const sameKey = (a, b) => a[sb] === b[sb] && a[ob] === b[ob] && a[tb3] === b[tb3];
-rows.forEach((r) => { const same = rows.filter((x) => sameKey(x, r)); r.pos = (same.length > 1 ? 'T' : '') + (rows.indexOf(same[0]) + 1); });
-rows.forEach((r, n) => { r.tb = ''; const g = rows.filter((x) => x !== r && x[sb] === r[sb]); if (!g.length || r.played === 0) { return; } const o = g.indexOf(rows[n - 1]) >= 0 ? rows[n - 1] : g[0];
+rows.sort((a, b) => ((a.abd ? 1 : 0) - (b.abd ? 1 : 0)) || (a.abd && b.abd ? a.i - b.i : 0) || (a[sb] - b[sb]) || (a[ob] - b[ob]) || (a[tb3] - b[tb3]) || (b.stack - a.stack));
+const sameKey = (a, b) => !a.abd && !b.abd && a[sb] === b[sb] && a[ob] === b[ob] && a[tb3] === b[tb3];
+rows.forEach((r) => { if (r.abd) { r.pos = '–'; return; } const same = rows.filter((x) => sameKey(x, r)); r.pos = (same.length > 1 ? 'T' : '') + (rows.indexOf(same[0]) + 1); });
+rows.forEach((r, n) => { r.tb = ''; const g = rows.filter((x) => x !== r && !x.abd && x[sb] === r[sb]); if (!g.length || r.played === 0 || r.abd) { return; } const o = g.indexOf(rows[n - 1]) >= 0 ? rows[n - 1] : g[0];
 if (sb === 'net') { if (o.sum !== r.sum) { r.tb = 'départagé au brut'; } else if (o.back !== r.back) { r.tb = 'départagé au retour : ' + r.backAbs + ' contre ' + o.backAbs; } else { r.tb = 'égalité parfaite'; } }
 else if (o.back !== r.back) { r.tb = 'départagé au retour : ' + r.backAbs + ' contre ' + o.backAbs; } else if (o.net !== r.net) { r.tb = 'départagé au net'; } else { r.tb = 'égalité parfaite'; } });
 return { rows, finished };

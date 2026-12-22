@@ -99,12 +99,12 @@
   // ou n'importe quel vrai joueur restant après 30 s ; la place du joueur parti est tenue par un joueur simulé.
   const HB_MS = 4000; const STALE_MS = 15000;
   const RELAY_TXT = 'Reprise de la table… Un autre joueur reprend la main : la partie continue dans un instant.';
-  const GONE_TXT = 'Vous avez quitté la table pendant la partie (page fermée, réseau perdu ou mise en veille) : un joueur simulé a pris votre place. En Practice, rien n’est perdu : la partie ne compte pas. Vous regardez la fin de la partie.';
+  const GONE_TXT = 'Vous avez quitté la table pendant la partie (page fermée, réseau perdu ou mise en veille) : abandon. Votre place reste vide et votre partie ne compte pas. Vous regardez la fin de la partie.';
   const STOP_TXT = 'Partie interrompue : plus aucun joueur ne peut faire tourner la table. Cette partie ne compte pas : vous pouvez en rejouer une.';
   // bandeau du tour (visible pendant les mises, sur ordinateur et téléphone) : textes courts
-  const RELAY_BAN = '⏳ Reprise de la table…'; const GONE_BAN = 'Un joueur simulé a pris votre place'; const STOP_BAN = 'Partie interrompue : elle ne compte pas';
-  const noteBan = (n) => '↻ Partie reprise : un joueur simulé remplace ' + n;
-  const relayNote = (n) => 'Partie reprise : ' + n + ' a quitté la table, un joueur simulé tient sa place. ';
+  const NOTE_MS = 8000; const RELAY_BAN = '⏳ Reprise de la table…'; const GONE_BAN = 'Abandon : vous avez quitté la table'; const STOP_BAN = 'Partie interrompue : elle ne compte pas';
+  const noteBan = (n) => '⏳ Reprise de la table… ' + n + ' a quitté la partie (abandon)';
+  const relayNote = (n) => 'Reprise de la table : ' + n + ' a quitté la partie (abandon), sa place reste vide. La partie continue. ';
   const hostSeat = (m) => (m && typeof m.hs === 'number' ? m.hs : 0);
   const SETUP = ['setState', 'advance', 'heroAct'];
   async function attach(eng, o) {
@@ -148,32 +148,35 @@
         if (quitted) { return; } if (v.abd && !ctl.abdDone) { ctl.abdDone = true; ctl.gone = !!v.abd.gone; if (ctl.gone) { eng._mpRelay = { txt: GONE_BAN, pause: true }; } credit(code, Math.max(0, v.abd.chips || 0)); eng.setState({ mpAbd: true }); wSync(); }
         if (ctl.abdDone) { eng.setState({ tableMsg: ctl.gone ? GONE_TXT : 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas. Vous regardez la fin de la partie.' }); } }));
       // signe de vie de ma place (le remplaçant est choisi parmi les vrais joueurs encore là)
-      const beat = () => { if (!quitted && !ctl.abdDone) { ad.set(T(code) + '/vie/' + me, ts()); } }; beat(); const bi = setInterval(beat, hbMs); ctl.stop.push(() => clearInterval(bi));
+      const beat = () => { if (!quitted && !ctl.abdDone) { ad.set(T(code) + '/vie/' + me, ts()); } }; beat(); const bi = setInterval(beat, hbMs); ctl.stop.push(() => clearInterval(bi)); if (ad.onDisconnect) { ctl.stop.push(ad.onDisconnect(T(code) + '/vie/' + me, 0)); }
       // surveillance de l'hôte : courte pause « Reprise de la table… », puis reprise de la main
       const watch = () => {
         const t0 = Date.now(); if (t0 - ctl.lastTick > 3000) { ctl.wokeAt = t0; } ctl.lastTick = t0; // réveil après une veille : on attend des nouvelles fraîches avant de décider
         if (t0 - ctl.wokeAt < stale1 / 2 || (ad.online && !ad.online())) { return; }
         const m = metaNow; if (!m || m.state !== 'playing' || quitted || ctl.abdDone || ctl.claiming || ctl.stopped || ctl.role !== 'guest') { return; }
         const t = eng.state; if (t.h && t.h.hole >= 18 && t.h.phase === 'done') { return; }
-        const age = now() - (m.vie || 0); const silent = m.vie === 0 || age > stale1 * 0.6;
+        const age = now() - vieAt(m); const silent = m.vie === 0 || age > stale1 * 0.6; // V89 : avant le 1er signe de vie de l'hôte, le départ de la partie en tient lieu
         if (!silent) { ctl.silentSince = 0; } else if (!ctl.silentSince) { ctl.silentSince = t0; }
         if (silent && !ctl.pausing) { ctl.pausing = true; eng._mpRelay = { txt: RELAY_BAN, pause: true }; eng.setState({ tableMsg: RELAY_TXT, mpTick: Date.now() }); }
-        if ((m.rem === myUid && (m.vie === 0 || age > stale1)) || age > stale2) { claim(m); }
+        if (mayClaim(m, ctl.silentSince && t0 - ctl.silentSince > stale2)) { claim(m); }
         if (ctl.silentSince && t0 - ctl.silentSince > lostMs && !ctl.claiming && ctl.role === 'guest' && !ctl.stopped) { interrupted(); } };
       ctl.lastTick = Date.now(); ctl.wokeAt = 0; const wi = setInterval(watch, Math.max(50, Math.round(hbMs / 4))); ctl.stop.push(() => clearInterval(wi)); ctl.watch = watch;
     }
+    // V89 : qui peut reprendre la table. Le remplaçant : page de l'hôte fermée (vie = 0) ou 15 s de silence. Un autre vrai joueur :
+    // 30 s de silence ; page fermée : 30 s après l'avoir vue fermée (le remplaçant passe d'abord). Avant le 1er signe de vie, le départ de la partie compte.
+    function vieAt(m) { return typeof m.vie === 'number' ? m.vie : (m.started || 0); }
+    function mayClaim(m, waited) { const age = now() - vieAt(m); return (m.rem === myUid && (m.vie === 0 || age > stale1)) || (m.vie !== 0 && age > stale2) || (m.vie === 0 && !!waited); }
     async function claim(m) {
       ctl.claiming = true; const oldUid = m.host; const oldHs = hostSeat(m);
       try {
-        const ok = await ad.transaction(T(code) + '/meta', (cur) => { if (!cur || cur.host !== oldUid || cur.state !== 'playing') { return undefined; } const age = now() - (cur.vie || 0);
-          if (!((cur.rem === myUid && (cur.vie === 0 || age > stale1)) || age > stale2)) { return undefined; } return Object.assign({}, cur, { host: myUid, hs: me, rem: '', vie: now() }); });
+        const ok = await ad.transaction(T(code) + '/meta', (cur) => { if (!cur || cur.host !== oldUid || cur.state !== 'playing') { return undefined; } if (!mayClaim(cur, ctl.silentSince && Date.now() - ctl.silentSince > stale2)) { return undefined; } return Object.assign({}, cur, { host: myUid, hs: me, rem: '', vie: now() }); });
         if (!ok) { return; }
         let et = null; try { et = JSON.parse((await ad.get(T(code) + '/etat')) || 'null'); } catch (x) { et = null; }
         if (!et || !et.s || !et.s.h) { interrupted(); return; }
         reset(); asHost(et, oldHs);
       } catch (x) { /* nouvel essai au prochain contrôle */ } finally { ctl.claiming = false; }
     }
-    function showNote(n) { eng._mpRelay = { txt: noteBan(n), until: Date.now() + 4000 }; eng.setState({ mpTick: Date.now() }); const tm = setTimeout(() => { eng.setState({ mpTick: Date.now() }); }, 4100); ctl.stop.push(() => clearTimeout(tm)); }
+    function showNote(n) { eng._mpRelay = { txt: noteBan(n), until: Date.now() + NOTE_MS }; eng.setState({ mpTick: Date.now() }); const tm = setTimeout(() => { eng.setState({ mpTick: Date.now() }); }, NOTE_MS + 100); ctl.stop.push(() => clearTimeout(tm)); }
     function interrupted() {
       ctl.stopped = true; reset(); const c = Math.max(0, (eng.state.stacks || [0])[0] || 0); if (credit(code, c)) { setTimeout(wSync, 0); } markQuit();
       eng._mpRelay = { txt: STOP_BAN, pause: true }; eng.setState({ tableMsg: STOP_TXT, mpStop: true, turnSeat: -1 });
@@ -187,7 +190,10 @@
       ctl.idle = idle; ctl.abd = abd; ctl.auto = false; ctl.quitReq = quitReq;
       const relayed = !!(et && oldHs !== undefined && oldHs !== me);
       eng._mpOn = true; eng._mpSend = null; eng._humans = {}; eng._opp = namesE.slice(1);
-      if (relayed && !abd[oldHs]) { abd[oldHs] = { chips: 0, self: false, gone: true }; }
+      // V89 (décision de Cédric du 22/12/2026) : le joueur qui part abandonne, sa place reste vide (plus de joueur simulé à sa place)
+      const syncAbd = () => { const a = []; Object.keys(abd).forEach((k) => { a[E(Number(k))] = abd[k].hole || 1; }); eng._abdSeats = a; };
+      if (relayed && !abd[oldHs]) { abd[oldHs] = { chips: 0, self: false, gone: true, hole: et.hole || 1 }; }
+      syncAbd();
       humans.forEach((w) => { if (w !== me && !abd[w]) { eng._humans[E(w)] = true; } });
       let seq = et ? (et.seq || 0) + 10 : 0; const doneIds = {}; if (et && et.hole && Array.isArray(et.done)) { et.done.forEach((k) => { doneIds[k] = et.hole; }); } let lastKey = ''; let pending = false; let note = '';
       if (!et) { eng.setState(eng.initial({ nP, course: meta.course, pseudo: names[me], pseudoDraft: names[me] })); wSync(); }
@@ -197,12 +203,17 @@
         const mk = (h) => { const g = JSON.parse(JSON.stringify(h)); ['out', 'hands', 'rb', 'tot', 'folded', 'allin', 'acted', 'status', 'tag', 'rec', 'reveal', 'gains', 'wk'].forEach((f) => { if (Array.isArray(g[f])) { g[f] = R(g[f]); } }); g.dealer = ri(g.dealer); g.turn = ri(g.turn);
           if (Array.isArray(g.status)) { g.status = g.status.map((x) => (x === 'À VOUS' || x === 'À JOUER' ? 'EN JEU' : x)); } return g; };
         if (!eng.state || !eng.state.h) { eng.setState(eng.initial({ nP, course: meta.course, pseudo: names[me], pseudoDraft: names[me] })); }
-        if (relayed) { abd[oldHs].chips = Math.max(0, (S.stacks || [])[(oldHs - et.H + nP) % nP] || 0); note = relayNote(names[oldHs]); ctl.relayAt = Date.now(); }
+        if (relayed) { note = relayNote(names[oldHs]); ctl.relayAt = Date.now(); }
+        const eo = relayed ? E(oldHs) : -1; const mark = (h) => { if (!Array.isArray(h.ab)) { h.ab = new Array(nP).fill(0); } h.ab[eo] = et.hole || 1; return h; };
         const pace = eng._pace; let out;
         if (S.h.phase === 'done' && S.pre) { out = eng.showdown(mk(S.pre.h), R(S.pre.st), [], R(S.pre.strokes)); }
         else if (S.h.phase === 'done') { out = { h: mk(S.h), stacks: R(S.stacks), strokes: R(S.strokes), log: [], tableMsg: '', why: '', aiPending: false }; }
-        else { eng._pace = pace; out = eng.run(mk(S.h), R(S.stacks), [], R(S.strokes)); }
-        out.hole = et.hole; if (out.turnSeat === undefined) { out.turnSeat = -1; } if (note) { out.tableMsg = note + (out.tableMsg || ''); }
+        else { const hh = mk(S.h); const st0 = R(S.stacks);
+          // trou en cours : le joueur parti abandonne tout de suite (couché, ses mises restent au pot, ses jetons quittent la table)
+          if (relayed) { abd[oldHs].chips = Math.max(0, st0[eo] || 0); st0[eo] = 0; mark(hh); hh.folded[eo] = true; hh.status[eo] = 'ABANDON'; }
+          eng._pace = pace; out = eng.run(hh, st0, [], R(S.strokes)); }
+        if (relayed && S.h.phase === 'done') { abd[oldHs].chips = Math.max(0, out.stacks[eo] || 0); out.stacks = out.stacks.slice(); out.stacks[eo] = 0; mark(out.h); }
+        ctl.resumedAt = et.hole; out.hole = et.hole; if (out.turnSeat === undefined) { out.turnSeat = -1; } if (note) { out.tableMsg = note + (out.tableMsg || ''); }
         eng.setState(out); wSync(); if (relayed) { eng._mpRelay = null; showNote(names[oldHs]); }
       }
       const rawSet = eng.setState.bind(eng);
@@ -227,10 +238,14 @@
       eng._mpEnd = (n) => { if (!abd[me] && credit(code, n.stacks[0])) { setTimeout(wSync, 0); } };
       const realHuman = (e) => e === 0 || !!eng._humans[e];
       const origAct = eng.heroAct.bind(eng); eng.heroAct = (k, to, st) => { const who = st === undefined ? me : Wd(st); if (!ctl.auto) { idle[who] = 0; } return origAct(k, to, st); };
-      const abandonSeat = (who) => { const s = eng.state; const st = s.stacks.slice(); const e = E(who); abd[who] = { chips: Math.max(0, st[e]), self: !!quitReq[who] }; st[e] = 0; const upd = { stacks: st };
+      const abandonSeat = (who, gone) => { if (abd[who]) { return; } const s = eng.state; const st = s.stacks.slice(); const e = E(who); const hole = s.hole || 1;
+        abd[who] = { chips: Math.max(0, st[e]), self: !!quitReq[who], gone: !!gone, hole }; st[e] = 0; syncAbd(); const upd = { stacks: st };
+        let h = null; let live = false; if (s.h) { h = JSON.parse(JSON.stringify(s.h)); if (!Array.isArray(h.ab)) { h.ab = new Array(nP).fill(0); } h.ab[e] = hole; if (h.phase !== 'done') { live = !h.folded[e]; h.folded[e] = true; h.status[e] = 'ABANDON'; } upd.h = h; }
+        if (s.pre) { const pre = JSON.parse(JSON.stringify(s.pre)); if (!Array.isArray(pre.h.ab)) { pre.h.ab = new Array(nP).fill(0); } pre.h.ab[e] = hole; upd.pre = pre; }
         if (who === me) { const nv = credit(code, abd[me].chips); if (nv) { upd.pts = nv.pts; } upd.tableMsg = 'Vous avez été retiré de la partie après 3 tours sans action. En Practice, rien n’est perdu : la partie ne compte pas.'; }
         if (who !== me) { delete eng._humans[e]; }
-        eng.setState(upd); tryNext(); nxUpdate(); };
+        if (live && h.phase === 'bet') { eng.setState(Object.assign({}, eng.run(h, st, (s.log || []).slice(), s.strokes), who === me ? { pts: upd.pts, tableMsg: upd.tableMsg } : {})); } else { eng.setState(upd); }
+        tryNext(); nxUpdate(); };
       const holeKey = () => { const s = eng.state; return s.hole + '|' + s.h.phase + '|' + s.h.turn + '|' + s.h.round + '|' + s.h.pot + '|' + (s.turnSeat === undefined ? '' : s.turnSeat); };
       const save = () => { const s = eng.state; try { ad.set(T(code) + '/etat', JSON.stringify({ v: 1, H: me, seq, done: Object.keys(doneIds).filter((k) => doneIds[k] === s.hole), hole: s.hole, s: { h: s.h, stacks: s.stacks, strokes: s.strokes, pre: s.pre || null, turnSeat: s.turnSeat === undefined ? -1 : s.turnSeat }, abd, idle, quitReq, ready, t: Date.now() })); } catch (x) { /* réseau */ } };
       ctl.save = save;
@@ -257,7 +272,7 @@
       eng.advance = () => { ready[me] = eng.state.hole; tryNext(); nxUpdate(); };
       ctl.hostReadyState = () => ready;
       // signe de vie de l'hôte, choix du remplaçant (le premier vrai joueur encore là), départ volontaire
-      const vie = {}; others().forEach((k) => { ctl.stop.push(ad.on(T(code) + '/vie/' + k, (v) => { vie[k] = v || 0; })); });
+      const vie = {}; others().forEach((k) => { ctl.stop.push(ad.on(T(code) + '/vie/' + k, (v) => { vie[k] = v || 0; if (v === 0 && ctl.role === 'host' && !abd[k] && eng.state && eng.state.h) { abandonSeat(k, true); } })); });
       const pickRem = () => { const c = others().filter((k) => !abd[k] && seatsObj[k] && now() - (vie[k] || 0) < stale1)[0]; const u = c === undefined ? '' : seatsObj[c].uid; if (metaNow && metaNow.host === myUid && (metaNow.rem || '') !== u) { metaNow = Object.assign({}, metaNow, { rem: u }); ad.set(T(code) + '/meta/rem', u); } };
       const beat = () => { if (ctl.role === 'host' && metaNow && metaNow.host === myUid) { ad.set(T(code) + '/meta/vie', ts()); pickRem(); } };
       ad.set(T(code) + '/meta/hs', me); beat(); const bi = setInterval(beat, hbMs); ctl.stop.push(() => clearInterval(bi)); ctl.pickRem = pickRem;
