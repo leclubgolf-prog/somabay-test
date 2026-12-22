@@ -8,7 +8,8 @@
    4. coffre des favoris (qfav) : lisible par son joueur seul, il sert seulement au placement (les règles Firebase le lisent) ;
    5. salle d'attente (qo, tables) : placement à une table ouverte de la région tirée au sort, sinon nouvelle table ;
       30 s au plus, 6 places, parcours tiré au sort parmi ceux de la région ;
-   6. composition des tables (qt) : journal des tables et signalements (cadre TEST).
+   6. composition des tables (qt) : journal des tables et signalements (cadre TEST) ;
+   7. finales régionales (S09, décisions 20 et 21) : finalistes (fq), cartes (fc), finalistes présents (fp), tables (fo, ft).
    Le placement (5) ne dépend pas du navigateur : il est testé avec le simulateur Firebase (outils/somabay/firebase/test_salle.mjs). */
 (function (W) {
   'use strict';
@@ -93,7 +94,8 @@
   // à la page suivante. La base refuse les doublons (une carte déposée ne se réécrit pas).
   L.rattraper = function (ad) {
     var Q = SB.Q; if (!Q || !L.inscrit) { return Promise.resolve(0); }
-    var mes = Q.registre.lire().filter(function (c) { return !c.ab && c.tb && typeof c.net === 'number'; }); if (!mes.length) { return Promise.resolve(0); }
+    var mes = Q.registre.lire().filter(function (c) { return !c.ab && c.tb && typeof c.net === 'number'; }); if (!mes.length) { if (L.finaleSync) { L.finaleSync(); } return Promise.resolve(0); }
+    if (L.finaleSync) { L.finaleSync(); }
     return ad.get('qc/' + L.inscrit + '/' + ad.uid()).then(function (v) {
       v = v || {}; var manque = mes.filter(function (c) { return !v[L.idCarte(c.id)]; });
       return Promise.all(manque.map(function (c) { return L.deposer(c); })).then(function () { return manque.length; });
@@ -142,10 +144,11 @@
   L.envoyerFavoris = function (ad, liste) { var o = {}; (liste || []).forEach(function (u) { o[u] = true; }); return ad.set('qfav/' + ad.uid(), Object.keys(o).length ? o : null); };
 
   // ---------- 5. salle d'attente ----------
-  // o : { region (slug), golfs (identifiants des parcours de la région), pseudo, favs (identifiants), rnd, att, auto }
+  // o : { region (slug), golfs (identifiants des parcours de la région), pseudo, favs (identifiants), rnd, att, auto, finale (n° du tour, S09) }
+  // finale régionale : file d'attente à part pour chaque région ET chaque tour ; un seul parcours, celui de la finale
   // onEtat(e) : e.phase = recherche | assis | depart | erreur ; e.code, e.seat, e.hote, e.course, e.humains (pseudos), e.reste (ms)
   L.salle = function (ad, o, onEtat) {
-    var rnd = o.rnd || Math.random; var ATT = o.att || L.ATTENTE; var me = ad.uid();
+    var rnd = o.rnd || Math.random; var ATT = o.att || L.ATTENTE; var me = ad.uid(); var FN = o.finale || 0; var OUV = FN ? 'fo/' + o.region + '/t' + FN : 'qo/' + o.region;
     var S = { phase: 'recherche', code: '', seat: -1, hote: false, course: '', humains: [], created: 0, reste: ATT, essais: 0 };
     var stop = []; var odx = []; var fini = false; var timer = null; var occupe = false;
     var emit = function () { if (onEtat) { try { onEtat(Object.assign({}, S, { humains: S.humains.slice() })); } catch (e) { /* page */ } } };
@@ -163,13 +166,13 @@
     };
     var assis = function (code, seat, meta, hote) {
       S.code = code; S.seat = seat; S.hote = hote; S.course = meta.course; S.created = meta.created; S.meta = meta; S.phase = 'assis';
-      if (hote) { odx.push(ad.od('tables/' + code + '/meta/state', 'ferme')); odx.push(ad.od('qo/' + o.region + '/' + code, null)); }
+      if (hote) { odx.push(ad.od('tables/' + code + '/meta/state', 'ferme')); odx.push(ad.od(OUV + '/' + code, null)); }
       else { odx.push(ad.od('tables/' + code + '/seats/' + seat, null)); }
       suivreTable(code); emit();
     };
     // 1. une table ouverte de la région, tirée au sort parmi celles qui ont de la place (jamais avec un de mes favoris)
     var chercher = function () {
-      return ad.get('qo/' + o.region).then(function (ouv) {
+      return ad.get(OUV).then(function (ouv) {
         var t0 = ad.now(); var L2 = Object.keys(ouv || {}).filter(function (c) { var x = ouv[c]; return x && x.h !== me && t0 - x.t < ATT - 2000 && t0 - x.t > -60000; });
         for (var i = L2.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var tmp = L2[i]; L2[i] = L2[j]; L2[j] = tmp; }
         var k = 0;
@@ -178,7 +181,7 @@
           if (k >= L2.length) { return Promise.resolve(false); }
           var code = L2[k++];
           return ad.get('tables/' + code + '/meta').then(function (meta) {
-            if (!meta || meta.state !== 'lobby' || meta.q !== o.region) { return suivant(); }
+            if (!meta || meta.state !== 'lobby' || meta.q !== o.region || (meta.f || 0) !== FN) { return suivant(); }
             var seat = -1;
             return ad.tx('tables/' + code + '/seats', function (cur) {
               // premier appel sans les données du serveur : une proposition, que le serveur refuse s'il a mieux (nouvel appel avec ses données)
@@ -198,11 +201,11 @@
     // 2. sinon, une nouvelle table : parcours tiré au sort parmi ceux de la région ; cet appareil la fera tourner
     var ouvrir = function () {
       var course = o.golfs[Math.floor(rnd() * o.golfs.length)]; var code = genCode(rnd); var t0 = ad.now();
-      var meta = { host: me, hs: 0, nP: L.PLACES, course: course, state: 'lobby', created: t0, q: o.region };
+      var meta = { host: me, hs: 0, nP: L.PLACES, course: course, state: 'lobby', created: t0, q: o.region }; if (FN) { meta.f = FN; }
       return ad.tx('tables/' + code + '/meta', function (cur) { return cur ? undefined : meta; }).then(function (ok) {
         if (!ok) { return ouvrir(); }
         return ad.set('tables/' + code + '/seats/0', { uid: me, pseudo: o.pseudo, av: 0 }).then(function () {
-          return ad.set('qo/' + o.region + '/' + code, { h: me, c: course, t: t0 });
+          return ad.set(OUV + '/' + code, { h: me, c: course, t: t0 });
         }).then(function () { if (!fini) { assis(code, 0, meta, true); } });
       });
     };
@@ -240,7 +243,7 @@
         if (!ok) { S.lance = false; return; }
         return ad.get('tables/' + code + '/seats').then(function (seats) {
           S.seats = seats || {}; var u = {}; humains(seats).forEach(function (x) { u[x.uid] = String(x.pseudo || '').slice(0, 24); });
-          return Promise.all([ad.set('qt/' + code, { r: o.region, c: meta2.course, t: meta2.started, u: u }).catch(function () { /* journal */ }), ad.remove('qo/' + o.region + '/' + code).catch(function () { /* rien */ })]);
+          return Promise.all([ad.set((FN ? 'ft/' : 'qt/') + code, Object.assign({ r: o.region, c: meta2.course, t: meta2.started, u: u }, FN ? { f: FN } : {})).catch(function () { /* journal */ }), ad.remove(OUV + '/' + code).catch(function () { /* rien */ })]);
         }).then(function () { if (S.phase !== 'depart') { partir(meta2); } });
       });
     };
@@ -256,7 +259,7 @@
       quitter: function () {
         fini = true; clearInterval(timer); var code = S.code; var seat = S.seat; var hote = S.hote; var dep = S.phase === 'depart'; nettoie(); sansOd();
         if (!code || dep) { return Promise.resolve(); }
-        if (hote) { return Promise.all([ad.set('tables/' + code + '/meta/state', 'ferme').catch(function () { /* fermée */ }), ad.remove('qo/' + o.region + '/' + code).catch(function () { /* rien */ })]); }
+        if (hote) { return Promise.all([ad.set('tables/' + code + '/meta/state', 'ferme').catch(function () { /* fermée */ }), ad.remove(OUV + '/' + code).catch(function () { /* rien */ })]); }
         return ad.remove('tables/' + code + '/seats/' + seat).catch(function () { /* fermée */ });
       },
       // départ affiché : la page part à la table (les écritures « à la déconnexion » de la salle ont déjà été annulées)
@@ -277,6 +280,63 @@
   };
   L.journal = function (compos) { return Object.keys(compos || {}).map(function (code) { var x = compos[code]; return { code: code, r: x.r, c: x.c, t: x.t, u: vals(x.u) }; }).sort(function (a, b) { return b.t - a.t; }); };
   L.suivreTables = function (cb) { return L.connecter().then(function (ad) { if (!ad) { cb(null); return; } ad.on('qt', function (v) { cb(v || {}); }); }); };
+
+  // ---------- 7. finales régionales (S09) ----------
+  // fq/{région}/{uid} : { p, g, s (série : « Recommencer ma finale », TEST), te (« Me qualifier », TEST), t }
+  // fc/{région}/{uid}/{s1}/{t1..t4}/{c1|c2} : carte commencée { d, tb, vj }, puis terminée (at, b, bo, n, np, du) ou abandonnée (at, ab)
+  L.finalistes = function (region) { return (L.cache.fq || {})[L.slug(region)] || {}; };
+  L.cartesFinale = function (region, uid) {
+    var r = L.slug(region); var f = ((L.cache.fq || {})[r] || {})[uid] || {}; var v = (((L.cache.fc || {})[r] || {})[uid] || {})[f.s || 's1'] || {}; var out = [];
+    Object.keys(v).forEach(function (t) { Object.keys(v[t] || {}).forEach(function (k) { var x = v[t][k]; if (!x) { return; }
+      out.push({ id: uid + t + k, n: Number(t.slice(1)), k: Number(k.slice(1)), tb: x.tb, d: x.d, at: x.at, e: x.at == null ? 'cours' : (x.ab ? 'ab' : 'fini'), brut: x.b, bonus: x.bo, net: x.n, nP: x.np, vj: x.vj, du: x.du, te: !!x.te }); }); });
+    return out;
+  };
+  var suivisF = {};
+  L.suivreFinale = function (region, cb) {
+    var r = L.slug(region); L.suivre(region, cb); L.cache.fq = L.cache.fq || {}; L.cache.fc = L.cache.fc || {};
+    if (!suivisF[r]) {
+      suivisF[r] = []; L.connecter().then(function (ad) {
+        if (!ad) { return; } var go = function () { suivisF[r].forEach(function (f) { try { f(); } catch (e) { /* page */ } }); };
+        ad.on('fq/' + r, function (v) { L.cache.fq[r] = v || {}; go(); }); ad.on('fc/' + r, function (v) { L.cache.fc[r] = v || {}; go(); });
+      });
+    }
+    if (cb && suivisF[r].indexOf(cb) < 0) { suivisF[r].push(cb); }
+  };
+  // envoi de mes cartes de finale : la base est mise au niveau de l'appareil (carte commencée, terminée, abandonnée ou rendue).
+  // Rappelé à chaque page : une carte abandonnée en fermant la page est ainsi notée à la page suivante.
+  // force : inscrire ma fiche de finaliste avant ma première carte (entrée dans la salle d'attente)
+  var envoi = null; var encore = false; var fiche1 = false;
+  L.finaleSync = function (force) {
+    if (force) { fiche1 = true; }
+    var F = SB.F; if (!F || !SB.MULTI) { return Promise.resolve(false); } if (envoi) { encore = true; return envoi; }
+    envoi = L.inscrire().then(function (ad) {
+      var R = F.reg.lire(); var c = SB.compte && SB.compte(); if (!ad || !L.inscrit || !c || (!R.te && !R.cartes.length && !fiche1)) { return false; }
+      var s = 's' + R.serie; var me = ad.uid(); var fiche = { p: String(c.pseudo || '').slice(0, 24), s: s, t: ad.now() }; if (c.golf) { fiche.g = c.golf; } if (R.te) { fiche.te = true; }
+      var base = 'fc/' + L.inscrit + '/' + me + '/' + s;
+      return ad.set('fq/' + L.inscrit + '/' + me, fiche).then(function () { return ad.get(base); }).then(function (v) {
+        v = v || {}; var p = Promise.resolve();
+        F.reg.cartes().forEach(function (k) {
+          var ch = 't' + k.n + '/c' + k.k; var o = (v['t' + k.n] || {})['c' + k.k]; var x = null;
+          if (k.e === 'rendue') { if (o && o.at == null && o.tb === k.tb) { p = p.then(function () { return ad.remove(base + '/' + ch); }); v['t' + k.n]['c' + k.k] = null; } return; }
+          if (o && (o.at != null || o.tb !== k.tb || k.e === 'cours')) { return; }
+          x = { d: o ? o.d : k.d, tb: k.tb, vj: k.vj || 1 }; if (k.te) { x.te = true; }
+          if (k.e === 'fini') { Object.assign(x, { at: k.at, b: k.brut, bo: k.bonus, n: k.net, np: k.nP || 6, du: k.du || 0 }); } else if (k.e === 'ab') { Object.assign(x, { at: k.at, ab: true }); }
+          p = p.then(function () { return ad.set(base + '/' + ch, x); });
+        });
+        return p.then(function () { return true; });
+      });
+    }).catch(function () { return false; }).then(function (ok) { envoi = null; if (encore) { encore = false; return L.finaleSync(); } return ok; });
+    return envoi;
+  };
+  // finalistes de ma région en train de jouer ou en attente (même tour), moi non compris
+  var annule = null;
+  L.present = function (ad, r, n, e) { var p = 'fp/' + r + '/' + ad.uid(); if (!annule) { annule = ad.od(p, null); } return ad.set(p, { n: n, e: e }); };
+  L.absent = function (ad, r) { if (annule) { annule(); annule = null; } return ad.remove('fp/' + r + '/' + ad.uid()).catch(function () { /* rien */ }); };
+  L.compterPresents = function (v, uid, n) { return Object.keys(v || {}).filter(function (u) { return u !== uid && v[u] && v[u].n === n; }).length; };
+  L.suivrePresents = function (region, n, cb) { L.connecter().then(function (ad) { if (ad) { ad.on('fp/' + L.slug(region), function (v) { cb(L.compterPresents(v, ad.uid(), typeof n === 'function' ? n() : n)); }); } }); };
+  L.suivreTablesFinale = function (cb) { return L.connecter().then(function (ad) { if (!ad) { cb(null); return; } ad.on('ft', function (v) { cb(v || {}); }); }); };
+  // nombre moyen de vrais joueurs par table de finale (cadre TEST)
+  L.moyenne = function (compos) { var T = vals(compos).filter(Boolean); var n = T.reduce(function (s, x) { return s + Object.keys(x.u || {}).length; }, 0); return { tables: T.length, moyenne: T.length ? n / T.length : 0 }; };
   // profil (onglet Favoris) : les vrais joueurs inscrits de ma région sont proposés dans la recherche, avec leur identifiant
   try { if (SB.MULTI && W.location && /[?&]go=profil/.test(W.location.search || '') && SB.compte && SB.compte()) { L.suivre(SB.compte().region); } } catch (e) { /* rien */ }
 })(typeof window !== 'undefined' ? window : globalThis);

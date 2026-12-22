@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S08"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S08"></script><script src="./golfs.js?v=S08"></script><script src="./fiches.js?v=S08"></script><script src="./calendrier.js?v=S08"></script><script src="./somabay.js?v=S08"></script><script src="./qualif.js?v=S08"></script><script src="./enligne.js?v=S08"></script><script src="./engine.js?v=S08"></script><script src="./firebase-config.js?v=S08"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S09"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S09"></script><script src="./golfs.js?v=S09"></script><script src="./fiches.js?v=S09"></script><script src="./calendrier.js?v=S09"></script><script src="./somabay.js?v=S09"></script><script src="./qualif.js?v=S09"></script><script src="./enligne.js?v=S09"></script><script src="./finale.js?v=S09"></script><script src="./engine.js?v=S09"></script><script src="./firebase-config.js?v=S09"></script>
 <title>Règlement · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -35,14 +35,32 @@
 <ul>
 <li><b>Dès maintenant : inscription et Practice.</b> Des parties libres pour découvrir la table, qui ne comptent pour rien.</li>
 <li><b>Qualifications, du 1er avril 2027 à 0 h au 31 août 2027 à 23 h 59 (heure de Paris).</b> Cartes illimitées sur les parcours de votre région, avec 10 000 jetons offerts à chaque carte. Score retenu : le net (brut par rapport au par + bonus de jetons). Classement par région : la somme de vos 4 meilleures cartes ; vous êtes classé à partir de votre 4e carte. Une carte abandonnée ou non terminée ne compte pas. Qualifiés : le Top 50 et les ex æquo (Top 25 et ex æquo si la région compte moins de 50 inscrits). Après le 31 août, les résultats sont définitifs.</li>
-<li><b>Finales régionales, en septembre 2027.</b> 13 finales, une par région, en 4 tours à horaires fixes (heure de Paris). À chaque tour : une carte, plus une seule possibilité de rejouer ; la meilleure des deux compte. Cut après 2 tours, à la moitié du champ, ex æquo compris. Les 5 premiers et les ex æquo vont en finale nationale.</li>
-<li><b>Finale nationale, en octobre 2027, à Golf de Belle Dune.</b> 4 tours sans cut, même règle de carte et de rejeu. Départage : au brut, puis sur les 9 derniers trous.</li>
+<li><b>Finales régionales, <span id="frDates"></span>.</b> 13 finales, une par région, en même temps, en 4 tours : un tour par jour. Les règles sont dans la partie 4 ci-dessous.</li>
+<li><b>Finale nationale, en octobre 2027, au Golf de Belle Dune.</b> 4 tours sans cut, même règle de carte et de rejeu. Départage : au brut, puis sur les 9 derniers trous.</li>
 <li><b>Finale internationale en Égypte, en décembre 2027.</b> Les 2 premiers de la finale nationale en ligne y sont invités, <b>après vérification de leur identité</b>.</li>
 </ul>
 </section>
 
+<section class="carte" id="finale">
+<h2>4. Les finales régionales</h2>
+<ul>
+<li><b>Qui joue ?</b> Les qualifiés de chaque région. Un qualifié qui ne vient pas n’est pas remplacé.</li>
+<li><b>Où ?</b> Sur le parcours de la finale de votre région, le même aux 4 tours.</li>
+<li><b>Quand ?</b> <span id="frTours"></span> Chaque tour est ouvert de 0 h à 23 h 59 (heure de Paris) : vous jouez à l’heure que vous voulez.</li>
+<li><b>À chaque tour : une carte, plus un seul rejeu</b>, si vous le voulez, quand vous voulez le même jour. La meilleure de vos deux cartes au net compte : rejouer ne peut pas vous pénaliser.</li>
+<li>Une carte doit être <b>terminée avant 23 h 59</b> (heure de Paris) pour compter. Une carte dure environ <span id="frDuree"></span> minutes.</li>
+<li><b>Gardez la page ouverte jusqu’au trou 18.</b> Si vous abandonnez, fermez la page, perdez le réseau ou si votre téléphone se met en veille, la carte ne compte pas et elle utilise une de vos deux possibilités, même si vous étiez le seul vrai joueur de la table.</li>
+<li>Si la partie s’arrête alors que vous étiez encore là, la carte ne compte pas, mais elle vous est rendue.</li>
+<li>Sans aucune carte terminée sur un tour, vous êtes éliminé et affiché « Abandon ».</li>
+<li><b>Classement :</b> la somme de votre meilleure carte de chaque tour.</li>
+<li><b>Cut après le tour 2 :</b> la moitié des qualifiés au départ continue, arrondie au-dessus (51 joueurs : 26 gardés), ex æquo compris. Votre total des tours 1 et 2 est conservé.</li>
+<li><b>Après le tour 4 :</b> les 5 premiers et les ex æquo vont en finale nationale.</li>
+<li>S’il reste moins de joueurs en course que de places, tous ceux qui ont une carte à chaque tour sont gardés.</li>
+</ul>
+</section>
+
 <section class="carte">
-<h2>4. Les jetons</h2>
+<h2>5. Les jetons</h2>
 <ul>
 <li>10 000 jetons sont offerts à chaque partie et à chaque carte. Ils servent seulement pendant la partie : ils ne sont <b>jamais crédités</b> et n’ont aucune valeur.</li>
 <li>Les règles de la table sont celles du jeu (voir « Apprendre à jouer ») : sans combinaison, le trou vaut par + 4 ; un trou non joué vaut par + 2.</li>
@@ -50,7 +68,7 @@
 </section>
 
 <section class="carte">
-<h2>5. Jouer à plusieurs, et l’équité</h2>
+<h2>6. Jouer à plusieurs, et l’équité</h2>
 <ul>
 <li><b>Practice :</b> vous pouvez inviter vos favoris à votre table, jusqu’à 6 joueurs. Les places libres sont tenues par des joueurs simulés.</li>
 <li><b>Compétition</b> (qualifications, finales régionales, finale nationale) : les tables sont <b>tirées au sort, jamais choisies</b>. Vous entrez dans la salle d’attente de <b>votre région</b> et vous êtes placé au hasard parmi les joueurs de votre région qui attendent, <b>6 places</b> par table. Au bout de <b>30 secondes</b> au plus, les places libres sont tenues par des joueurs simulés.</li>
@@ -61,16 +79,16 @@
 <li>Inactivité : sans action pendant 60 secondes, vous êtes couché automatiquement ; 3 tours sans action = abandon. En qualification, une carte abandonnée ne compte pas.</li>
 <li>Un joueur qui quitte la table (page fermée, réseau perdu, téléphone en veille) abandonne : sa place reste vide et sa carte ne compte pas. Les cartes des joueurs restés jusqu’au bout comptent.</li>
 <li>Vos cartes de qualification sont publiques : votre pseudo, votre région, votre golf et vos cartes apparaissent dans le classement de la compétition.</li>
-<li>Finales : horaires fixes par tour (heure de Paris) ; une nouvelle table est tirée au sort à chaque tour, et pour le rejeu.</li>
+<li>Finales régionales : on ne place ensemble que des finalistes de la même région et du même tour. Une nouvelle table est tirée au sort à chaque carte, rejeu compris.</li>
 </ul>
 </section>
 
 <section class="carte">
-<h2>6. Horaires</h2>
+<h2>7. Horaires</h2>
 <p>Toutes les heures et dates limites du jeu sont données en <b>heure de Paris</b>, y compris pour les joueurs d’Outre-Mer.</p>
 </section>
 <div class="btns"><a class="btn" href="Accueil.html" id="ret">Mon parcours vers l’Égypte</a></div>
 </main>
 </div>
-<script>SB.cadre({}); if (!SB.compte()) { var r = document.getElementById('ret'); r.href = 'Inscription.html'; r.textContent = 'M’inscrire'; }</script>
+<script>SB.cadre({}); (function () { var F = SB.F; var s = function (i, t) { document.getElementById(i).textContent = t; }; s('frDates', F.DATES_TXT); s('frTours', F.TOURS_TXT); s('frDuree', F.DUREE); })(); if (!SB.compte()) { var r = document.getElementById('ret'); r.href = 'Inscription.html'; r.textContent = 'M’inscrire'; }</script>
 <style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>

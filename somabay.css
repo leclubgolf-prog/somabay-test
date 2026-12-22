@@ -145,3 +145,13 @@ h3.sec{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:21p
 .sb-test .jr{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed #ffffff33;background:#ffffff06}
 .sb-test .jr h3{margin:0 0 6px;font-size:15px}.sb-test .jr ul{margin:0;padding-left:18px;font-size:14px}.sb-test .jr li{margin:3px 0;overflow-wrap:anywhere}
 .sb-test .jr .al{color:#ff8fb8;font-weight:700}
+/* S09 : finales régionales (« Abandon », conseil d'horaire, panneau avant la carte, avertissement du soir, onglets du classement) */
+.st.a{background:#ff8fb81f;color:#ffb3d6;border:1px solid #ff8fb866}.pas.a{background:transparent;border:2px solid #ff8fb8}
+.conseil{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1.5px solid #a78bfa88;background:#a78bfa14;margin:10px 0;font-size:15px;overflow-wrap:anywhere}
+.presents{margin:8px 0 0;color:var(--tl);font-weight:700;overflow-wrap:anywhere}
+.garde{padding:12px;border-radius:12px;border:2px solid var(--go);background:#ffd16614;margin:10px 0;font-weight:700;overflow-wrap:anywhere}
+.alerte{padding:12px;border-radius:12px;border:2px solid #ff8fb8;background:#ff4fa31f;margin:10px 0;overflow-wrap:anywhere}.alerte b{display:block;margin-top:4px}
+.onglets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.tours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}.tours .chip{min-height:44px;padding:4px 2px;font-size:14px}.tours .chip[disabled]{opacity:.4;cursor:default}
+.sb-test .plus{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;padding:0;border:0;background:transparent;color:var(--mu);font:700 15px 'Titillium Web',sans-serif;text-align:left;cursor:pointer}.sb-test .plus::before{content:'▸'}.sb-test .plus[aria-expanded=true]::before{content:'▾'}
+#jeu,#finale{scroll-margin-top:76px}
