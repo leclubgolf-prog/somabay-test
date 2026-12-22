@@ -67,6 +67,15 @@
   SB.compte = function () { var c = get(CK); if (!(c && c.h && c.region)) { return null; } try { var p = localStorage.getItem('greencut.pseudo'); if (p) { c.pseudo = p; } } catch (e) { /* stockage */ } return c; };
   SB.enregistrer = function (c) { put(CK, c); try { localStorage.setItem('greencut.pseudo', c.pseudo); } catch (e) { /* stockage */ } return c; };
   SB.deconnecter = function () { try { localStorage.removeItem(CK); } catch (e) { /* stockage */ } };
+  // S10 : bouton TEST « Nouvelle inscription » (accueil). L'appareil repart de zéro : compte et cartes de qualification retirés
+  // de l'appareil (les cartes de finale sont déjà rangées par compte), nouvel identifiant en ligne. Rien n'est effacé dans la base.
+  SB.reinscrire = function () {
+    SB.deconnecter();
+    ['sb.cartes', 'sb.qualif', 'sb.finaleTable', 'greencut.partie', 'greencut.abandon', 'greencut.uid'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* stockage */ } });
+    // 06 39 98 xx xx : numéros réservés à la fiction, attribués à personne
+    var go = function () { location.href = 'Inscription.html?sbtest=nouveau&n=063998' + String(Math.floor(Math.random() * 10000)).padStart(4, '0'); };
+    avecDelai(SB.fb().then(function (f) { return f ? W.firebase.auth().signOut() : null; }), 4000).then(go, go);
+  };
   // Numéro de mobile : format français (06 / 07) ou international (+33, +262, +687, +689…). Rend le numéro au format +XX… ou null.
   SB.numero = function (t) {
     var s = String(t || '').replace(/[\s.\-()]/g, '');
