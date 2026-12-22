@@ -9,6 +9,19 @@ window.SB_CALENDRIER = {
   // Textes affichés (toujours avec « heure de Paris »)
   qualifDebutTxt: '1er avril 2027 à 0 h',
   qualifFinTxt: '31 août 2027 à 23 h 59',
+  // Finales régionales (étape 3, S09, décisions 20 et 21 du 22/12/2026) : les 13 finales en même temps, un tour par jour.
+  // Chaque tour est ouvert de 0 h à 23 h 59, heure de Paris. Changer un jour ici suffit : les textes des écrans suivent.
+  finaleTours: ['2027-09-16', '2027-09-17', '2027-09-18', '2027-09-19'],
+  // Parcours de la finale : celui en jaune dans la liste des golfs. Pour en changer un : { 'Bretagne': 'identifiant du golf (golfs.js)' }
+  finaleParcours: {},
+  finaleTop: 5,                 // après le dernier tour : les 5 premiers et ex æquo vont en finale nationale
+  finaleAttente: 30,            // salle d'attente des finales : durée au plus, en secondes (à revoir après les tests de Cédric)
+  finaleConseilDe: 18,          // créneau conseillé pour croiser plus de vrais joueurs : de 18 h…
+  finaleConseilA: 21,           // … à 21 h (heure de Paris)
+  finaleConseilJusqua: 18,      // ce conseil n'est affiché qu'avant cette heure (Paris), les jours de finale et la veille
+  finaleConseilSauf: ['Outre-Mer'], // régions où ce conseil n'est pas affiché (décalage horaire)
+  finaleDuree: 25,              // durée d'une carte de 18 trous, en minutes (affichée avant chaque carte)
+  finaleAlerte: '23:15',        // à partir de cette heure (Paris), avertissement avant de lancer une carte, jamais bloquant
   // Étapes suivantes (mois seulement pour l'instant)
   finalesRegionales: 'septembre 2027',
   finaleNationale: 'octobre 2027',
