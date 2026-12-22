@@ -217,6 +217,7 @@
     v.sbCanExp = !!(c.carte && !c.carte.expiree);
     v.sbExp = function () { var x = SB.compte(); if (x && x.carte) { x.carte.expiree = true; SB.enregistrer(x); } try { this.setState({ sbTick: Date.now() }); } catch (e) { /* rien */ } }.bind(this);
     v.favSentence = typeof v.favSentence === 'string' ? v.favSentence : v.favSentence;
+    v.sbReplayLbl = 'Rejouer une partie';
     // carte de qualification (qualif.js) : badge, textes de départ, d'abandon et de fin de carte
     if (SB.Q && SB.Q.vue) { v = SB.Q.vue(this, v) || v; }
     return v;

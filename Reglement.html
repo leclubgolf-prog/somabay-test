@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S07"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S07"></script><script src="./golfs.js?v=S07"></script><script src="./fiches.js?v=S07"></script><script src="./calendrier.js?v=S07"></script><script src="./somabay.js?v=S07"></script><script src="./qualif.js?v=S07"></script><script src="./engine.js?v=S07"></script><script src="./firebase-config.js?v=S07"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S08"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S08"></script><script src="./golfs.js?v=S08"></script><script src="./fiches.js?v=S08"></script><script src="./calendrier.js?v=S08"></script><script src="./somabay.js?v=S08"></script><script src="./qualif.js?v=S08"></script><script src="./enligne.js?v=S08"></script><script src="./engine.js?v=S08"></script><script src="./firebase-config.js?v=S08"></script>
 <title>Règlement · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -53,11 +53,14 @@
 <h2>5. Jouer à plusieurs, et l’équité</h2>
 <ul>
 <li><b>Practice :</b> vous pouvez inviter vos favoris à votre table, jusqu’à 6 joueurs. Les places libres sont tenues par des joueurs simulés.</li>
-<li><b>Compétition</b> (qualifications, finales régionales, finale nationale) : les tables sont <b>tirées au sort, jamais choisies</b>. Vous entrez dans une salle d’attente et vous êtes placé au hasard parmi tous les joueurs qui attendent, toutes régions mélangées. Après environ 30 secondes, les places libres sont tenues par des joueurs simulés.</li>
+<li><b>Compétition</b> (qualifications, finales régionales, finale nationale) : les tables sont <b>tirées au sort, jamais choisies</b>. Vous entrez dans la salle d’attente de <b>votre région</b> et vous êtes placé au hasard parmi les joueurs de votre région qui attendent, <b>6 places</b> par table. Au bout de <b>30 secondes</b> au plus, les places libres sont tenues par des joueurs simulés.</li>
+<li>En qualification, le parcours de la table est <b>tiré au sort</b> parmi les parcours de votre région : tous les joueurs de la table jouent le même parcours.</li>
 <li>Deux joueurs dont l’un a l’autre en favori ne sont jamais placés à la même table de compétition.</li>
 <li>Pas de discussion à une table de compétition.</li>
 <li>Quand deux mêmes joueurs se retrouvent souvent à la même table, c’est signalé et vérifié avant la qualification.</li>
 <li>Inactivité : sans action pendant 60 secondes, vous êtes couché automatiquement ; 3 tours sans action = abandon. En qualification, une carte abandonnée ne compte pas.</li>
+<li>Un joueur qui quitte la table (page fermée, réseau perdu, téléphone en veille) abandonne : sa place reste vide et sa carte ne compte pas. Les cartes des joueurs restés jusqu’au bout comptent.</li>
+<li>Vos cartes de qualification sont publiques : votre pseudo, votre région, votre golf et vos cartes apparaissent dans le classement de la compétition.</li>
 <li>Finales : horaires fixes par tour (heure de Paris) ; une nouvelle table est tirée au sort à chaque tour, et pour le rejeu.</li>
 </ul>
 </section>

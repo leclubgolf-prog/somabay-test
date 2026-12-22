@@ -22,6 +22,7 @@
   Q.DEBUT_TXT = (K.qualifDebutTxt || '1er avril 2027 à 0 h') + ' (heure de Paris)';
   Q.FIN_TXT = (K.qualifFinTxt || '31 août 2027 à 23 h 59') + ' (heure de Paris)';
   Q.PHRASE = 'Seules vos 4 meilleures cartes comptent : rejouez autant que vous voulez pour les améliorer.';
+  Q.STOP_TXT = 'Partie interrompue : cette carte ne compte pas, vous pouvez en rejouer une.';
   Q.PAR_GOLF = 6; // inscrits simulés par golf (décision de Cédric du 20/12/2026)
 
   var get = function (k) { try { return JSON.parse(W.localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -72,7 +73,8 @@
   var RK = 'sb.cartes';
   Q.registre = {
     lire: function () { var L = get(RK); return Array.isArray(L) ? L.filter(function (c) { return c && typeof c.at === 'number'; }) : []; },
-    deposer: function (c) { var L = this.lire(); if (L.some(function (x) { return x.id === c.id; })) { return null; } L.push(c); put(RK, L); return c; },
+    // S08 : une carte terminée part aussi dans la base en ligne (site normal) ; une carte abandonnée reste sur l'appareil
+    deposer: function (c) { var L = this.lire(); if (L.some(function (x) { return x.id === c.id; })) { return null; } L.push(c); put(RK, L); if (!c.ab && SB.L && SB.MULTI) { c.envoi = SB.L.deposer(c); } return c; },
     vider: function () { del(RK); }
   };
 
@@ -92,7 +94,8 @@
   Q.classer = function (joueurs, t, inscrits) {
     t = t == null ? Q.maintenant() : t; inscrits = inscrits == null ? joueurs.length : inscrits;
     var petite = inscrits < Q.SEUIL; var N = petite ? Q.TOP_PETITE : Q.TOP; var clos = Q.etat(t) === 'clos';
-    var rows = joueurs.map(function (j) { var b = Q.bilan(j.cartes, j.me ? Q.FIN : t); return { id: j.id, pseudo: j.pseudo, golf: j.golf, me: !!j.me, n: b.n, total: b.total, classe: b.classe, manque: b.manque, meilleures: b.meilleures }; });
+    // S08 : les cartes des vrais joueurs (moi compris) ont été vérifiées à leur dépôt : elles comptent toutes, quelle que soit l'horloge de test de cet appareil
+    var rows = joueurs.map(function (j) { var b = Q.bilan(j.cartes, j.me || j.reel ? Q.FIN : t); return { id: j.id, pseudo: j.pseudo, golf: j.golf, me: !!j.me, n: b.n, total: b.total, classe: b.classe, manque: b.manque, meilleures: b.meilleures }; });
     var cl = rows.filter(function (r) { return r.classe; }).sort(function (a, b) { return a.total - b.total || (a.me ? -1 : (b.me ? 1 : 0)) || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); });
     var non = rows.filter(function (r) { return !r.classe; }).sort(function (a, b) { return a.manque - b.manque || (a.me ? -1 : (b.me ? 1 : 0)) || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); });
     var ligne = cl.length >= N ? cl[N - 1].total : null;
@@ -148,7 +151,13 @@
   // joueurs d'une région à l'instant t (moi compris si c'est ma région)
   Q.joueurs = function (reg) {
     var L = (Q.simules()[reg] || []).slice(); var c = SB.compte && SB.compte();
-    if (c && c.region === reg) { L.unshift({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', region: reg, me: true, cartes: Q.registre.lire() }); }
+    // S08 : vrais joueurs inscrits en ligne dans la région, avec leurs cartes (site normal)
+    if (SB.L && SB.L.reels) { L = SB.L.reels(reg).concat(L); }
+    if (c && c.region === reg) {
+      var mes = Q.registre.lire(); var vus = {}; mes.forEach(function (x) { vus[SB.L ? SB.L.idCarte(x.id) : x.id] = 1; });
+      if (SB.L && SB.L.mesCartesEnLigne) { SB.L.mesCartesEnLigne(reg).forEach(function (x) { if (!vus[x.id]) { mes.push(x); } }); }
+      L.unshift({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', region: reg, me: true, cartes: mes });
+    }
     return L;
   };
   Q.classement = function (reg, t) { var J = Q.joueurs(reg); return Q.classer(J, t, J.length); };
@@ -158,19 +167,26 @@
     return { C: C, r: r, region: c.region, finale: SB.finales && SB.finales[c.region] ? SB.golf(SB.finales[c.region]) : null };
   };
   Q.golfsRegion = function (reg) { return (SB.golfs || []).filter(function (g) { return g.region === reg; }); };
+  // S08 (décision 19) : en qualification, le parcours de la table est tiré au sort parmi ceux de la région
+  Q.tirerParcours = function (reg, rnd) { var G = Q.golfsRegion(reg); return G.length ? G[Math.floor((rnd || Math.random)() * G.length)].id : ''; };
 
   // ---------- 5. table : carte de qualification ----------
   var MK = 'sb.qualif';
-  Q.commencer = function (golf) {
+  // code : table de qualification en ligne (salle d'attente, S08) ; sans code : table face à des joueurs simulés (version de secours)
+  Q.commencer = function (golf, code) {
     var c = SB.compte && SB.compte(); var g = SB.golf && SB.golf(golf);
     if (!c || !g || g.region !== c.region) { return false; }
-    put(MK, { golf: golf, region: c.region, debut: Date.now() }); return true;
+    var m = { golf: golf, region: c.region, debut: Date.now() }; if (code) { m.code = code; } put(MK, m); return true;
   };
+  var codeTable = function () { try { var x = /[?&]mp=([A-Z0-9]{5})/.exec(W.location.search || ''); return x ? x[1] : ''; } catch (e) { return ''; } };
   Q.arreter = function () { del(MK); };
   // carte de qualification en cours à cette table (seul face à des joueurs simulés ; jamais à une table de Practice à plusieurs)
+  // S08 : ou à la table en ligne tirée dans la salle d'attente (même code de table)
   Q.enCours = function (k, inst) {
-    var m = get(MK); var c = SB.compte && SB.compte();
-    if (!m || !c || (inst && (inst._mpOn || inst._mpSend))) { return null; }
+    var m = get(MK); var c = SB.compte && SB.compte(); var cd = codeTable();
+    if (!m || !c) { return null; }
+    // site normal : une carte de qualification se joue toujours à une table de la salle d'attente (jamais seul)
+    if (m.code ? m.code !== cd : (SB.MULTI || cd || (inst && (inst._mpOn || inst._mpSend)))) { return null; }
     var g = SB.golf && SB.golf(m.golf);
     if (!g || g.region !== c.region || (k && k.course && k.course !== m.golf)) { return null; }
     return m;
@@ -186,17 +202,19 @@
     var m = Q.enCours(n, inst); if (!m) { return; }
     var g = n.games || 1; var t = Q.maintenant();
     // carte terminée (18 trous, y compris « Me coucher pour le reste » et plus de jetons) : déposée une seule fois
-    if (n.h && n.h.hole >= 18 && n.h.phase === 'done' && n.strokes && n.strokes[0] && n.strokes[0].length >= 18 && !n.quit) {
+    // S08 : jamais pour une carte abandonnée (3 tours sans action, page fermée : place vide) ni pour une partie interrompue
+    var abd = !!(n.mpAbd || n.mpStop || (n.h && Array.isArray(n.h.ab) && n.h.ab[0]));
+    if (n.h && n.h.hole >= 18 && n.h.phase === 'done' && n.strokes && n.strokes[0] && n.strokes[0].length >= 18 && !n.quit && !abd) {
       var id = m.debut + ':' + g; if (inst._sbQ === id) { return; } inst._sbQ = id;
       if (Q.registre.lire().some(function (x) { return x.id === id; })) { return; }
       if (Q.etat(t) !== 'ouvert') { inst.setState({ sbCarte: { g: g, refus: Q.etat(t) } }); return; }
       var brut = brutDe(inst, n); var bonus = 0; try { bonus = inst.bonus(inst.net(n))[0] || 0; } catch (e) { bonus = 0; }
-      var carte = Q.registre.deposer({ id: id, at: t, golf: m.golf, brut: brut, bonus: bonus, net: brut + bonus, ab: false, nP: n.nP || 6 });
+      var carte = Q.registre.deposer({ id: id, at: t, golf: m.golf, brut: brut, bonus: bonus, net: brut + bonus, ab: false, nP: n.nP || 6, tb: m.code || '' });
       if (carte) { var b = Q.bilan(Q.registre.lire(), Q.FIN); inst.setState({ sbCarte: { g: g, net: carte.net, brut: brut, bonus: bonus, at: t, compte: b.meilleures.some(function (x) { return x.id === id; }), n: b.n, total: b.total, manque: b.manque } }); }
       return;
     }
     // carte abandonnée (« Abandonner cette carte » pendant la partie) : gardée dans « Mes cartes », elle ne compte pas
-    if (n.quit && p && !p.quit && p.h && !p.gate) {
+    if ((n.quit && p && !p.quit && p.h && !p.gate) || (abd && m.code && !(p && (p.mpAbd || p.mpStop || (p.h && Array.isArray(p.h.ab) && p.h.ab[0]))))) {
       var ida = m.debut + ':' + g + ':ab'; if (inst._sbQ === ida) { return; } inst._sbQ = ida;
       Q.registre.deposer({ id: ida, at: t, golf: m.golf, brut: null, bonus: null, net: null, ab: true, nP: n.nP || 6 });
     }
@@ -213,6 +231,24 @@
       v.quitTourTxt = 'Abandonner cette carte : elle ne comptera pas pour le classement. Rien d’autre n’est perdu : les jetons disparaissent, rien n’est crédité. Vous pouvez rejouer une carte jusqu’au ' + Q.FIN_TXT + '.';
       v.quitBtnLbl = 'Abandonner cette carte';
     }
+    // S08 : nouvelle carte = nouveau parcours tiré au sort (en ligne : retour à la salle d'attente de la région)
+    v.sbReplayLbl = 'Rejouer une carte';
+    var rejouer = function () {
+      if (m.code) { Q.arreter(); W.location.href = 'Qualifications.html'; return; }
+      var co = Q.tirerParcours(reg); if (!co || !Q.commencer(co)) { W.location.href = 'Qualifications.html'; return; }
+      try { W.GreencutEngine.courseSave(co); localStorage.removeItem('greencut.partie'); localStorage.removeItem('greencut.abandon'); } catch (e) { /* rien */ }
+      W.location.reload();
+    };
+    if (m.code) { v.replay = rejouer; }
+    // S08 : table de qualification en ligne (salle d'attente) : abandon et partie interrompue = carte qui ne compte pas
+    if (m.code) {
+      v.sbChgLbl = 'Qualifications · nouvelle carte';
+      if (typeof v.tableMsg === 'string') {
+        if (k.mpStop) { v.tableMsg = Q.STOP_TXT; }
+        else if (/après 3 tours sans action/.test(v.tableMsg)) { v.tableMsg = 'Abandon après 3 tours sans action : cette carte ne compte pas. Vous regardez la fin de la partie ; rejouez une carte depuis la page Qualifications.'; }
+      }
+      if (typeof v.turnTxt === 'string' && k.mpStop) { v.turnTxt = 'Partie interrompue : cette carte ne compte pas'; }
+    }
     var d = k.sbCarte && k.sbCarte.g === (k.games || 1) ? k.sbCarte : null;
     if (typeof v.finalTxt === 'string' && d && !d.refus && v.finalTxt.indexOf('Carte de qualification déposée') < 0) { v.finalTxt = (v.finalTxt ? v.finalTxt + ' ' : '') + 'Carte de qualification déposée : net ' + Q.sg(d.net) + (d.compte ? ' (parmi vos 4 meilleures).' : '.'); }
     if (!k.gate) { return v; }
@@ -220,7 +256,7 @@
     if (k.quit) {
       v.gateTitle = 'Carte abandonnée';
       v.gateIntro = 'Cette carte ne compte pas pour le classement. Rien d’autre n’est perdu : les jetons disparaissent, rien n’est crédité. ' + (e === 'ouvert' ? 'Rejouez une carte quand vous voulez, jusqu’au ' + Q.FIN_TXT + '.' : '');
-      v.startLabel = 'Rejouer avec 10 000 jetons offerts';
+      v.startLabel = 'Rejouer avec 10 000 jetons offerts'; v.startGame = rejouer;
     } else if (d && d.refus) {
       v.gateTitle = 'Carte non déposée';
       v.gateIntro = d.refus === 'avant' ? 'Les qualifications ne sont pas encore ouvertes : cette carte ne compte pas. Ouverture le ' + Q.DEBUT_TXT + '.' : 'Les qualifications sont terminées : cette carte ne compte pas. Les résultats sont définitifs.';
@@ -229,10 +265,10 @@
       v.gateIntro = 'Net ' + Q.sg(d.net) + ' (brut ' + Q.sg(d.brut) + ', bonus de jetons ' + Q.sg(d.bonus) + '), déposée le ' + Q.jourHeure(d.at) + '. ' +
         (d.compte ? 'Elle fait partie de vos 4 meilleures cartes. ' : 'Elle ne fait pas partie de vos 4 meilleures cartes : elle ne compte pas pour l’instant. ') +
         (d.total != null ? 'Votre total : ' + Q.sg(d.total) + '. ' : Q.encore(d.manque) + ' pour être classé. ') + Q.PHRASE;
-      v.startLabel = 'Rejouer avec 10 000 jetons offerts';
+      v.startLabel = 'Rejouer avec 10 000 jetons offerts'; v.startGame = rejouer;
     } else {
       v.gateTitle = 'Carte de qualification · ' + reg;
-      v.gateIntro = '18 trous sur ' + nom + ', avec 10 000 jetons de compétition offerts (jamais crédités). Votre score au net compte pour le classement de la région ' + reg + '. ' + Q.PHRASE + ' Une carte abandonnée ou non terminée ne compte pas.';
+      v.gateIntro = 'Parcours tiré au sort : ' + nom + '. 18 trous avec 10 000 jetons de compétition offerts (jamais crédités), face à des joueurs simulés. Votre score au net compte pour le classement de la région ' + reg + '. ' + Q.PHRASE + ' Une carte abandonnée ou non terminée ne compte pas.';
       v.startLabel = 'Jouer avec 10 000 jetons offerts';
     }
     // bandeau du bas quand la fenêtre est fermée : même libellé que le bouton de départ
@@ -246,6 +282,8 @@
     var F = E && E.fav; if (!F || F.__sbq) { return; } F.__sbq = true; var kn = F.known;
     F.known = function () {
       var out = kn.call(F).filter(function (p) { return /multijoueur/i.test(p.src || ''); }); var vus = {}; out.forEach(function (p) { vus[F.norm(p.name)] = 1; });
+      // S08 : vrais joueurs inscrits en ligne (avec leur identifiant : ils comptent pour séparer les tables, décision 17 D)
+      if (SB.L && SB.L.reels) { (SB.regions || []).forEach(function (r) { SB.L.reels(r).forEach(function (j) { var n = F.norm(j.pseudo); if (!vus[n]) { vus[n] = 1; out.push({ name: j.pseudo, src: 'Joueur inscrit · ' + r, uid: j.uid }); } }); }); }
       var S = Q.simules(); Object.keys(S).forEach(function (r) { S[r].forEach(function (j) { var n = F.norm(j.pseudo); if (!vus[n]) { vus[n] = 1; out.push({ name: j.pseudo, src: 'Qualifications · ' + r, uid: '' }); } }); });
       return out;
     };
@@ -279,12 +317,25 @@
   };
 
   // ---------- cadre TEST (horloge) ----------
-  Q.cadreTest = function (el) {
-    if (!el) { return; } var h = Q.horloge(); var e = Q.etat();
+  // S08 : o.tables : journal des tables de qualification et liste « Signalements » (site normal)
+  Q.cadreTest = function (el, o) {
+    if (!el) { return; } var h = Q.horloge(); var e = Q.etat(); o = o || {};
     el.innerHTML = '<section class="sb-test" aria-label="Horloge de test (testeurs uniquement)"><div class="sb-test-h"><span class="tag off">TEST</span><b>Horloge de test</b></div>' +
       '<p class="note">Pour vérifier les qualifications sans attendre : placez-vous avant, pendant ou après. Maintenant pour le jeu : <b>' + SB.esc(Q.jourHeure(Q.maintenant())) + '</b> · ' +
       (e === 'avant' ? 'qualifications pas encore ouvertes' : (e === 'ouvert' ? 'qualifications ouvertes' : 'qualifications terminées')) + '.</p>' +
-      '<div class="sb-test-b">' + Q.REPERES.map(function (r) { return '<button type="button" class="chip' + (h.k === r.k ? ' on' : '') + '" data-h="' + r.k + '" aria-pressed="' + (h.k === r.k) + '">' + r.lbl + '</button>'; }).join('') + '</div></section>';
+      '<div class="sb-test-b">' + Q.REPERES.map(function (r) { return '<button type="button" class="chip' + (h.k === r.k ? ' on' : '') + '" data-h="' + r.k + '" aria-pressed="' + (h.k === r.k) + '">' + r.lbl + '</button>'; }).join('') + '</div>' +
+      (o.tables && SB.L ? '<div class="jr" id="sbSig" aria-live="polite"></div><div class="jr" id="sbJr"></div>' : '') + '</section>';
+    if (o.tables && SB.L) {
+      SB.L.suivreTables(function (compos) {
+        var sg = el.querySelector('#sbSig'); var jr = el.querySelector('#sbJr'); if (!sg || !jr) { return; }
+        if (compos === null) { sg.innerHTML = '<h3>Signalements</h3><p class="note" style="margin:0">Connexion impossible : liste indisponible.</p>'; jr.innerHTML = ''; return; }
+        var S = SB.L.signalements(compos); var J = SB.L.journal(compos);
+        sg.innerHTML = '<h3>Signalements · ensemble à ' + SB.L.SEUIL + ' tables de qualification ou plus</h3>' + (S.length ? '<ul>' + S.map(function (x) { return '<li class="al">' + SB.esc(x.na) + ' et ' + SB.esc(x.nb) + ' : ' + x.n + ' tables ensemble (' + SB.esc(x.tables.join(', ')) + ')</li>'; }).join('') + '</ul>' :
+          '<p class="note" style="margin:0">Aucune paire de vrais joueurs ensemble à ' + SB.L.SEUIL + ' tables ou plus.</p>') + '<p class="note">À vérifier avant la qualification.</p>';
+        jr.innerHTML = '<h3>Journal des tables de qualification · ' + J.length + '</h3>' + (J.length ? '<ul>' + J.slice(0, 30).map(function (x) { var g = SB.golf(x.c); return '<li><b>' + SB.esc(x.code) + '</b> · ' + SB.esc(Q.jourHeure(x.t)) + ' · ' + SB.esc(g ? g.region + ' · ' + g.nom : x.r) + ' · ' + x.u.length + ' vrai' + (x.u.length > 1 ? 's' : '') + ' joueur' + (x.u.length > 1 ? 's' : '') + ' : ' + SB.esc(x.u.join(', ')) + '</li>'; }).join('') + '</ul>' :
+          '<p class="note" style="margin:0">Aucune table de qualification pour l’instant.</p>');
+      });
+    }
     el.onclick = function (ev) { var b = ev.target.closest('[data-h]'); if (!b) { return; } Q.regler(b.getAttribute('data-h')); location.reload(); };
   };
 })();
