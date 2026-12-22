@@ -132,3 +132,16 @@ h3.sec{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:21p
 .pas.q{background:var(--tl)}.pas.l{background:var(--go)}.pas.h{background:#8f88a3}
 .legende{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 10px;font-size:13px;color:var(--mu)}
 .legende .lg{display:inline-flex;align-items:center;gap:6px}.legende .pas{margin-left:0}
+/* S08 : liste des parcours de la région (qualifications : parcours tiré au sort, rien à choisir) */
+.liste-q{max-height:min(46vh,420px)}.liste-q .golf{cursor:default;min-height:0}
+/* S08 : salle d'attente des qualifications */
+.salle{display:flex;flex-direction:column;gap:6px}
+.salle p{margin:0}.sl-h{font-weight:800;font-size:19px;display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.sl-sp{flex:none;width:18px;height:18px;border-radius:50%;border:3px solid #ff4fa355;border-top-color:var(--pk);animation:slr 1s linear infinite}
+@keyframes slr{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.sl-sp{animation:none}}
+.sl-c{font:800 54px/1 'Barlow Condensed','Titillium Web',sans-serif;font-style:italic;color:var(--go);text-shadow:0 0 14px #ffd16655;margin:4px 0!important}
+.sl-n{overflow-wrap:anywhere}.sl-g{font-size:17px;overflow-wrap:anywhere}.sl-g span{color:var(--mu)}.sl-g b{color:var(--tl)}
+/* S08 : cadre TEST, journal des tables et signalements */
+.sb-test .jr{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed #ffffff33;background:#ffffff06}
+.sb-test .jr h3{margin:0 0 6px;font-size:15px}.sb-test .jr ul{margin:0;padding-left:18px;font-size:14px}.sb-test .jr li{margin:3px 0;overflow-wrap:anywhere}
+.sb-test .jr .al{color:#ff8fb8;font-weight:700}

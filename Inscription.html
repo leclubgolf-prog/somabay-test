@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S07"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S07"></script><script src="./golfs.js?v=S07"></script><script src="./fiches.js?v=S07"></script><script src="./calendrier.js?v=S07"></script><script src="./somabay.js?v=S07"></script><script src="./qualif.js?v=S07"></script><script src="./engine.js?v=S07"></script><script src="./firebase-config.js?v=S07"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S08"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S08"></script><script src="./golfs.js?v=S08"></script><script src="./fiches.js?v=S08"></script><script src="./calendrier.js?v=S08"></script><script src="./somabay.js?v=S08"></script><script src="./qualif.js?v=S08"></script><script src="./enligne.js?v=S08"></script><script src="./engine.js?v=S08"></script><script src="./firebase-config.js?v=S08"></script>
 <title>Inscription · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -84,6 +84,7 @@
     <dt>Région</dt><dd id="rr"></dd>
   </dl>
   <div class="lock" role="note"><span aria-hidden="true">🔒</span><div><b>Votre région sera bloquée jusqu’à la fin de la compétition</b> (finale nationale, octobre 2027). Vous ne pourrez pas en changer, même si votre carte expire ou si vous déménagez : c’est la règle pour tous les joueurs.</div></div>
+  <p class="pub" id="pub">Votre pseudo, votre région, votre golf et vos cartes apparaîtront dans le classement public de la compétition.</p>
   <p class="err" id="m5" role="alert"></p>
   <button class="btn plein" id="b5" type="button" style="margin-top:14px">Je confirme et j’entre dans le jeu</button>
   <div class="btns"><button class="btn alt" id="b5r" type="button">Modifier ma région</button></div>
@@ -97,6 +98,7 @@
 .sb-etapes li.on{border-color:var(--pk);color:var(--tx);background:#ff4fa31f}.sb-etapes li.ok{border-color:var(--tl);color:var(--tl)}
 main{max-width:620px;margin:0 auto}
 .recap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 6px}.recap dt{color:var(--mu)}.recap dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.pub{margin:12px 0 0;padding:10px 12px;border-radius:12px;border:1.5px solid #5eead499;background:#5eead40f;font-size:15px}
 .chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--pk);border-color:#fff;color:#0e0626}
 </style>
 <script>
@@ -124,7 +126,9 @@ main{max-width:620px;margin:0 auto}
   $('code').onkeydown = function (e) { if (e.key === 'Enter') { $('b2').click(); } };
   $('b2b').onclick = function () { var f = st.connu; var cp = f.c ? SB.carte(f.c) : null;
     SB.enregistrer({ h: st.h, tel: SB.masque(st.tel), pseudo: f.p, region: f.r, golf: f.g || null, carte: f.c ? { num: f.c, fin: (SB.CARTES[f.c] || {}).fin || '', expiree: !(cp && cp.ok) } : null, depuis: f.t || new Date().toISOString(), retour: true });
-    location.href = SB.lien('accueil'); };
+    entrer(); };
+  // S08 : inscription en ligne (pseudo, région, golf) pour le classement public, puis l'accueil ; sans réponse en 4 s, on entre quand même
+  var entrer = function () { var go = function () { location.href = SB.lien('accueil'); }; if (!SB.MULTI || !SB.L) { go(); return; } Promise.race([SB.L.inscrire(), new Promise(function (ok) { setTimeout(ok, 4000); })]).then(go, go); };
   // S05 : pseudos réservés (« Somabay », « Greencut », « LeClub Golf » et variantes), même règle que la table (engine.js)
   var RES = function (p) { var R = window.GreencutEngine && window.GreencutEngine.pseudo; return !!(R && R.reserve(p)); };
   $('ps').oninput = function () { $('m3').textContent = RES($('ps').value) ? window.GreencutEngine.pseudo.msg : ''; };
@@ -147,7 +151,7 @@ main{max-width:620px;margin:0 auto}
     SB.reserverNumero(st.h, fiche).then(function (r) {
       if (!r.ok) { $('b5').disabled = false; $('b5').textContent = 'Je confirme et j’entre dans le jeu'; $('m5').textContent = 'Ce numéro a déjà un compte : un seul compte par numéro. Recommencez avec le code SMS pour le retrouver.'; return; }
       SB.enregistrer({ h: st.h, tel: SB.masque(st.tel), pseudo: st.pseudo, region: st.region, golf: st.golf, carte: st.carte, depuis: fiche.t });
-      location.href = SB.lien('accueil');
+      entrer();
     });
   };
 })();
