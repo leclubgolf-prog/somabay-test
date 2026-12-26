@@ -289,9 +289,25 @@
     } else { asGuest(true); }
     return ctl;
   }
+  // V90 (décision de Cédric du 22/12/2026) : pendant une partie à plusieurs, l'écran du téléphone ne se met pas en veille tout seul
+  // (si le navigateur le permet). Arrêt : fin des 18 trous, joueur parti ou retiré, partie interrompue. L'hôte garde l'écran allumé
+  // jusqu'au bout, même retiré : son appareil fait tourner la table. Les règles d'abandon (V89) ne changent pas.
+  // Somabay a déjà sa propre protection (SB.eveil) : rien ici, pour ne pas la demander deux fois.
+  function eveil(eng, ctl) {
+    if (window.SB || !navigator.wakeLock || !navigator.wakeLock.request) { return; }
+    let lock = null; let busy = false; let retry = 0; const QK = 'greencut.mpq.' + ctl.code + '.' + ctl.seat;
+    const wants = () => { const s = eng.state; if (!eng._mpQuit || !s || !s.h || s.mpStop || (s.h.hole >= 18 && s.h.phase === 'done')) { return false; }
+      if (ctl.role === 'guest' && (ctl.abdDone || s.mpAbd)) { return false; } try { return !localStorage.getItem(QK); } catch (x) { return true; } };
+    const drop = () => { const l = lock; lock = null; if (l) { Promise.resolve(l.release()).catch(() => { /* déjà rendu */ }); } };
+    const check = () => {
+      if (!wants()) { drop(); return; } if (lock || busy || document.visibilityState !== 'visible' || Date.now() < retry) { return; }
+      busy = true; Promise.resolve().then(() => navigator.wakeLock.request('screen')).then((l) => { lock = l; l.addEventListener('release', () => { if (lock === l) { lock = null; } }); if (!wants()) { drop(); } })
+        .catch(() => { retry = Date.now() + 15000; /* refusé (batterie faible…) : nouvel essai plus tard, la partie continue */ }).then(() => { busy = false; }); };
+    setInterval(check, 1000); document.addEventListener('visibilitychange', () => { retry = 0; check(); }); check();
+  }
   async function autoAttach(eng) {
     const q = new URLSearchParams(location.search); const code = q.get('mp'); const seat = Number(q.get('seat') || 0);
-    try { const ad = await fbAdapter(); await attach(eng, { adapter: ad, code, seat }); eng.setState({ mpCode: code, mpSeat: seat, mpError: '' }); }
+    try { const ad = await fbAdapter(); eveil(eng, await attach(eng, { adapter: ad, code, seat })); eng.setState({ mpCode: code, mpSeat: seat, mpError: '' }); }
     catch (e) { eng.setState({ mpError: String(e && e.message || e) }); }
   }
   window.GreencutMP = { memAdapter, fbAdapter, createTable, joinTable, watchLobby, startGame, attach, autoAttach, TURN_MS, STAKE, setBet, payStake, credit, memDrop, HB_MS, STALE_MS };
