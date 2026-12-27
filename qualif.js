@@ -176,11 +176,11 @@
   Q.commencer = function (golf, code) {
     var c = SB.compte && SB.compte(); var g = SB.golf && SB.golf(golf);
     if (!c || !g || g.region !== c.region) { return false; }
-    if (SB.F && SB.F.arreter) { SB.F.arreter(); }
+    [SB.F, SB.N].forEach(function (f) { if (f && f.arreter) { f.arreter(); } });
     var m = { golf: golf, region: c.region, debut: Date.now() }; if (code) { m.code = code; } put(MK, m); return true;
   };
   var codeTable = function () { try { var x = /[?&]mp=([A-Z0-9]{5})/.exec(W.location.search || ''); return x ? x[1] : ''; } catch (e) { return ''; } };
-  Q.arreter = function () { del(MK); if (SB.F && SB.F.arreter) { SB.F.arreter(); } };
+  Q.arreter = function () { del(MK); [SB.F, SB.N].forEach(function (f) { if (f && f.arreter) { f.arreter(); } }); };
   // carte de qualification en cours à cette table (seul face à des joueurs simulés ; jamais à une table de Practice à plusieurs)
   // S08 : ou à la table en ligne tirée dans la salle d'attente (même code de table)
   Q.enCours = function (k, inst) {
@@ -323,7 +323,7 @@
     if (!el) { return; } var h = Q.horloge(); var e = Q.etat(); o = o || {};
     el.innerHTML = '<section class="sb-test" aria-label="Horloge de test (testeurs uniquement)"><div class="sb-test-h"><span class="tag off">TEST</span><b>Horloge de test</b></div>' +
       '<p class="note">Pour vérifier la compétition sans attendre : placez-vous avant, pendant ou après les qualifications et les finales. Maintenant pour le jeu : <b>' + SB.esc(Q.jourHeure(Q.maintenant())) + '</b> · ' +
-      (e === 'avant' ? 'qualifications pas encore ouvertes' : (e === 'ouvert' ? 'qualifications ouvertes' : 'qualifications terminées' + (SB.F ? ', ' + SB.F.etatTxt() : ''))) + '.</p>' +
+      (e === 'avant' ? 'qualifications pas encore ouvertes' : (e === 'ouvert' ? 'qualifications ouvertes' : 'qualifications terminées' + (SB.F ? ', ' + (SB.N && SB.N.pret() ? SB.N : SB.F).etatTxt() : ''))) + '.</p>' +
       '<div class="sb-test-b">' + Q.REPERES.map(function (r) { return '<button type="button" class="chip' + (h.k === r.k ? ' on' : '') + '" data-h="' + r.k + '" aria-pressed="' + (h.k === r.k) + '">' + r.lbl + '</button>'; }).join('') + '</div>' +
       (o.tables && SB.L ? '<div class="jr" id="sbSig" aria-live="polite"></div><div class="jr" id="sbJr"></div>' : '') + '</section>';
     if (o.tables && SB.L) {

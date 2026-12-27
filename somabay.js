@@ -17,7 +17,7 @@
     { n: 1, titre: 'Inscription et Practice', quand: 'Dès maintenant', txt: 'Inscrivez-vous, choisissez votre région et découvrez la table en Practice, sur tous les parcours du réseau.' },
     { n: 2, titre: 'Qualifications', quand: 'Avril → août 2027', txt: 'Cartes illimitées sur les parcours de votre région. Vos 4 meilleures cartes au net comptent. Le Top 50 de chaque région se qualifie (Top 25 sous 50 inscrits), ex æquo compris.' },
     { n: 3, titre: 'Finales régionales', quand: 'Septembre 2027', txt: '13 finales, une par région, en même temps. Un tour par jour pendant 4 jours, à l’heure que vous voulez. Cut après le tour 2. Les 5 premiers (ex æquo compris) vont en finale nationale.' },
-    { n: 4, titre: 'Finale nationale', quand: 'Octobre 2027', txt: 'Au Golf de Belle Dune, en 4 tours. Les 2 premiers sont invités à la finale internationale.' }
+    { n: 4, titre: 'Finale nationale', quand: 'Octobre 2027', txt: 'Au Golf de Belle Dune. Un tour par jour pendant 4 jours, à l’heure que vous voulez, sans cut. Les 2 premiers sont invités à la finale internationale.' }
   ];
   SB.EGYPTE = { titre: 'Finale internationale en Égypte', quand: 'Décembre 2027', txt: 'À Somabay, en Égypte. Les 2 premiers de la finale nationale y sont invités, après vérification de leur identité.' };
   // Cartes LeClub Golf de démonstration (site de test) : numéro -> golf de rattachement et date de fin de validité
@@ -71,7 +71,7 @@
   // de l'appareil (les cartes de finale sont déjà rangées par compte), nouvel identifiant en ligne. Rien n'est effacé dans la base.
   SB.reinscrire = function () {
     SB.deconnecter();
-    ['sb.cartes', 'sb.qualif', 'sb.finaleTable', 'greencut.partie', 'greencut.abandon', 'greencut.uid'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* stockage */ } });
+    ['sb.cartes', 'sb.qualif', 'sb.finaleTable', 'sb.nationaleTable', 'greencut.partie', 'greencut.abandon', 'greencut.uid'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* stockage */ } });
     // 06 39 98 xx xx : numéros réservés à la fiction, attribués à personne
     var go = function () { location.href = 'Inscription.html?sbtest=nouveau&n=063998' + String(Math.floor(Math.random() * 10000)).padStart(4, '0'); };
     avecDelai(SB.fb().then(function (f) { return f ? W.firebase.auth().signOut() : null; }), 4000).then(go, go);
@@ -137,7 +137,7 @@
   var LIBRES = ['', 'index', 'Ouverture', 'OuvertureMobile', 'OuvertureMobilePaysage', 'Inscription', 'Reglement'];
   if (LIBRES.indexOf(file) < 0 && !SB.compte() && !/[?&]sbtest=libre/.test(location.search)) { location.replace('OuvertureMobile.html'); }
   SB.lien = function (k) {
-    return { accueil: 'Accueil.html', practice: 'Practice.html', qualif: 'Qualifications.html', finale: 'Finale.html', classement: 'Classement.html', reglement: 'Reglement.html', apprendre: 'ParcoursMobile.html',
+    return { accueil: 'Accueil.html', practice: 'Practice.html', qualif: 'Qualifications.html', finale: 'Finale.html', nationale: 'Nationale.html', classement: 'Classement.html', reglement: 'Reglement.html', apprendre: 'ParcoursMobile.html',
       profil: 'TableMobile.html?go=profil&from=mode', favoris: 'TableMobile.html?go=profil&tab=fav&from=mode', table: 'TableMobile.html', salon: 'SalonMobile.html?m=create' }[k] || 'Accueil.html';
   };
 
@@ -211,7 +211,7 @@
     if (!v || typeof v !== 'object') { return v; }
     var c = SB.compte() || {}; var g = c.golf ? SB.golf(c.golf) : null; var k = this && this.state ? this.state : {};
     // les textes passent ensuite par SB.nettoie (dictionnaire), après les remplacements ci-dessous
-    v.modeBadge = 'PRACTICE'; v.modeCls = 'classicmode'; v.tourOn = false; v.leagueOn = false; v.lowFunds = false; if ('leagueTitle' in v) { v.leagueTitle = 'Classement de la partie'; }
+    v.modeBadge = 'PRACTICE'; v.sbEtqOn = false; v.sbEtq = ''; v.modeCls = 'classicmode'; v.tourOn = false; v.leagueOn = false; v.lowFunds = false; if ('leagueTitle' in v) { v.leagueTitle = 'Classement de la partie'; }
     v.tourHref = SB.lien('accueil'); v.tourBackLbl = 'Mon parcours vers l’Égypte'; v.leagueHref = SB.lien('practice');
     v.classicHref = SB.lien('practice'); v.modeHref = SB.lien('accueil');
     if (k.gate && !k.quit && !(k.h && k.h.hole >= 18 && k.h.phase === 'done' && k.games > 1)) { v.gateTitle = k.fresh ? TXT.gateTitle : v.gateTitle; if (k.fresh) { v.gateIntro = TXT.gateIntro; } }
@@ -229,8 +229,9 @@
     v.sbReplayLbl = 'Rejouer une partie';
     // carte de qualification (qualif.js) : badge, textes de départ, d'abandon et de fin de carte
     if (SB.Q && SB.Q.vue) { v = SB.Q.vue(this, v) || v; }
-    // carte de finale régionale (finale.js, S09)
+    // carte de finale régionale (finale.js, S09) ou nationale (nationale.js, S12)
     if (SB.F && SB.F.vue) { v = SB.F.vue(this, v) || v; }
+    if (SB.N && SB.N.vue) { v = SB.N.vue(this, v) || v; }
     return v;
   }
   // S09 (décision 21, point A) : pendant une carte, l'écran du téléphone ne se met pas en veille tout seul (si le navigateur le permet).
@@ -261,7 +262,7 @@
       // carte de qualification terminée ou abandonnée : déposée dans le registre des cartes (qualif.js)
       var th = P.tourHook;
       P.tourHook = function (p, n) { th.call(this, p, n); if (SB.Q && SB.Q.crochet) { try { SB.Q.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay qualification', e); } } }
-        if (SB.F && SB.F.crochet) { try { SB.F.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay finale', e); } } }
+        [SB.F, SB.N].forEach(function (f) { if (f && f.crochet) { try { f.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay finale', e); } } } }, this);
         SB.eveil(!!(n && n.h && !n.gate && !n.quit && !n.mpAbd && !n.mpStop && !(n.h.hole >= 18 && n.h.phase === 'done'))); };
       return r;
     };
@@ -285,7 +286,8 @@
     ['practice', 'Practice', 'Parties libres pour découvrir la table'],
     ['qualif', 'Qualifications', 'Jouer une carte de qualification'],
     ['finale', 'Finale régionale', 'Mes cartes de finale, le tour du jour'],
-    ['classement', 'Classement', 'Qualifications et finales de chaque région'],
+    ['nationale', 'Finale nationale', 'Au Golf de Belle Dune, 4 tours'],
+    ['classement', 'Classement', 'Qualifications, finales régionales, finale nationale'],
     ['apprendre', 'Apprendre à jouer', 'Les règles pas à pas'],
     ['profil', 'Mon profil', 'Pseudo, avatar, région'],
     ['favoris', 'Favoris ★', 'Les joueurs que vous suivez'],
