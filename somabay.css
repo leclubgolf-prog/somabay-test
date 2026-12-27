@@ -151,7 +151,16 @@ h3.sec{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:21p
 .presents{margin:8px 0 0;color:var(--tl);font-weight:700;overflow-wrap:anywhere}
 .garde{padding:12px;border-radius:12px;border:2px solid var(--go);background:#ffd16614;margin:10px 0;font-weight:700;overflow-wrap:anywhere}
 .alerte{padding:12px;border-radius:12px;border:2px solid #ff8fb8;background:#ff4fa31f;margin:10px 0;overflow-wrap:anywhere}.alerte b{display:block;margin-top:4px}
-.onglets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.onglets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
 .tours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}.tours .chip{min-height:44px;padding:4px 2px;font-size:14px}.tours .chip[disabled]{opacity:.4;cursor:default}
 .sb-test .plus{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;padding:0;border:0;background:transparent;color:var(--mu);font:700 15px 'Titillium Web',sans-serif;text-align:left;cursor:pointer}.sb-test .plus::before{content:'▸'}.sb-test .plus[aria-expanded=true]::before{content:'▾'}
 #jeu,#finale{scroll-margin-top:76px}
+/* S12 : finale nationale (salle d'attente avec les régions, phrase de départage, 3 onglets au classement) */
+.sl-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:100%}.sl-l li{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#ffffff0d}.sl-l li:empty{display:none}.sl-l b{overflow-wrap:anywhere}.sl-l span{color:var(--tl);font-size:15px}
+.depart{margin:4px 0 8px;font-weight:700;color:var(--go);overflow-wrap:anywhere}
+.cl-dep{margin:0;padding:0 12px 10px 12px;font-size:14px;line-height:1.35;color:var(--go);overflow-wrap:anywhere}
+.tx ol{margin:6px 0;padding-left:22px}
+.cl-r{display:block;color:var(--tl);font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+@media (max-width:480px){.onglets{gap:6px}.onglets .chip{padding:6px 2px;font-size:14px;overflow-wrap:normal}}
+@media (max-width:350px){.onglets .chip{font-size:12.5px}}
+@media (max-width:350px){.cl-n .cl-r+small.cl-i{white-space:normal}.cl-r+.cl-i .cl-g{overflow:visible}}
