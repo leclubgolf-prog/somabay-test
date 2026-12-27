@@ -321,19 +321,25 @@
   // S08 : o.tables : journal des tables de qualification et liste « Signalements » (site normal)
   Q.cadreTest = function (el, o) {
     if (!el) { return; } var h = Q.horloge(); var e = Q.etat(); o = o || {};
-    el.innerHTML = '<section class="sb-test" aria-label="Horloge de test (testeurs uniquement)"><div class="sb-test-h"><span class="tag off">TEST</span><b>Horloge de test</b></div>' +
-      '<p class="note">Pour vérifier la compétition sans attendre : placez-vous avant, pendant ou après les qualifications et les finales. Maintenant pour le jeu : <b>' + SB.esc(Q.jourHeure(Q.maintenant())) + '</b> · ' +
+    el.innerHTML = '<section class="sb-test" aria-label="Horloge de test (testeurs uniquement)"><div class="sb-test-h"><span class="tag off">TEST</span><button type="button" class="plus" id="sbHp" aria-expanded="false" aria-controls="sbHx">Horloge de test</button></div>' +
+      '<p class="note">Maintenant pour le jeu : <b>' + SB.esc(Q.jourHeure(Q.maintenant())) + '</b> · ' +
       (e === 'avant' ? 'qualifications pas encore ouvertes' : (e === 'ouvert' ? 'qualifications ouvertes' : 'qualifications terminées' + (SB.F ? ', ' + (SB.N && SB.N.pret() ? SB.N : SB.F).etatTxt() : ''))) + '.</p>' +
-      '<div class="sb-test-b">' + Q.REPERES.map(function (r) { return '<button type="button" class="chip' + (h.k === r.k ? ' on' : '') + '" data-h="' + r.k + '" aria-pressed="' + (h.k === r.k) + '">' + r.lbl + '</button>'; }).join('') + '</div>' +
-      (o.tables && SB.L ? '<div class="jr" id="sbSig" aria-live="polite"></div><div class="jr" id="sbJr"></div>' : '') + '</section>';
+      // S14 : les choix de date sont repliés ; la date du jeu reste toujours visible
+      '<div id="sbHx" class="cache"><p class="note">Pour vérifier la compétition sans attendre : placez-vous avant, pendant ou après les qualifications et les finales.</p><div class="sb-test-b">' + Q.REPERES.map(function (r) { return '<button type="button" class="chip' + (h.k === r.k ? ' on' : '') + '" data-h="' + r.k + '" aria-pressed="' + (h.k === r.k) + '">' + r.lbl + '</button>'; }).join('') + '</div></div>' +
+      (o.tables && SB.L ? '<div class="jr" id="sbSig" aria-live="polite"></div><button type="button" class="plus cache" id="sbJp" aria-expanded="false" aria-controls="sbJr"></button><div class="jr cache" id="sbJr"></div>' : '') + '</section>';
+    var plier = function (b, x) { b.onclick = function () { x.classList.toggle('cache'); b.setAttribute('aria-expanded', String(!x.classList.contains('cache'))); }; };
+    plier(el.querySelector('#sbHp'), el.querySelector('#sbHx'));
     if (o.tables && SB.L) {
+      // S14 : le journal est replié ; il reste ouvert ou fermé quand une nouvelle table arrive
+      plier(el.querySelector('#sbJp'), el.querySelector('#sbJr'));
       SB.L.suivreTables(function (compos) {
-        var sg = el.querySelector('#sbSig'); var jr = el.querySelector('#sbJr'); if (!sg || !jr) { return; }
-        if (compos === null) { sg.innerHTML = '<h3>Signalements</h3><p class="note" style="margin:0">Connexion impossible : liste indisponible.</p>'; jr.innerHTML = ''; return; }
+        var sg = el.querySelector('#sbSig'); var jr = el.querySelector('#sbJr'); var jp = el.querySelector('#sbJp'); if (!sg || !jr) { return; } jp.classList.toggle('cache', compos === null);
+        if (compos === null) { sg.innerHTML = '<h3>Signalements</h3><p class="note" style="margin:0">Connexion impossible : liste indisponible.</p>'; jr.innerHTML = ''; jr.classList.add('cache'); jp.setAttribute('aria-expanded', 'false'); return; }
         var S = SB.L.signalements(compos); var J = SB.L.journal(compos);
         sg.innerHTML = '<h3>Signalements · ensemble à ' + SB.L.SEUIL + ' tables de qualification ou plus</h3>' + (S.length ? '<ul>' + S.map(function (x) { return '<li class="al">' + SB.esc(x.na) + ' et ' + SB.esc(x.nb) + ' : ' + x.n + ' tables ensemble (' + SB.esc(x.tables.join(', ')) + ')</li>'; }).join('') + '</ul>' :
           '<p class="note" style="margin:0">Aucune paire de vrais joueurs ensemble à ' + SB.L.SEUIL + ' tables ou plus.</p>') + '<p class="note">À vérifier avant la qualification.</p>';
-        jr.innerHTML = '<h3>Journal des tables de qualification · ' + J.length + '</h3>' + (J.length ? '<ul>' + J.slice(0, 30).map(function (x) { var g = SB.golf(x.c); return '<li><b>' + SB.esc(x.code) + '</b> · ' + SB.esc(Q.jourHeure(x.t)) + ' · ' + SB.esc(g ? g.region + ' · ' + g.nom : x.r) + ' · ' + x.u.length + ' vrai' + (x.u.length > 1 ? 's' : '') + ' joueur' + (x.u.length > 1 ? 's' : '') + ' : ' + SB.esc(x.u.join(', ')) + '</li>'; }).join('') + '</ul>' :
+        jp.textContent = 'Journal des tables de qualification · ' + J.length;
+        jr.innerHTML = (J.length ? '<ul>' + J.slice(0, 30).map(function (x) { var g = SB.golf(x.c); return '<li><b>' + SB.esc(x.code) + '</b> · ' + SB.esc(Q.jourHeure(x.t)) + ' · ' + SB.esc(g ? g.region + ' · ' + g.nom : x.r) + ' · ' + x.u.length + ' vrai' + (x.u.length > 1 ? 's' : '') + ' joueur' + (x.u.length > 1 ? 's' : '') + ' : ' + SB.esc(x.u.join(', ')) + '</li>'; }).join('') + '</ul>' :
           '<p class="note" style="margin:0">Aucune table de qualification pour l’instant.</p>');
       });
     }

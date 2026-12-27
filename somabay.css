@@ -81,7 +81,7 @@ input.ch:focus,select.ch:focus{outline:none;border-color:var(--pk)}
 .tx h2{margin-top:18px}
 /* ---------- qualifications (étape 2a, S04) ---------- */
 .sb-test{border:2px dashed #ffffff40;border-radius:14px;padding:10px 12px;margin:0 0 14px;background:#ffffff06}
-.sb-test-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sb-test-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sb-test .sb-test-h .plus{margin-top:0;font-size:16px;color:inherit}
 .sb-test .note{margin-top:6px}
 .sb-test-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}@media (min-width:700px){.sb-test-b{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .sb-test .chip{min-height:44px;font-size:13.5px;line-height:1.2;padding:4px 8px}
