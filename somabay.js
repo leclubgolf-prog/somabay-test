@@ -183,10 +183,30 @@
     for (var i = 0; i < MOTS.length; i++) { t = t.replace(MOTS[i][0], MOTS[i][1]); }
     return ARGENT.test(t) ? '' : t;
   };
+  // S12, point 8 : « tour 4 », « 4 tours » et une heure (« 18 h 30 ») ne sont jamais coupés en fin de ligne
+  var UNI = /\d+ (?:derniers )?tours?(?![\wà-ÿ])|(?:tours?|Tours?|TOURS?) \d+|\d{1,2} h(?: \d{2}(?!\d))?(?![\wà-ÿ])/g;
+  SB.uni = function (t) { return typeof t === 'string' ? t.replace(UNI, function (m) { return m.replace(/ /g, '\u00a0'); }) : t; };
+  // pages de texte : ces mots sont mis dans <span class="sb-uni"> (le texte lui-même ne change pas), y compris dans ce qui s'affiche ensuite
+  var uniNoeud = function (n) {
+    var p = n.parentElement; if (!p || p.closest('script,style,textarea,option,title,.sb-uni')) { return; }
+    UNI.lastIndex = 0; if (!UNI.test(n.data)) { return; } UNI.lastIndex = 0;
+    if (/flex|grid/.test(W.getComputedStyle(p).display)) { n.data = SB.uni(n.data); return; } // un <span> y deviendrait une colonne
+    var f = document.createDocumentFragment(); var i = 0;
+    n.data.replace(UNI, function (m, k) { if (k > i) { f.appendChild(document.createTextNode(n.data.slice(i, k))); } var s = document.createElement('span'); s.className = 'sb-uni'; s.textContent = m; f.appendChild(s); i = k + m.length; return m; });
+    if (i < n.data.length) { f.appendChild(document.createTextNode(n.data.slice(i))); } p.replaceChild(f, n);
+  };
+  var uniDans = function (x) {
+    if (x.nodeType === 3) { if (x.isConnected) { uniNoeud(x); } return; } if (x.nodeType !== 1 || !x.isConnected) { return; }
+    var w = document.createTreeWalker(x, 4); var L = []; while (w.nextNode()) { L.push(w.currentNode); } L.forEach(uniNoeud);
+  };
+  SB.uniPage = function () {
+    uniDans(document.body);
+    if (W.MutationObserver) { new W.MutationObserver(function (L) { L.forEach(function (m) { if (m.type === 'characterData') { uniDans(m.target); } else { [].forEach.call(m.addedNodes, uniDans); } }); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  };
   // toutes les valeurs d'un écran (listes et fiches comprises), recopiées sans toucher l'état du jeu
   SB.nettoie = function (v, d) {
     d = d || 0;
-    if (typeof v === 'string') { return SB.reecrire(v); }
+    if (typeof v === 'string') { return SB.uni(SB.reecrire(v)); }
     if (!v || typeof v !== 'object' || d > 5 || v.nodeType) { return v; }
     if (Array.isArray(v)) { return v.map(function (x) { return SB.nettoie(x, d + 1); }); }
     if (Object.getPrototypeOf(v) !== Object.prototype) { return v; }
@@ -303,7 +323,7 @@
     h.innerHTML = '<a class="sb-nom" href="' + (c ? SB.lien('accueil') : 'OuvertureMobile.html') + '">' + SB.NOM + '</a>' +
       (c ? '<a class="sb-moi" href="' + SB.lien('profil') + '" aria-label="Mon profil : ' + esc(c.pseudo) + '"><span class="av">' + esc(SB.initiales(c.pseudo)) + '</span><span class="sb-moi-t"><b>' + esc(c.pseudo) + '</b><small>' + esc(c.region) + '</small></span></a>' +
         '<button class="mnb" type="button" aria-label="Ouvrir le menu général" title="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' : '');
-    root.insertBefore(h, root.firstChild);
+    root.insertBefore(h, root.firstChild); SB.uniPage();
     if (o.pied !== false) { root.insertAdjacentHTML('beforeend', SB.pied()); }
     if (!c) { return; }
     var btn = h.querySelector('.mnb'); var box = null;

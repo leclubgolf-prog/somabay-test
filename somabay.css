@@ -164,3 +164,5 @@ h3.sec{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:21p
 @media (max-width:480px){.onglets{gap:6px}.onglets .chip{padding:6px 2px;font-size:14px;overflow-wrap:normal}}
 @media (max-width:350px){.onglets .chip{font-size:12.5px}}
 @media (max-width:350px){.cl-n .cl-r+small.cl-i{white-space:normal}.cl-r+.cl-i .cl-g{overflow:visible}}
+/* S12 : « tour 4 », « 4 tours », « 18 h 30 » : jamais coupés */
+.sb-uni{white-space:nowrap}

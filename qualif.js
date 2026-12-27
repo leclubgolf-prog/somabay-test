@@ -226,7 +226,7 @@
     v.sbFinTxt = 'Practice terminé : les jetons disparaissent, rien n’est crédité.'; v.sbChgLbl = 'Practice · changer de parcours';
     var m = Q.enCours(k, inst); if (!m) { return v; }
     var g = SB.golf(m.golf); var nom = g ? g.nom : ''; var e = Q.etat(); var reg = m.region;
-    v.modeBadge = 'QUALIFICATION'; v.leagueHref = 'Qualifications.html'; v.tourHref = 'Qualifications.html'; v.sbChgLbl = 'Qualifications · changer de parcours';
+    v.modeBadge = 'QUALIFICATION'; v.sbEtqOn = true; v.sbEtq = 'Qualification'; v.leagueHref = 'Qualifications.html'; v.tourHref = 'Qualifications.html'; v.sbChgLbl = 'Qualifications · changer de parcours';
     v.sbFinTxt = 'Carte terminée : les jetons disparaissent, rien n’est crédité.';
     if (v.quitTour && typeof v.quitTourTxt === 'string') {
       v.quitTourTxt = 'Abandonner cette carte : elle ne comptera pas pour le classement. Rien d’autre n’est perdu : les jetons disparaissent, rien n’est crédité. Vous pouvez rejouer une carte jusqu’au ' + Q.FIN_TXT + '.';

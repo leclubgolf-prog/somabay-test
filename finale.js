@@ -325,7 +325,7 @@
   // textes de la table pendant une carte de finale
   F.vue = function (inst, v) {
     var c = maCarte(); if (!c) { return v; } F.inst = inst; var k = inst.state || {}; var g = SB.golf(c.golf); var nom = g ? g.nom : '';
-    v.modeBadge = X.badge + ' · TOUR ' + c.n; v.sbEtqOn = true; v.sbEtq = X.titre + ' · tour ' + c.n; v.leagueHref = O.page; v.tourHref = O.page; v.sbChgLbl = X.ma;
+    v.modeBadge = X.badge + ' · TOUR ' + c.n; v.sbEtqOn = true; v.sbEtq = X.titre + ' · Tour ' + c.n; v.leagueHref = O.page; v.tourHref = O.page; v.sbChgLbl = X.ma;
     v.sbFinTxt = 'Carte terminée : les jetons disparaissent, rien n’est crédité.'; v.sbReplayLbl = 'Retour à ma finale';
     var retour = function () { W.location.href = O.page; }; v.replay = retour;
     if (v.quitTour && typeof v.quitTourTxt === 'string') { v.quitTourTxt = 'Abandonner cette carte : elle ne comptera pas et elle utilise une de vos deux possibilités du tour ' + c.n + '. Les jetons disparaissent, rien n’est crédité.'; v.quitBtnLbl = 'Abandonner cette carte'; }
