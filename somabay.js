@@ -446,7 +446,10 @@
   var NOMS = { accueil: 'Mon parcours', qualif: 'Qualifications', finale: 'Finale régionale', nationale: 'Finale nationale', classement: 'Classement', practice: 'Practice', favoris: 'Favoris' };
   var PAGES = { Accueil: 'accueil', Practice: 'practice', Qualifications: 'qualif', Finale: 'finale', Nationale: 'nationale', Classement: 'classement', Reglement: 'reglement' };
   var ici = function () { return PAGES[file] || (/[?&]tab=fav/.test(location.search) ? 'favoris' : 'profil'); };
-  SB.nav = { maj: function () { var u = SB.lien(SB.jouer()); [].forEach.call(document.querySelectorAll('[data-jouer]'), function (a) { if (a.getAttribute('href') !== u) { a.setAttribute('href', u); } }); } };
+  // S18 : pendant un tour de finale, tant que la page n'a pas reçu toutes les données (ou en panne), « Jouer » ne mène nulle part
+  var attendFinale = function () { try { if (!SB.charges || SB.Q.etat() !== 'clos') { return false; } var X = SB.N && SB.N.pret() ? SB.N : SB.F; if (!/tour|pause/.test(X.etat().phase)) { return false; } var k = X === SB.N ? 'nationale' : 'finale'; return !!SB.charges[k] && SB.charge(k) !== 'ok'; } catch (e) { return false; } };
+  SB.nav = { maj: function () { var non = attendFinale(); var u = non ? '' : SB.lien(SB.jouer()); [].forEach.call(document.querySelectorAll('[data-jouer]'), function (a) {
+    a.classList.toggle('attend', non); if (non) { a.removeAttribute('href'); a.setAttribute('role', 'link'); a.setAttribute('aria-disabled', 'true'); return; } a.removeAttribute('aria-disabled'); a.removeAttribute('role'); if (a.getAttribute('href') !== u) { a.setAttribute('href', u); } }); } };
   // panneau de droite (menu ☰), le même sur les pages du site et à la table de l'ordinateur
   SB.tiroir = function (btn, contenu) {
     var box = document.createElement('div'); box.className = 'gm-box'; var fond = [].filter.call(document.body.children, function (x) { return !/^(SCRIPT|STYLE)$/.test(x.tagName) && !x.inert; });
@@ -497,6 +500,8 @@
     return h;
   };
   SB.cadre = function (o) {
+    // S18 (A2) : page ouverte pendant la vérification : elle se met à jour à 0 h 15
+    try { var t = SB.Q.maintenant(); var fv = [SB.Q.FIN].concat(SB.F.TOURS.map(function (x) { return x.fin; }), SB.N ? SB.N.TOURS.map(function (x) { return x.fin; }) : []).filter(function (f) { return t > f && t <= f + SB.Q.VERIF; })[0]; if (fv) { setTimeout(function () { dispatchEvent(new Event('sb-charge')); }, fv + SB.Q.VERIF - t + 500); } } catch (e) { /* page sans calendrier */ }
     o = o || {}; var c = SB.compte(); var root = document.getElementById('sb-app') || document.body;
     SB.habiller(o.nav === false ? null : c); SB.uniPage();
     // S15 : horloge de test réglée : la date du jeu est écrite en une ligne, en haut de chaque page
@@ -548,6 +553,14 @@
   var fermeAuDepart = function (T) {
     var sort = function (e) { if (!T.box.isConnected) { removeEventListener('click', sort, true); return; } if (e.target.closest && e.target.closest('.gm [data-page]')) { removeEventListener('click', sort, true); setTimeout(T.fermer, 0); } }; addEventListener('click', sort, true);
   };
+  // ---------- S18 : aucun rang, total ni ligne avant la fin du chargement ----------
+  // « ok », « attente » ou « panne » ; version de secours : tout est sur l'appareil, donc toujours « ok »
+  SB.charge = function (quoi, region) {
+    var c = SB.compte && SB.compte(); var mien = !region || (c && region === c.region); var x = SB.MULTI && SB.L && SB.L.chargement ? SB.L.chargement(quoi, region || (c && c.region)) : 'ok';
+    var C = SB.charges = SB.charges || {}; if (mien && C[quoi] !== x) { C[quoi] = x; if (SB.nav && document.body) { setTimeout(SB.nav.maj, 0); } } return x;
+  };
+  SB.chargeHTML = function (e) { return e === 'panne' ? '<p class="sb-charge" role="alert"><b>Les données ne se chargent pas.</b><br>Vérifiez votre connexion, puis réessayez.</p><div class="btns milieu"><button type="button" class="btn alt" onclick="location.reload()">Réessayer</button></div>' : '<p class="sb-charge" role="status">Chargement…</p>'; };
+
   // ---------- S17 : classement de la compétition, dans une fenêtre par-dessus la table ----------
   // La page ne change pas : la partie continue derrière, son délai aussi (aucune pause, aucun signe « consulte » envoyé à la table).
   SB.plier = function (n, m, coupe) {
@@ -583,12 +596,13 @@
   SB.classementTable = function (quoi, t) {
     var Q = SB.Q; var c = SB.compte(); var o = { heure: t }; var C, r, L, F;
     if (quoi === 'qualif') {
-      C = Q.classement(c.region, t); L = C.classes; r = L.concat(C.non).filter(function (x) { return x.me; })[0]; o.titre = 'Qualifications · ' + c.region; o.moment = C.clos ? 'Classement final' : 'Classement provisoire';
+      C = Q.classement(c.region, t); L = C.classes; r = L.concat(C.non).filter(function (x) { return x.me; })[0]; o.titre = 'Qualifications · ' + c.region; o.moment = C.clos && !Q.verif() ? 'Classement final' : 'Classement provisoire';
       o.nom = 'cut'; o.barre = Q.ligneTxt(C); o.def = C.clos; if (r && !r.classe) { o.cas = 'Pas encore classé : il faut 4 cartes. ' + Q.encore(r.manque) + '.'; }
     } else {
       F = quoi === 'nationale' ? SB.N : SB.F; var M = F.moi(t); r = M.r; C = M.C; o.titre = quoi === 'nationale' ? 'Finale nationale' : 'Finale régionale · ' + c.region;
       if (r && r.aJouer && M.avant) { o.cas = 'Tour ' + r.aJouer + ' à jouer : votre rang est celui de la fin du tour ' + M.avantC.etat.n + '.'; r = M.avant; C = M.avantC; o.moment = 'Après le tour ' + C.etat.n; }
-      else { o.moment = C.topDef ? 'Classement final' : (C.etat.phase === 'pause' ? 'Après le tour ' + C.etat.n : 'Tour ' + C.etat.n + ' en cours'); if (r && r.aJouer) { o.cas = 'Tour ' + r.aJouer + ' à jouer : vous aurez un rang après votre première carte.'; } }
+      else { o.moment = C.topDef ? (F.verif() ? 'Classement provisoire' : 'Classement final') : (C.etat.phase === 'pause' ? 'Après le tour ' + C.etat.n : 'Tour ' + C.etat.n + ' en cours'); if (r && r.aJouer) { o.cas = 'Tour ' + r.aJouer + ' à jouer : vous aurez un rang après votre première carte.'; } }
+      if (F.verif()) { o.cas = (o.cas ? o.cas + ' ' : '') + F.verifTxt(); }
       L = C.cours; o.nom = C.cutDef ? 'Top ' + F.TOP : 'cut'; o.barre = C.cutDef ? F.topTxt(C) : F.cutTxt(C); o.def = C.topDef;
     }
     var classe = !!(r && r.posTxt); o.C = C; o.L = L; o.moi = r || null; o.rang = classe ? r.posTxt + ' / ' + (quoi === 'qualif' ? L.length : C.champ) : '—'; o.total = classe ? Q.sg(r.total) : '—'; o.ligne = C.ligne === null ? 'Pas fixée' : Q.sg(C.ligne);
@@ -631,7 +645,7 @@
       var enc = enPartie(k) ? 'Votre carte en cours n’est pas encore comptée.' : (f.enc ? 'Votre partie est terminée : fermez puis rouvrez ce classement pour voir votre carte.' : ''); if (enPartie(k)) { f.enc = true; } if (g('ctEnc').textContent !== enc) { g('ctEnc').textContent = enc; }
     };
     var lire = function () {
-      var P = SB.MULTI && SB.L ? SB.L.lireUneFois(quoi, SB.compte().region) : Promise.resolve(true); g('ctCorps').innerHTML = '<p class="ct-att">Chargement du classement…</p>';
+      var P = SB.MULTI && SB.L ? SB.L.lireUneFois(quoi, SB.compte().region) : Promise.resolve(true); g('ctCorps').innerHTML = '<p class="ct-att">Chargement…</p>';
       P.then(function (ok) { if (fenetre !== f) { return; } if (!ok) { throw new Error('classement'); } var o = SB.classementTable(quoi, SB.Q.maintenant()); g('ctS').textContent = o.titre; g('ctCorps').innerHTML = classementHTML(o, quoi === 'nationale'); f.vue = o; })
         .catch(function () { if (fenetre !== f) { return; } g('ctCorps').innerHTML = '<p class="ct-att" role="alert"><b>Le classement ne se charge pas.</b><br>Votre partie continue. Vous pouvez réessayer ou retourner à la table.</p><button type="button" class="ct-b alt" id="ctR">Réessayer</button>'; g('ctR').onclick = lire; });
     };

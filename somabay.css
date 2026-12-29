@@ -63,6 +63,8 @@ body:not(.sb-site)>.sb-tete.sb-fixe,body:not(.sb-site)>.sb-tete.sb-fixe~.sb-barr
 .ct-bas{padding:8px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid #ffffff1f}.ct-b{display:block;width:100%;min-height:50px;border-radius:999px;border:2px solid #fff;background:var(--pk);color:#0e0626;font:italic 800 20px 'Barlow Condensed',sans-serif;cursor:pointer}.ct-b.alt{background:none;color:var(--tx);border-color:#ffffff88}
 .ct-voile{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-start;justify-content:center;touch-action:none}.ct-voile p{box-sizing:border-box;width:min(100% - 20px,440px);margin:60px 0 0;padding:12px 20px;text-align:center;border-radius:999px;background:var(--pk);color:#0e0626;font-weight:900;font-size:18px;box-shadow:0 6px 24px #000a}
 @media (min-width:900px){.ct-f{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:560px;height:min(88vh,820px);border:2px solid var(--go);border-radius:18px}}
+html{scrollbar-color:#6b5a96 #120a28}::-webkit-scrollbar{width:12px;height:12px;background:#120a28}::-webkit-scrollbar-thumb{background:#6b5a96;border-radius:8px;border:3px solid #120a28}::-webkit-scrollbar-corner{background:#120a28}
+[data-jouer].attend{opacity:.45;cursor:default}
 /* NAV FIN */
 .av{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--go);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:#140a2e;color:var(--tx)}
 h1{font-family:'Barlow Condensed','Titillium Web',sans-serif;font-style:italic;font-weight:800;font-size:30px;line-height:1.05;margin:16px 0 4px;overflow-wrap:anywhere}
@@ -244,3 +246,6 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .elimine{margin:10px 0 0;color:#ffd0e2}.garde{font-size:15px;padding:9px 12px;border-width:1.5px;margin:0 0 12px}
 .deux.fini #etat{order:-1}.etapes button:nth-child(3) span,.etapes button:nth-child(4) span{max-width:62px}@media (min-width:900px){.etapes button:nth-child(n) span{max-width:none}.etapes button{flex:1 1 0}}
 .tx .sb-date{margin:10px 0 -8px}.tx h1{margin:16px 0 4px}
+/* S18 : données pas encore toutes reçues */
+.sb-charge{margin:14px 4px;text-align:center;font-weight:700;line-height:1.4}
+.btns.milieu{justify-content:center}.hero.cote.seul{grid-template-columns:minmax(0,1fr)}.hero.seul .act:empty{display:none}

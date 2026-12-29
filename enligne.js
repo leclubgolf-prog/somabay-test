@@ -75,7 +75,12 @@
           }
           return (j ? Promise.resolve() : ad.set('qj/' + ad.uid(), { r: r })).then(function () {
             var fiche = { p: String(c.pseudo || '').slice(0, 24), t: ad.now() }; if (c.golf) { fiche.g = c.golf; }
-            return ad.set('qr/' + r + '/' + ad.uid(), fiche).then(function () { L.inscrit = r; L.rattraper(ad); return ad; });
+            // S18 : la date de la première inscription (t) est gardée : après la fin des qualifications, un nouvel inscrit ne change plus le nombre d'inscrits, donc ni le Top 25 ou 50, ni les finalistes
+            var ch = 'qr/' + r + '/' + ad.uid();
+            return ad.get(ch).then(function (v) {
+              if (!v || !v.p || !v.t) { return ad.set(ch, fiche); } var A = [];
+              if (v.p !== fiche.p) { A.push(ad.set(ch + '/p', fiche.p)); } if (fiche.g && v.g !== fiche.g) { A.push(ad.set(ch + '/g', fiche.g)); } return Promise.all(A);
+            }).then(function () { L.inscrit = r; L.rattraper(ad); return ad; });
           });
         });
       }).catch(function () { return null; });
@@ -86,6 +91,19 @@
 
   // ---------- 3. cartes et classement ----------
   L.cache = { joueurs: {}, cartes: {}, regions: {} };
+  // S18 : ce qui a déjà été reçu de la base. Un rang, un total ou une ligne ne s'affiche que si tout ce qui sert à le calculer est là :
+  // qualification : inscrits et cartes de la région ; finale régionale : en plus, ses finalistes et leurs cartes ; finale nationale : les 13 régions, plus ses cartes
+  L.recu = {}; L.CHARGE_MS = 10000; var attentes = {};
+  L.complet = function (quoi, region) {
+    var nat = quoi === 'nationale'; var ok = (nat ? SB.regions : [region]).every(function (reg) { var r = L.slug(reg); return L.recu['qr/' + r] && L.recu['qc/' + r] && (quoi === 'qualif' || (L.recu['fq/' + r] && L.recu['fc/' + r])); });
+    return !!(ok && (!nat || (L.recu.nq && L.recu.nc)));
+  };
+  // « ok », « attente » ou « panne » (toujours incomplet après 10 s ; redevient « ok » si tout finit par arriver)
+  L.chargement = function (quoi, region) {
+    if (L.complet(quoi, region)) { return 'ok'; } var k = quoi === 'nationale' ? quoi : quoi + '|' + region;
+    if (!attentes[k]) { attentes[k] = Date.now(); setTimeout(function () { try { W.dispatchEvent(new Event('sb-charge')); } catch (e) { /* ancien navigateur */ } }, L.CHARGE_MS + 50); }
+    return Date.now() - attentes[k] >= L.CHARGE_MS ? 'panne' : 'attente';
+  };
   // carte de qualification terminée : envoyée en ligne (Q.registre.deposer l'appelle ; une carte abandonnée n'est jamais envoyée)
   L.deposer = function (c) {
     if (!c || c.ab || typeof c.net !== 'number') { return Promise.resolve(false); }
@@ -115,8 +133,8 @@
       L.connecter().then(function (ad) {
         if (!ad) { return; }
         var go = function () { L.cache.regions[r] = true; suivis[r].cbs.forEach(function (f) { try { f(); } catch (e) { /* page */ } }); };
-        ad.on('qr/' + r, function (v) { L.cache.joueurs[r] = v || {}; go(); });
-        ad.on('qc/' + r, function (v) { L.cache.cartes[r] = v || {}; go(); });
+        ad.on('qr/' + r, function (v) { L.recu['qr/' + r] = 1; L.cache.joueurs[r] = v || {}; go(); });
+        ad.on('qc/' + r, function (v) { L.recu['qc/' + r] = 1; L.cache.cartes[r] = v || {}; go(); });
       });
     }
     if (cb && suivis[r].cbs.indexOf(cb) < 0) { suivis[r].cbs.push(cb); }
@@ -126,9 +144,10 @@
     var r = L.slug(region); var J = L.cache.joueurs[r] || {}; var C = L.cache.cartes[r] || {};
     return Object.keys(J).filter(function (u) { return u !== L.uid && J[u] && J[u].p; }).map(function (u) {
       var cartes = Object.keys(C[u] || {}).map(function (id) { var k = C[u][id]; return { id: id, at: k.at, golf: k.g, brut: k.b, bonus: k.bo, net: k.n, nP: k.np, tb: k.tb || '' }; });
-      return { id: 'u-' + u, uid: u, pseudo: J[u].p, golf: J[u].g || '', region: region, reel: true, cartes: cartes };
+      return { id: 'u-' + u, uid: u, pseudo: J[u].p, golf: J[u].g || '', region: region, reel: true, ins: J[u].t || 0, cartes: cartes };
     });
   };
+  L.monInscription = function (region) { var x = (L.cache.joueurs[L.slug(region)] || {})[L.uid]; return (x && x.t) || 0; };
   // mes cartes déposées en ligne depuis un autre appareil (même identifiant) : ajoutées à celles de cet appareil
   L.mesCartesEnLigne = function (region) {
     var r = L.slug(region); var C = (L.cache.cartes[r] || {})[L.uid] || {};
@@ -305,36 +324,36 @@
     if (!suivisF[r]) {
       suivisF[r] = []; L.connecter().then(function (ad) {
         if (!ad) { return; } var go = function () { suivisF[r].forEach(function (f) { try { f(); } catch (e) { /* page */ } }); };
-        ad.on('fq/' + r, function (v) { L.cache.fq[r] = v || {}; go(); }); ad.on('fc/' + r, function (v) { L.cache.fc[r] = v || {}; go(); });
+        ad.on('fq/' + r, function (v) { L.recu['fq/' + r] = 1; L.cache.fq[r] = v || {}; go(); }); ad.on('fc/' + r, function (v) { L.recu['fc/' + r] = 1; L.cache.fc[r] = v || {}; go(); });
       });
     }
     if (cb && suivisF[r].indexOf(cb) < 0) { suivisF[r].push(cb); }
   };
   // finale nationale : ses finalistes viennent des 13 finales régionales, donc les 13 régions sont suivies, plus ses propres cartes.
   // Les nouvelles arrivent par paquets : cb est appelé au plus toutes les 0,3 s.
-  var natCbs = null; var natT = null; L.natPret = false;
+  var natCbs = null; var natT = null;
   L.suivreNationale = function (cb) {
     var go = function () { if (natT) { return; } natT = setTimeout(function () { natT = null; (natCbs || []).forEach(function (f) { try { f(); } catch (e) { /* page */ } }); }, 300); };
     if (!natCbs) {
       natCbs = []; (SB.regions || []).forEach(function (reg) { L.suivreFinale(reg, go); });
       L.connecter().then(function (ad) {
         if (!ad) { return; }
-        ad.on('nq', function (v) { L.cache.fq[L.NAT] = v || {}; go(); }); ad.on('nc', function (v) { L.cache.fc[L.NAT] = v || {}; go(); });
+        ad.on('nq', function (v) { L.recu.nq = 1; L.cache.fq[L.NAT] = v || {}; go(); }); ad.on('nc', function (v) { L.recu.nc = 1; L.cache.fc[L.NAT] = v || {}; go(); });
       });
     }
     if (cb && natCbs.indexOf(cb) < 0) { natCbs.push(cb); }
   };
   // S17 : classement ouvert à la table : lu une seule fois (aucun suivi). Vrai si tout est lu en moins de 8 s ; sinon rien n'est changé.
-  L.LIRE_MS = 8000;
+  L.LIRE_MS = 10000;
   L.lireUneFois = function (quoi, region) {
-    var nat = quoi === 'nationale'; var X = L.cache; var P = []; var lu = function (ad, ch, boite, r) { P.push(ad.get(ch).then(function (v) { return [boite, r, v || {}]; })); };
+    var nat = quoi === 'nationale'; var X = L.cache; var P = []; var lu = function (ad, ch, boite, r) { P.push(ad.get(ch).then(function (v) { return [boite, r, v || {}, ch]; })); };
     var tout = L.connecter().then(function (ad) {
       if (!ad) { return false; }
       (nat ? SB.regions : [region]).forEach(function (reg) { var r = L.slug(reg); lu(ad, 'qr/' + r, 'joueurs', r); lu(ad, 'qc/' + r, 'cartes', r); if (quoi !== 'qualif') { lu(ad, 'fq/' + r, 'fq', r); lu(ad, 'fc/' + r, 'fc', r); } });
       if (nat) { lu(ad, 'nq', 'fq', L.NAT); lu(ad, 'nc', 'fc', L.NAT); }
       return Promise.all(P).then(function (T) { return T; });
     }).catch(function () { return false; });
-    return Promise.race([tout, new Promise(function (ok) { setTimeout(function () { ok(false); }, L.LIRE_MS); })]).then(function (T) { if (!T) { return false; } T.forEach(function (x) { X[x[0]] = X[x[0]] || {}; X[x[0]][x[1]] = x[2]; }); return true; });
+    return Promise.race([tout, new Promise(function (ok) { setTimeout(function () { ok(false); }, L.LIRE_MS); })]).then(function (T) { if (!T) { return false; } T.forEach(function (x) { X[x[0]] = X[x[0]] || {}; X[x[0]][x[1]] = x[2]; L.recu[x[3]] = 1; }); return true; });
   };
   // envoi de mes cartes de finale : la base est mise au niveau de l'appareil (carte commencée, terminée, abandonnée ou rendue).
   // Rappelé à chaque page : une carte abandonnée en fermant la page est ainsi notée à la page suivante.

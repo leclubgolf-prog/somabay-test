@@ -48,6 +48,16 @@
     var ph = !ouverts ? 'avant' : (clos >= F.NB ? 'apres' : (ouverts > clos ? 'tour' : 'pause'));
     return { phase: ph, n: ouverts, clos: clos, t: t };
   };
+  // S18 (A2) : tour qui vient de se terminer et dont les résultats sont encore vérifiés (jusqu'à 0 h 15) ; 0 sinon
+  F.verif = function (t) { t = t == null ? Q.maintenant() : t; var x = F.TOURS.filter(function (y) { return t > y.fin && t <= y.fin + Q.VERIF; })[0]; return x ? x.n : 0; };
+  F.verifTxt = function (t) { var n = F.verif(t); return n ? Q.VERIF_TXT.replace('Résultats', 'Résultats du tour ' + n) : ''; };
+  var fiables = function (cartes, region) {
+    var vues = null; return cartes.filter(function (c) {
+      if (c.e !== 'fini' || !Q.tropTard(O.slug ? 'nationale' : 'finale', region, F.tour(c.n).fin)) { return true; }
+      vues = vues || SB.L.cartesFinale(O.slug || region, SB.L.uid); return vues.some(function (x) { return x.n === c.n && x.k === c.k && x.e === 'fini'; });
+    });
+  };
+  F.mesCartes = function () { var c = SB.compte && SB.compte(); return fiables(F.reg.cartes(), c && c.region); };
   F.etatTxt = function (t) { var e = F.etat(t); return e.phase === 'avant' ? X.nom + ' pas encore ' + X.commencee : (e.phase === 'tour' ? X.nom + ' : tour ' + e.n : (e.phase === 'pause' ? X.nom + ' : tour ' + e.n + ' terminé' : X.nom + ' ' + X.terminee)); };
   F.duree = function (ms) { var mn = Math.max(0, Math.floor(ms / 60000)); var j = Math.floor(mn / 1440), h = Math.floor((mn % 1440) / 60), m = mn % 60; return j >= 2 ? j + ' jours' : (j === 1 ? '1 jour et ' + h + ' h' : (h ? h + ' h' + (m ? ' et ' + m + ' min' : '') : (mn < 1 ? 'moins d’une minute' : m + ' min'))); };
   F.compte = function (t) {
@@ -55,7 +65,7 @@
     if (e.phase === 'avant') { return { txt: X.lieu + F.DATES_TXT + '.', reste: 'Tour 1 dans ' + F.duree(T1.debut - t) + ', le ' + T1.date + ' à 0 h (heure de Paris).' }; }
     if (e.phase === 'tour') { return { txt: 'Tour ' + e.n + ' : jusqu’à ce soir 23 h 59, heure de Paris.', reste: 'Encore ' + F.duree(F.tour(e.n).fin - t) + ' pour terminer votre carte.' }; }
     if (e.phase === 'pause') { var s = F.tour(e.n + 1); return { txt: 'Le tour ' + e.n + ' est terminé.', reste: 'Tour ' + s.n + ' le ' + s.date + ' à 0 h (heure de Paris).' }; }
-    return { txt: X.finie + ' : les résultats sont définitifs.', reste: '' };
+    return { txt: X.finie + (F.verif(t) ? '. ' + F.verifTxt(t) : ' : les résultats sont définitifs.'), reste: '' };
   };
   // avertissement du soir (à partir de 23 h 15) : jamais bloquant
   F.alerte = function (t) {
@@ -88,6 +98,7 @@
     repere(O.pfx + x.n, X.court + ', tour ' + x.n + ' · ' + court(x) + ' au soir', F.paris(x.jour, 18, 30));
     if (x.n === 1) { repere(O.pfx + 's', X.court + ', tour 1 · ' + court(x) + ', juste avant 23 h 15 (heure de Paris)', F.paris(T1.jour, 23, 14)); }
   });
+  repere(O.pfx + 'v', X.apres + ' · 0 h 05 (heure de Paris), résultats en cours de vérification', TN.fin + 5 * 60000);
   repere(O.pfx + '9', X.apres + ' · ' + fmt(TN.fin + 10 * 3600000, { day: 'numeric', month: 'long' }), TN.fin + 10 * 3600000);
 
   // ---------- 2. mes cartes de finale ----------
@@ -148,7 +159,8 @@
   // joueurs : [{ id, pseudo, golf, me, reel, cartes }] ; rend les groupes cours (ont joué), attente (tour à jouer), hors (cut manqué), abandon
   // fige : classement arrêté à la fin du tour n (tour n + 1 pas encore compté)
   F.classer = function (joueurs, t, fige) {
-    t = t == null ? Q.maintenant() : t; var e = fige ? { phase: 'pause', n: fige, clos: fige, t: t } : F.etat(t); var champ = joueurs.length; var N = F.places(champ);
+    t = t == null ? Q.maintenant() : t; var e = fige ? { phase: 'pause', n: fige, clos: fige, t: t } : F.etat(t); var champ = joueurs.length; var base = function (L) { return F.CUT ? Q.base(L) : L; }; var N = F.places(base(joueurs).length); // S18 (A1) : finales régionales du site de test : lignes calculées avec les joueurs simulés
+    var tb = joueurs.some(function (j) { return !j.me && !j.reel; }); var pourLigne = function (L) { return F.CUT && SB.TEST && tb ? L.filter(function (r) { return !r.me && !r.reel; }) : L; };
     var par = function (a, b) { return a.total - b.total || (a.me ? -1 : (b.me ? 1 : 0)) || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); };
     var rows = joueurs.map(function (j) {
       // S08 : l'horloge de test est propre à chaque appareil : les cartes des vrais joueurs comptent dès que leur tour est ouvert ici
@@ -165,32 +177,32 @@
     enJeu.forEach(function (r) { r.ab = manque(r, clos1); });
     if (F.CUT && C.cutDef) {
       var el = enJeu.filter(function (r) { return !r.ab; }); el.forEach(function (r) { r.total = somme(r, F.CUT_APRES); }); el.sort(par); rang(el);
-      C.cut = ligneDe(el, N); el.forEach(function (r) { r.hors = C.cut !== null && r.total > C.cut; });
+      C.cut = ligneDe(pourLigne(el), N); el.forEach(function (r) { r.hors = C.cut !== null && r.total > C.cut; });
       C.hors = el.filter(function (r) { return r.hors; }); C.gardes = el.length - C.hors.length;
-      C.hors.forEach(function (r) { r.ecart = r.total - C.cut; r.st = 'h'; r.statut = 'Hors du cut · ' + Q.coups(r.ecart); });
+      C.hors.forEach(function (r) { r.ecart = r.total - C.cut; r.st = 'h'; r.statut = 'Hors du cut' + (F.verif(t) === F.CUT_APRES ? ' (provisoire)' : '') + ' · ' + Q.coups(r.ecart); });
       enJeu.forEach(function (r) { if (!r.ab && !r.hors) { r.ab = manque(r, e.clos); } });
     }
     // éliminé (vrai joueur ou simulé) : plus aucune carte aux tours suivants, dans tous les affichages (général, par tour, détail)
     rows.forEach(function (r) { var m = F.dernierTour(r); if (m >= F.NB) { return; } for (var i = m + 1; i <= F.NB; i++) { r.b[i] = null; } r.cartes = (r.cartes || []).filter(function (c) { return c.n <= m; }); });
-    C.abandon = rows.filter(function (r) { return r.ab; }); C.abandon.forEach(function (r) { r.st = 'a'; r.statut = 'Abandon'; r.total = null; r.pos = null; r.posTxt = ''; });
+    C.abandon = rows.filter(function (r) { return r.ab; }); C.abandon.forEach(function (r) { r.st = 'a'; r.statut = 'Abandon' + (F.verif(t) === r.ab ? ' (provisoire)' : ''); r.total = null; r.pos = null; r.posTxt = ''; });
     C.abandon.sort(function (a, b) { return b.ab - a.ab || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); });
     enJeu = rows.filter(function (r) { return !r.ab && !r.hors; });
     enJeu.forEach(function (r) { r.total = somme(r, e.n); r.aJouer = !e.n ? 1 : manque(r, e.n); });
     C.cours = enJeu.filter(function (r) { return !r.aJouer; }).sort(par); rang(C.cours);
     C.attente = enJeu.filter(function (r) { return r.aJouer; }).sort(par);
     C.attente.forEach(function (r) { r.pos = null; r.posTxt = ''; r.st = 'n'; r.statut = 'Tour ' + r.aJouer + ' à jouer'; });
-    var L = C.cours; var ligne = ligneDe(L, C.cutDef ? F.TOP : N); if (C.cutDef) { C.top = ligne; } else { C.cut = ligne; }
+    var L = C.cours; var LB = pourLigne(L); C.nBase = LB.length; var ligne = ligneDe(LB, C.cutDef ? F.TOP : N); var att = C.topDef && F.verif(); if (C.cutDef) { C.top = ligne; } else { C.cut = ligne; }
     var nom = C.cutDef ? 'Top ' + F.TOP : 'cut';
     L.forEach(function (r) {
       r.q = ligne === null || r.total <= ligne; r.ecart = ligne === null ? null : r.total - ligne;
-      if (C.topDef) { r.st = r.q ? 'q' : 'h'; r.statut = r.q ? 'Qualifié' : 'Non qualifié'; }
+      if (C.topDef) { r.st = r.q ? 'q' : 'h'; r.statut = (r.q ? 'Qualifié' : 'Non qualifié') + (att ? ' (provisoire)' : ''); }
       else if (ligne === null) { r.st = 'c'; r.statut = 'Classé'; }
       else if (r.total < ligne) { r.st = 'q'; r.statut = 'Dans le ' + nom; }
       else if (r.total === ligne) { r.st = 'l'; r.statut = 'Sur la ligne du ' + nom; }
       else { r.st = 'h'; r.statut = 'Hors du ' + nom + ' · ' + Q.coups(r.ecart); }
     });
     C.ligne = ligne; C.nLigne = L.filter(function (r) { return r.q; }).length;
-    if (F.departager && C.topDef) { F.departager(C); }
+    if (F.departager && C.topDef) { F.departager(C); if (att) { L.forEach(function (r) { r.statut += ' (provisoire)'; }); } }
     return C;
   };
   // classement d'un seul tour : meilleure carte au net du tour
@@ -250,9 +262,9 @@
     var fq = L && L.finalistes ? L.finalistes(reg) : {}; var vu = {};
     var J = Q.classement(reg, Q.FIN + 1000).classes.filter(function (r) { return r.q; }).map(function (r) {
       vu[r.id] = 1; var uid = /^u-/.test(r.id) ? r.id.slice(2) : '';
-      return { id: r.id, pseudo: r.pseudo, golf: r.golf, me: r.me, reel: !!uid, cartes: r.me ? F.reg.cartes() : (uid ? L.cartesFinale(reg, uid) : (S[r.id] || cartesSim(r.id, gid))) };
+      return { id: r.id, pseudo: r.pseudo, golf: r.golf, me: r.me, reel: !!uid, cartes: r.me ? F.mesCartes() : (uid ? L.cartesFinale(reg, uid) : (S[r.id] || cartesSim(r.id, gid))) };
     });
-    if (mien && R.te && !vu.moi) { J.push({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', me: true, cartes: F.reg.cartes() }); }
+    if (mien && R.te && !vu.moi) { J.push({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', me: true, cartes: F.mesCartes() }); }
     Object.keys(fq).forEach(function (u) { if (fq[u].te && !vu['u-' + u] && !(L && u === L.uid)) { J.push({ id: 'u-' + u, pseudo: fq[u].p, golf: fq[u].g || '', reel: true, cartes: L.cartesFinale(reg, u) }); } });
     return J;
   };
@@ -364,7 +376,7 @@
   F.cutTxt = function (C) {
     if (!F.CUT) { return ''; }
     if (C.cutDef) { return C.cut === null ? 'Cut : moins de ' + C.N + ' joueurs en course, ' + F.TOUS + ' sont gardés' : 'Cut : ' + Q.sg(C.cut) + ' · ' + joueursTxt(C.gardes) + ' gardés'; }
-    return C.cut === null ? 'Ligne du cut provisoire : pas encore fixée (' + joueursTxt(C.cours.length) + ' sur ' + C.N + ' ' + (C.cours.length > 1 ? 'ont' : 'a') + ' joué)' : 'Ligne du cut provisoire : ' + Q.sg(C.cut) + ' · ' + joueursTxt(C.nLigne) + ' dans le cut';
+    return C.cut === null ? 'Ligne du cut provisoire : pas encore fixée (' + joueursTxt(C.nBase) + ' sur ' + C.N + ' ' + (C.nBase > 1 ? 'ont' : 'a') + ' joué)' : 'Ligne du cut provisoire : ' + Q.sg(C.cut) + ' · ' + joueursTxt(C.nLigne) + ' dans le cut';
   };
   F.topTxt = function (C) {
     var T = 'Top ' + F.TOP; if (!C.cutDef) { return ''; }
@@ -376,8 +388,9 @@
   // la ligne à côté de ma position : celle du classement qui donne mon rang et mon total. Tour du jour pas encore joué : fin du tour
   // précédent (jamais la ligne provisoire du tour du jour) ; cut manqué : le cut, sans la ligne du Top des tours suivants
   F.maLigneTxt = function (M) {
-    if (M.avantC) { return 'Après le tour ' + M.avantC.etat.n + '. ' + F.lignesTxt(M.avantC); }
-    return M.r && M.r.hors ? F.cutTxt(M.C) + '.' : F.lignesTxt(M.C);
+    var v = F.verif() && !(M.r && M.r.hors) && !M.C.topDef ? ' ' + F.verifTxt() : ''; // S18 (A2)
+    if (M.avantC) { return 'Après le tour ' + M.avantC.etat.n + '. ' + F.lignesTxt(M.avantC) + v; }
+    return (M.r && M.r.hors ? F.cutTxt(M.C) + '.' : F.lignesTxt(M.C)) + v;
   };
   F.ecartTxt = function (r, C) {
     if (!r || r.st === 'a' || r.aJouer) { return '—'; } var nom = C.cutDef && !r.hors ? 'Top ' + F.TOP : 'cut';
@@ -393,6 +406,7 @@
   // état d'une carte du joueur, en mots simples
   F.carteTxt = function (c, compte) {
     if (c.e === 'cours') { return 'carte en cours'; } if (c.e === 'ab') { return 'carte abandonnée · ne compte pas'; } if (c.e === 'rendue') { return 'partie interrompue · carte rendue'; }
+    if (!fiables([c], (SB.compte && SB.compte() || {}).region).length) { return 'reçue après 0 h 15 · ne compte pas'; }
     var x = F.tour(c.n); if (c.at > x.fin || c.at < x.debut) { return 'terminée après 23 h 59 · ne compte pas'; }
     return 'brut ' + Q.sg(c.brut) + ' · bonus de jetons ' + Q.sg(c.bonus) + (compte == null ? '' : ' · ' + (compte ? 'compte' : 'ne compte pas'));
   };
@@ -404,7 +418,7 @@
   // tour en cours, pour un joueur qui ne joue pas (plus) : jamais « jusqu'à ce soir », qui laisserait croire qu'il peut encore jouer
   F.suivre = O.suivre || function (region, cb) { SB.L.suivreFinale(region, cb); };
   F.suivreTxt = function (r) {
-    var e = F.etat(); var fini = e.phase === 'apres' ? X.finie + ' : les résultats sont définitifs.' : '';
+    var e = F.etat(); var v = F.verif(); var fini = e.phase === 'apres' ? X.finie + (v ? '. ' + F.verifTxt() : ' : les résultats sont définitifs.') : ''; if (v && r && (r.hors || r.ab === v)) { return fini || F.verifTxt(); }
     if (!r) { return fini || X.encours + ' : tour ' + e.n + ' sur ' + F.NB + '.'; }
     return (r.hors ? 'Vous n’avez pas passé le cut. ' : (r.ab ? 'Vous n’avez pas terminé de carte au tour ' + r.ab + '. ' : '')) + (fini || 'Vous pouvez suivre la suite de la finale dans le classement.');
   };
@@ -421,7 +435,9 @@
     if (r && r.st !== 'q' && F.ajouteTest()) { return F.AJOUTE; }
     var g = SB.golf(SB.nationale); return r && r.st === 'q' ? 'Qualifié pour la finale nationale au ' + (g ? g.nom : 'Golf de Belle Dune') + ', ' + (SB.N ? SB.N.DATES_TXT : 'en ' + (K.finaleNationale || 'octobre 2027')) + '.' : 'Votre parcours s’arrête ici : merci d’avoir joué !';
   };
-  F.resultatHTML = function (r) { return '<p class="resultat ' + (r.st === 'q' || F.ajouteTest() ? 'q' : 'h') + '">' + SB.esc(F.resultatTxt(r)) + '</p>'; };
+  // S18 (A2) : pas de résultat annoncé avant la fin de la vérification (la phrase « en cours de vérification » est déjà écrite au-dessus)
+  F.attendRes = function (r) { var v = F.verif(); return !!v && !(r && r.ab && r.ab < v); };
+  F.resultatHTML = function (r) { return F.attendRes(r) ? '' : '<p class="resultat ' + (r.st === 'q' || F.ajouteTest() ? 'q' : 'h') + '">' + SB.esc(F.resultatTxt(r)) + '</p>'; };
   // ma situation : 4 cases (région, rang, total, écart), partagées par la page « Finale régionale » et « Mon parcours »
   F.statsHTML = function (M) {
     var r = M.r; var C = M.C; var av = M.avant; var x = r.aJouer && av ? av : r; var ap = r.hors ? ' après le tour ' + F.CUT_APRES : (r.aJouer && av ? ' après le tour ' + (C.etat.n - 1) : ''); var joue = x.st !== 'a' && (x === av || !r.aJouer || r.b.some(Boolean));
@@ -430,9 +446,9 @@
   };
   // toutes mes cartes de finale, tour par tour
   F.mesCartesHTML = function (n0) {
-    var M = F.moi(); var fin = F.dernierTour(M && M.r); var L = F.reg.cartes().filter(function (c) { return c.n <= fin; }); var h = '';
+    var M = F.moi(); var fin = F.dernierTour(M && M.r); var L = F.reg.cartes().filter(function (c) { return c.n <= fin; }); var bonnes = fiables(L, M && M.region); var h = '';
     F.TOURS.forEach(function (t) {
-      if (n0 && t.n !== n0) { return; } var T = L.filter(function (c) { return c.n === t.n; }).sort(function (a, b) { return a.r0 - b.r0; }); var m = F.meilleure(T, t.n);
+      if (n0 && t.n !== n0) { return; } var T = L.filter(function (c) { return c.n === t.n; }).sort(function (a, b) { return a.r0 - b.r0; }); var m = F.meilleure(T.filter(function (c) { return bonnes.indexOf(c) >= 0; }), t.n);
       h += T.map(function (c) { return F.carteLi(c, c.e === 'fini' ? !!(m && m.id === c.id) : null); }).join('');
     });
     return h ? '<ul class="cartes">' + h + '</ul>' : '';
@@ -491,7 +507,7 @@
   // ---------- les 13 finales régionales ----------
   SB.F = creer({
     cle: 'sb.finale', pfx: 'f', page: 'Finale.html', tours: K.finaleTours || ['2027-09-16', '2027-09-17', '2027-09-18', '2027-09-19'], top: K.finaleTop || 5, cut: true, graine: 'somabay-finale-2027|',
-    pret: function () { return Q.etat() === 'clos'; },
+    pret: function () { return Q.etat() === 'clos' && !Q.verif(); }, // S18 (A2) : finalistes connus à 0 h 15, une fois les cartes vérifiées
     tx: {
       nom: 'finales régionales', commencee: 'commencées', terminee: 'terminées', titre: 'Finale régionale', ma: 'Ma finale régionale', badge: 'FINALE', court: 'Finale régionale', veille: 'Veille de la finale régionale', apres: 'Après la finale régionale',
       lieu: 'Les finales régionales ont lieu ', finie: 'Les finales régionales sont terminées', encours: 'Finales régionales en cours', deRegion: ' de votre région', recherche: 'Recherche de finalistes de votre région…',

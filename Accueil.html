@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;window.SB_TEST=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S17"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S17"></script><script src="./golfs.js?v=S17"></script><script src="./fiches.js?v=S17"></script><script src="./calendrier.js?v=S17"></script><script src="./somabay.js?v=S17"></script><script src="./qualif.js?v=S17"></script><script src="./enligne.js?v=S17"></script><script src="./finale.js?v=S17"></script><script src="./nationale.js?v=S17"></script><script src="./engine.js?v=S17"></script><script src="./firebase-config.js?v=S17"></script><script src="./presence.js?v=S17"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S18"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S18"></script><script src="./golfs.js?v=S18"></script><script src="./fiches.js?v=S18"></script><script src="./calendrier.js?v=S18"></script><script src="./somabay.js?v=S18"></script><script src="./qualif.js?v=S18"></script><script src="./enligne.js?v=S18"></script><script src="./finale.js?v=S18"></script><script src="./nationale.js?v=S18"></script><script src="./engine.js?v=S18"></script><script src="./firebase-config.js?v=S18"></script><script src="./presence.js?v=S18"></script>
 <title>Mon parcours vers l’Égypte · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -70,11 +70,11 @@
   };
   testI(false);
   if (SB.TEST && $('testI')) { $('testI').onclick = function (ev) { var b = ev.target.closest('[data-i]'); if (!b) { return; } var k = b.getAttribute('data-i'); if (k !== 'oui') { testI(k === 'sur'); return; } b.disabled = true; b.textContent = 'Un instant…'; SB.reinscrire(); }; }
-  var e = Q.etat(); var F = SB.F; var N = SB.N; F.regler(); N.regler(); var cours = e === 'avant' ? 1 : (e === 'ouvert' ? 2 : (F.etat().phase === 'apres' ? (N.etat().phase === 'apres' ? 5 : 4) : 3));
+  var e = Q.etat(); var F = SB.F; var N = SB.N; F.regler(); N.regler(); var cours = e === 'avant' ? 1 : (!F.pret() ? 2 : (N.pret() ? (N.etat().phase === 'apres' && !N.verif() ? 5 : 4) : 3));
   // les étapes sur une ligne : toucher une étape affiche son détail ; l'étape en cours est choisie au départ
   var g = c.golf ? SB.golf(c.golf) : null; var parc = SB.esc((F.golf(c.region) || {}).nom || ''); var nat0 = SB.esc((N.golf() || {}).nom || 'Golf de Belle Dune'); var maj1 = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
   var ETAPES = function () {
-    var top = Q.classement(c.region).petite ? 'Top 25' : 'Top 50';
+    var top = SB.charge('qualif') !== 'ok' ? 'Les premiers' : Q.classement(c.region).petite ? 'Top 25' : 'Top 50'; // S18 : selon le nombre d'inscrits, connu après le chargement
     return [['Inscription', 'Faite, avec le pseudo <b id="pse">' + SB.esc(c.pseudo) + '</b>. <b>Votre région est bloquée</b> (' + SB.esc(c.region) + ') jusqu’à ' + SB.FIN_COMPETITION + '.' + (g ? ' Golf de rattachement : ' + SB.esc(g.nom) + '.' : '')],
       ['Qualifications', 'Du 1er avril au 31 août 2027, sur les parcours de votre région. Cartes illimitées, vos 4 meilleures au net comptent. ' + top + ' et ex æquo qualifiés.'],
       ['Finale régionale', maj1(F.DATES_TXT) + (parc ? ', sur le parcours : ' + parc : '') + '. Un tour par jour, cut après le tour 2. Les 5 premiers et ex æquo vont en finale nationale.'],
@@ -85,8 +85,10 @@
   var etape = function (n) { choisie = n; [].forEach.call($('frise').children, function (b, i) { b.classList.toggle('sel', i + 1 === n); b.setAttribute('aria-pressed', String(i + 1 === n)); }); $('etapeD').innerHTML = EL[n - 1][1]; };
   $('frise').onclick = function (ev) { var b = ev.target.closest('[data-e]'); if (b) { etape(Number(b.getAttribute('data-e'))); } }; etape(choisie);
   // ma finale régionale (S09), ma finale nationale (S12) : même bloc
+  var quoi = N.pret() ? 'nationale' : (F.pret() ? 'finale' : 'qualif'); // S18 : tout ce que la page affiche arrive d'un seul coup
   var bloc = function (F, sec, ti, et, bt, ca) {
-    var nat = F === N; $(sec).classList.toggle('cache', !F.pret()); if (!F.pret()) { return; } var X = F.tx;
+    var nat = F === N; $(sec).classList.toggle('cache', !F.pret()); if (!F.pret()) { return; } var X = F.tx; var ch = SB.charge(quoi);
+    if (ch !== 'ok') { $(ti).innerHTML = X.titre + (nat ? '' : ' · ' + SB.esc(c.region)); $(et).innerHTML = SB.chargeHTML(ch); $(bt).innerHTML = ''; $(bt).parentNode.classList.add('seul'); $(ca).innerHTML = ''; return; }
     var M = F.moi(); var r = M.r; var C = M.C; var cp = F.compte(); var ph = C.etat.phase; var fini = r && (C.topDef || r.hors || r.st === 'a'); var h = '';
     $(ti).innerHTML = X.titre + (nat ? '' : ' · ' + SB.esc(c.region)) + (r && ph !== 'avant' ? ' ' + Q.statutHTML(r) : '');
     if (fini) { h += F.resultatHTML(r); }
@@ -99,7 +101,7 @@
     else if (ph === 'avant') { h += '<p style="margin:0"><b>Vous êtes qualifié.</b> ' + SB.esc(M.golf ? M.golf.nom : '') + ', le même parcours aux 4 tours. ' + C.champ + ' finalistes au départ.</p>'; }
     else { h += F.statsHTML(M) + '<p class="note">' + SB.esc(F.maLigneTxt(M)) + '</p>'; }
     $(et).innerHTML = h; var P = r && !fini ? F.possible() : {};
-    $(bt).innerHTML = (r && !fini ? '<a class="btn" href="' + F.O.page + '">' + (P.ok ? (P.deja ? 'Rejouer ma carte' : 'Jouer ma carte') : X.ma) + '</a>' : '') + '<a class="btn alt" href="' + X.lienClassement + '">' + (r ? 'Voir le classement' : NQ.bouton) + '</a>';
+    $(bt).parentNode.classList.remove('seul'); $(bt).innerHTML = (r && !fini ? '<a class="btn" href="' + F.O.page + '">' + (P.ok ? (P.deja ? 'Rejouer ma carte' : 'Jouer ma carte') : X.ma) + '</a>' : '') + '<a class="btn alt" href="' + X.lienClassement + '">' + (r ? 'Voir le classement' : NQ.bouton) + '</a>';
     // mes cartes de finale : repliées, avec leur nombre ; elles restent ouvertes pendant une mise à jour
     var K = r && ph !== 'avant' ? F.mesCartesHTML() : ''; var o = $(ca).querySelector('details[open]');
     $(ca).innerHTML = K ? '<details' + (o ? ' open' : '') + '><summary>Mes cartes de finale <span class="sb-mu">' + (K.match(/<li/g) || []).length + '</span></summary>' + K + '</details>' : '';
@@ -107,7 +109,7 @@
   // l'étape en cours passe en premier, sur mobile comme sur ordinateur : la finale jouée (la nationale d'abord), sinon l'étape à suivre, sinon les qualifications
   var haut = '';
   var place = function () {
-    var fj = function (X) { return X.pret() && !!X.moi().r; }; var h = !F.pret() ? 'qualif' : (fj(N) && N.etat().phase !== 'avant' ? 'finaleN' : (fj(F) ? 'finaleR' : (N.pret() ? 'finaleN' : 'finaleR')));
+    var fj = function (X) { return X.pret() && SB.charge(quoi) === 'ok' && !!X.moi().r; }; var h = !F.pret() ? 'qualif' : (fj(N) && N.etat().phase !== 'avant' ? 'finaleN' : (fj(F) ? 'finaleR' : (N.pret() ? 'finaleN' : 'finaleR')));
     if (h === haut) { return; } haut = h; ['finaleN', 'finaleR', 'qualif'].forEach(function (k) { $(k).classList.toggle('pk', k === h); $(k === h ? 'tete' : 'suite').appendChild($(k)); });
   };
   var finale = function () { bloc(F, 'finaleR', 'tfr', 'fEtat', 'fBtns', 'fCartes'); bloc(N, 'finaleN', 'tfn', 'nEtat', 'nBtns', 'nCartes'); place(); SB.nav.maj(); };
@@ -120,18 +122,21 @@
       (F.reg.lire().te ? '<p class="resultat q">Ajouté aux finalistes par le bouton TEST « Me qualifier ».</p>' : F.ajouteTest() ? '<p class="resultat q">' + F.AJOUTE + '</p>' : '<p class="resultat h">Non qualifié cette année : merci d’avoir joué !</p>');
     h += '<p class="sb-mu" style="margin:0 0 6px">' + SB.esc(cr.txt) + '</p>';
   }
-  h += e === 'avant' ? '<p style="margin:4px 0 0"><b>' + SB.esc(cr.txt) + '</b> ' + SB.esc(cr.reste) + '</p>' : Q.statsHTML(r, C);
-  $('qEtat').innerHTML = h;
+  var ch = e === 'avant' ? 'ok' : SB.charge(quoi); if (ch !== 'ok') { h = SB.chargeHTML(ch); $('tq').textContent = 'Qualifications · ' + c.region; }
+  else { h += e === 'avant' ? '<p style="margin:4px 0 0"><b>' + SB.esc(cr.txt) + '</b> ' + SB.esc(cr.reste) + '</p>' : Q.statsHTML(r, C); }
+  $('qEtat').innerHTML = h; $('qBtns').parentNode.classList.toggle('seul', ch !== 'ok' && e === 'clos');
   var tout = Q.registre.lire().filter(function (k) { return e !== 'avant' && k.at >= Q.DEBUT && k.at <= Q.FIN; }).sort(function (a, b) { return b.at - a.at; });
   var best = r.meilleures; var ids = {}; best.forEach(function (k) { ids[k.id] = 1; }); var autres = tout.filter(function (k) { return !ids[k.id]; });
-  $('qTot').textContent = r.classe ? 'total ' + Q.sg(r.total) : (best.length ? best.length + ' sur 4' : '');
-  $('qBest').innerHTML = best.length ? '<ul class="cartes">' + best.map(function (k) { return Q.carteLi(k, r.classe ? { etiq: 'compte' } : {}); }).join('') + '</ul>' + (r.classe || e === 'clos' ? '' : '<p class="note" style="margin:0 0 12px">' + Q.encore(r.manque) + ' pour être classé.</p>') :
+  $('qTot').textContent = ch !== 'ok' ? '' : r.classe ? 'total ' + Q.sg(r.total) : (best.length ? best.length + ' sur 4' : '');
+  $('qBest').innerHTML = ch === 'attente' ? SB.chargeHTML(ch) : best.length ? '<ul class="cartes">' + best.map(function (k) { return Q.carteLi(k, r.classe ? { etiq: 'compte' } : {}); }).join('') + '</ul>' + (r.classe || e === 'clos' ? '' : '<p class="note" style="margin:0 0 12px">' + Q.encore(r.manque) + ' pour être classé.</p>') :
     '<p class="sb-mu" style="margin:0 0 12px">' + (e === 'clos' ? 'Aucune carte jouée.' : 'Aucune carte pour l’instant.') + (e === 'ouvert' ? ' Jouez votre première carte : il en faut 4 pour être classé.' : '') + '</p>';
-  $('dTout').classList.toggle('cache', !autres.length); $('qNb').textContent = String(autres.length);
+  $('dTout').classList.toggle('cache', !autres.length || ch === 'attente'); $('qNb').textContent = String(autres.length);
   $('qTout').innerHTML = '<ul class="cartes">' + autres.map(function (k) { return Q.carteLi(k, { etiq: k.ab ? '' : 'ne compte pas', ko: !k.ab }); }).join('') + '</ul>';
   $('qBtns').innerHTML = e === 'ouvert' ? '<a class="btn" href="Qualifications.html">Jouer ma carte</a><p class="note">Jusqu’au ' + Q.FIN_TXT + '. ' + SB.esc(cr.reste) + '</p>' : (e === 'avant' ? '<a class="btn" href="Practice.html">Jouer au Practice</a>' : '');
   };
-  dessine(); finale(); if (SB.MULTI && SB.L) { SB.L.inscrire(); SB.L.suivre(c.region, dessine); SB.L.suivreFinale(c.region, finale); if (N.pret()) { SB.L.suivreNationale(finale); } }
+  var ou = ''; var tout = function () { if ((N.pret() ? 'nationale' : (F.pret() ? 'finale' : 'qualif')) !== quoi) { location.reload(); return; } dessine(); finale(); var x = SB.charge(quoi); if (x !== ou) { ou = x; EL = ETAPES(); etape(choisie); } };
+  tout(); addEventListener('sb-charge', tout);
+  if (SB.MULTI && SB.L) { SB.L.inscrire(); if (N.pret()) { SB.L.suivreNationale(tout); } else if (F.pret()) { SB.L.suivreFinale(c.region, tout); } else { SB.L.suivre(c.region, tout); } }
   $('favGo').href = SB.lien('favoris'); $('favTxt').textContent = SB.favLigne() + '.';
 })();
 </script>
