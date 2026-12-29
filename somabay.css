@@ -44,7 +44,7 @@ a.gm-i:hover,button.gm-i:hover,.gm-i.on{border-color:var(--pk);background:#ff4fa
 .gm-mob{gap:5px}.gm-mob .gm-i{min-height:44px;padding:6px 12px}.gm-mob .gm-son{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px}.gm-mob .gm-son input{grid-column:1/-1;height:28px;margin:0}
 .gm-son button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid #ff9ad0;background:transparent;color:inherit;font:700 14px 'Titillium Web',sans-serif;cursor:pointer}.gm-son button[aria-pressed="true"]{border-color:var(--tl);color:var(--tl)}
 .gm-fin{margin-top:auto;padding-top:12px}.gm-fin::before{content:"";border-top:2px solid #ffffff3a;margin-bottom:8px}.gm-fin .gm-i{border-color:#ff6b6b88}.gm-fin #sbmCoucher{border-color:#5eead488}
-.sb-barre[hidden]{display:none}.sb-barre-t .mob .scr{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.sb-barre[hidden]{display:none}.sb-barre-t .mob .scr,.sb-site.sb-nav-ici .mob .scr{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 /* « Mon profil » et « Favoris » ouverts depuis le site : l'en-tête du site couvre celui de la table */
 body:not(.sb-site)>.sb-tete.sb-fixe,body:not(.sb-site)>.sb-tete.sb-fixe~.sb-barre{display:none}
 .sb-tete.sb-fixe{position:fixed}
