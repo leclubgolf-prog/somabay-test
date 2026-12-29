@@ -50,7 +50,7 @@
     if (!SB.MULTI || !SB.fb) { return Promise.resolve(null); }
     if (connexion) { return connexion; }
     connexion = SB.fb().then(function (f) {
-      if (!f) { return null; }
+      if (!f) { connexion = null; return null; } // S17 : page pas encore prête (table de finale) : on réessaiera au prochain besoin
       var dec = 0; try { f.db.ref('.info/serverTimeOffset').on('value', function (s) { dec = s.val() || 0; }); } catch (e) { /* rien */ }
       // le lien « Ajoutez-moi en favori » et le multijoueur utilisent le même identifiant (favoris par lien, décision 17 D)
       try { localStorage.setItem('greencut.uid', f.uid); } catch (e) { /* stockage */ }
@@ -80,7 +80,7 @@
         });
       }).catch(function () { return null; });
     };
-    if (!L._insc || L._inscR !== r + '|' + (c.pseudo || '')) { L._inscR = r + '|' + (c.pseudo || ''); L._insc = essai(0); }
+    if (!L._insc || L._inscR !== r + '|' + (c.pseudo || '')) { L._inscR = r + '|' + (c.pseudo || ''); var p = L._insc = essai(0); p.then(function (ad) { if (!ad && L._insc === p) { L._insc = null; } }); }
     return L._insc;
   };
 
@@ -323,6 +323,18 @@
       });
     }
     if (cb && natCbs.indexOf(cb) < 0) { natCbs.push(cb); }
+  };
+  // S17 : classement ouvert à la table : lu une seule fois (aucun suivi). Vrai si tout est lu en moins de 8 s ; sinon rien n'est changé.
+  L.LIRE_MS = 8000;
+  L.lireUneFois = function (quoi, region) {
+    var nat = quoi === 'nationale'; var X = L.cache; var P = []; var lu = function (ad, ch, boite, r) { P.push(ad.get(ch).then(function (v) { return [boite, r, v || {}]; })); };
+    var tout = L.connecter().then(function (ad) {
+      if (!ad) { return false; }
+      (nat ? SB.regions : [region]).forEach(function (reg) { var r = L.slug(reg); lu(ad, 'qr/' + r, 'joueurs', r); lu(ad, 'qc/' + r, 'cartes', r); if (quoi !== 'qualif') { lu(ad, 'fq/' + r, 'fq', r); lu(ad, 'fc/' + r, 'fc', r); } });
+      if (nat) { lu(ad, 'nq', 'fq', L.NAT); lu(ad, 'nc', 'fc', L.NAT); }
+      return Promise.all(P).then(function (T) { return T; });
+    }).catch(function () { return false; });
+    return Promise.race([tout, new Promise(function (ok) { setTimeout(function () { ok(false); }, L.LIRE_MS); })]).then(function (T) { if (!T) { return false; } T.forEach(function (x) { X[x[0]] = X[x[0]] || {}; X[x[0]][x[1]] = x[2]; }); return true; });
   };
   // envoi de mes cartes de finale : la base est mise au niveau de l'appareil (carte commencée, terminée, abandonnée ou rendue).
   // Rappelé à chaque page : une carte abandonnée en fermant la page est ainsi notée à la page suivante.
