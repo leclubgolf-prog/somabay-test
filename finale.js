@@ -29,7 +29,7 @@
     };
     var t1 = u - dec(u); return u - dec(t1);
   };
-  var fmt = function (t, o) { return new Intl.DateTimeFormat('fr-FR', Object.assign({ timeZone: 'Europe/Paris' }, o)).format(new Date(t)); };
+  var fmt = function (t, o) { return new Intl.DateTimeFormat('fr-FR', Object.assign({ timeZone: 'Europe/Paris' }, o)).format(new Date(t)).replace(/(^| )1(?= [a-zéû]|$)/, function (x) { return x + 'er'; }); }; // « 1er avril », « vendredi 1er »
   F.TOURS = O.tours.map(function (j, i) {
     var d = F.paris(j, 0, 0, 0); return { n: i + 1, jour: j, debut: d, fin: F.paris(j, 23, 59, 59) + 999, nom: fmt(d, { weekday: 'long' }), date: fmt(d, { weekday: 'long', day: 'numeric' }), mois: fmt(d, { month: 'long', year: 'numeric' }) };
   });
@@ -66,6 +66,8 @@
   };
   F.GARDER = 'Gardez cette page ouverte jusqu’au trou 18 : si vous la fermez ou si votre téléphone se met en veille, cette carte est perdue.';
   F.PHRASE = 'La meilleure de vos deux cartes compte.';
+  // S15 : phrases toujours visibles sur la page de la finale, jamais repliées
+  F.GARDER_COURT = 'Gardez cette page ouverte jusqu’au trou 18, sinon la carte est perdue.'; F.ELIMINE = 'Sans carte terminée ce soir, vous êtes éliminé.';
   // conseil d'horaire : les jours de finale et la veille, avant 18 h seulement ; site normal, jamais en Outre-Mer
   F.conseil = function (region, t) {
     if (!SB.MULTI || (K.finaleConseilSauf || ['Outre-Mer']).indexOf(region) >= 0) { return ''; } t = t == null ? Q.maintenant() : t;
@@ -94,7 +96,8 @@
   var RK = O.cle, TK = O.cle + 'Table';
   var moiH = function () { var c = SB.compte && SB.compte(); return c ? String(c.h).slice(0, 16) : ''; };
   F.reg = {
-    lire: function () { var a = get(RK) || {}; var r = a[moiH()]; return r && Array.isArray(r.cartes) ? r : { serie: 1, te: false, cartes: [] }; },
+    lire: function () { var a = get(RK) || {}; var r = a[moiH()]; if (!(r && Array.isArray(r.cartes))) { return { serie: 1, te: false, cartes: [] }; }
+      return SB.TEST ? r : { serie: 1, te: false, cartes: r.cartes.filter(function (c) { return !c.te && c.s === 1; }) }; }, // version réelle : aucune carte TEST, jamais « Me qualifier », une seule série (« Recommencer » n’existe pas)
     ecrire: function (r) { var a = get(RK) || {}; a[moiH()] = r; put(RK, a); return r; },
     cartes: function () { var r = this.lire(); return r.cartes.filter(function (c) { return c.s === r.serie; }); },
     maj: function (id, o) { var r = this.lire(); var x = r.cartes.filter(function (c) { return c.id === id; })[0]; if (!x) { return null; } Object.assign(x, o); this.ecrire(r); F.sync(); return x; }
@@ -143,8 +146,9 @@
   // dernier tour joué par un joueur éliminé : tour manqué (« Abandon ») ou tour du cut ; aucune carte n'est montrée ensuite
   F.dernierTour = function (r) { return r && r.ab ? r.ab : (r && r.hors ? F.CUT_APRES : F.NB); };
   // joueurs : [{ id, pseudo, golf, me, reel, cartes }] ; rend les groupes cours (ont joué), attente (tour à jouer), hors (cut manqué), abandon
-  F.classer = function (joueurs, t) {
-    t = t == null ? Q.maintenant() : t; var e = F.etat(t); var champ = joueurs.length; var N = F.places(champ);
+  // fige : classement arrêté à la fin du tour n (tour n + 1 pas encore compté)
+  F.classer = function (joueurs, t, fige) {
+    t = t == null ? Q.maintenant() : t; var e = fige ? { phase: 'pause', n: fige, clos: fige, t: t } : F.etat(t); var champ = joueurs.length; var N = F.places(champ);
     var par = function (a, b) { return a.total - b.total || (a.me ? -1 : (b.me ? 1 : 0)) || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); };
     var rows = joueurs.map(function (j) {
       // S08 : l'horloge de test est propre à chaque appareil : les cartes des vrais joueurs comptent dès que leur tour est ouvert ici
@@ -180,7 +184,8 @@
     L.forEach(function (r) {
       r.q = ligne === null || r.total <= ligne; r.ecart = ligne === null ? null : r.total - ligne;
       if (C.topDef) { r.st = r.q ? 'q' : 'h'; r.statut = r.q ? 'Qualifié' : 'Non qualifié'; }
-      else if (ligne === null || r.total < ligne) { r.st = 'q'; r.statut = 'Dans le ' + nom; }
+      else if (ligne === null) { r.st = 'c'; r.statut = 'Classé'; }
+      else if (r.total < ligne) { r.st = 'q'; r.statut = 'Dans le ' + nom; }
       else if (r.total === ligne) { r.st = 'l'; r.statut = 'Sur la ligne du ' + nom; }
       else { r.st = 'h'; r.statut = 'Hors du ' + nom + ' · ' + Q.coups(r.ecart); }
     });
@@ -254,10 +259,10 @@
   F.classement = function (reg, t) { return F.classer(F.joueurs(reg), t); };
   F.moi = function (t) {
     var c = SB.compte && SB.compte(); if (!c) { return null; } var J = F.joueurs(c.region); var C = F.classer(J, t);
-    var r = C.cours.concat(C.attente, C.hors, C.abandon).filter(function (x) { return x.me; })[0] || null; var av = null;
-    // tour du jour pas encore joué : rang à la fin du tour précédent
-    if (r && r.aJouer && C.etat.n > 1) { av = F.classer(J, F.tour(C.etat.n - 1).fin).cours.filter(function (x) { return x.me; })[0] || null; }
-    return { C: C, r: r, finaliste: !!r, avant: av, region: c.region, golf: F.golf(c.region) };
+    var r = C.cours.concat(C.attente, C.hors, C.abandon).filter(function (x) { return x.me; })[0] || null; var av = null; var CA = null;
+    // tour du jour pas encore joué : rang, total et ligne à la fin du tour précédent, tous les trois pris dans le même classement (CA)
+    if (r && r.aJouer && C.etat.n > 1) { CA = F.classer(J, F.tour(C.etat.n - 1).fin, C.etat.n - 1); av = CA.cours.filter(function (x) { return x.me; })[0] || null; }
+    return { C: C, r: r, finaliste: !!r, avant: av, avantC: av ? CA : null, region: c.region, golf: F.golf(c.region) };
   };
 
   // ---------- 5. table : carte de finale ----------
@@ -270,7 +275,7 @@
     var c = F.reg.lire().cartes.filter(function (x) { return x.id === id; })[0]; if (!c || c.tb !== codeTable()) { return; }
     if (c.e !== 'cours' || c.ouvert) { if (c.e === 'cours') { F.regler(); } quitterPage(); return; }
     F.table = id; F.reg.maj(id, { ouvert: Date.now(), vie: Date.now() });
-    var veille = W.SB_TEST_VEILLE || F.VEILLE; var dernier = Date.now(); var coupe = 0; var enligne = true;
+    var veille = (SB.TEST && W.SB_TEST_VEILLE) || F.VEILLE; var dernier = Date.now(); var coupe = 0; var enligne = true;
     F.horsLigne = function () { return !!c.tb && (!enligne || (W.navigator && W.navigator.onLine === false)); };
     if (c.tb && SB.L) {
       SB.L.connecter().then(function (ad) {
@@ -328,7 +333,7 @@
     v.modeBadge = X.badge + ' · TOUR ' + c.n; v.sbEtqOn = true; v.sbEtq = X.titre + ' · Tour ' + c.n; v.leagueHref = O.page; v.tourHref = O.page; v.sbChgLbl = X.ma;
     v.sbFinTxt = 'Carte terminée : les jetons disparaissent, rien n’est crédité.'; v.sbReplayLbl = 'Retour à ma finale';
     var retour = function () { W.location.href = O.page; }; v.replay = retour;
-    if (v.quitTour && typeof v.quitTourTxt === 'string') { v.quitTourTxt = 'Abandonner cette carte : elle ne comptera pas et elle utilise une de vos deux possibilités du tour ' + c.n + '. Les jetons disparaissent, rien n’est crédité.'; v.quitBtnLbl = 'Abandonner cette carte'; }
+    if (v.quitTour && typeof v.quitTourTxt === 'string') { v.quitTourTxt = 'Cette carte sera perdue : elle ne comptera pas et elle utilise une de vos deux possibilités du jour (tour ' + c.n + '). Les jetons disparaissent, rien n’est crédité.'; SB.quitterCarte(v); }
     if (k.mpStop || c.e === 'rendue') { if (typeof v.tableMsg === 'string') { v.tableMsg = F.RENDUE; } if (typeof v.turnTxt === 'string') { v.turnTxt = c.e === 'rendue' ? 'Partie interrompue : carte rendue' : 'Partie interrompue : cette carte ne compte pas'; } }
     else if (c.e === 'ab' && typeof v.tableMsg === 'string' && !k.quit) { v.tableMsg = 'Abandon : cette carte ne compte pas et utilise une de vos deux possibilités. ' + F.resteTxt(c.n); }
     var x = F.tour(c.n); var tard = c.e === 'fini' && c.at > x.fin; var dep = '';
@@ -339,7 +344,7 @@
     }
     if (!k.gate) { return v; }
     if (c.e === 'cours' && !k.quit) {
-      v.gateTitle = X.titre + ' · tour ' + c.n; v.gateIntro = nom + '. 18 trous, environ ' + F.DUREE + ' minutes, avec 10 000 jetons offerts (jamais crédités), face à des joueurs simulés. ' + F.PHRASE + ' ' + F.GARDER; v.startLabel = 'Jouer avec 10 000 jetons offerts';
+      v.gateTitle = X.titre + ' · tour ' + c.n; v.gateIntro = nom + '. 18 trous, environ ' + F.DUREE + ' minutes. ' + F.GARDER_COURT; v.startLabel = 'Jouer avec 10 000 jetons offerts';
       if (typeof v.turnTxt === 'string' && /^(Partie|Carte) en attente/.test(v.turnTxt)) { v.turnTxt = 'Carte en attente : touchez « ' + v.startLabel + ' »'; } return v;
     }
     v.startGame = retour; v.startLabel = 'Retour à ma finale'; v.startCls = '';
@@ -364,6 +369,12 @@
   };
   // les lignes utiles, l'une après l'autre : cut (finales régionales), Top
   F.lignesTxt = function (C) { return [F.cutTxt(C), F.topTxt(C)].filter(Boolean).map(function (t) { return t + '.'; }).join(' '); };
+  // la ligne à côté de ma position : celle du classement qui donne mon rang et mon total. Tour du jour pas encore joué : fin du tour
+  // précédent (jamais la ligne provisoire du tour du jour) ; cut manqué : le cut, sans la ligne du Top des tours suivants
+  F.maLigneTxt = function (M) {
+    if (M.avantC) { return 'Après le tour ' + M.avantC.etat.n + '. ' + F.lignesTxt(M.avantC); }
+    return M.r && M.r.hors ? F.cutTxt(M.C) + '.' : F.lignesTxt(M.C);
+  };
   F.ecartTxt = function (r, C) {
     if (!r || r.st === 'a' || r.aJouer) { return '—'; } var nom = C.cutDef && !r.hors ? 'Top ' + F.TOP : 'cut';
     if (r.ecart == null) { return (nom === 'cut' ? 'Cut' : nom) + ' pas encore fixé'; }
@@ -372,7 +383,7 @@
   F.pastille = function (r) { return r && r.st && r.st !== 'n' ? '<span class="pas ' + r.st + '" role="img" aria-label="' + SB.esc(r.statut) + '" title="' + SB.esc(r.statut) + '"></span>' : ''; };
   F.legende = function (C) {
     var p = function (st, t) { return '<span class="lg"><span class="pas ' + st + '" aria-hidden="true"></span>' + t + '</span>'; }; var T = 'Top ' + F.TOP;
-    return '<p class="legende" aria-label="Légende des pastilles">' + (C.topDef ? p('q', 'Qualifié') + p('h', 'Non qualifié ou hors du cut') : (C.cutDef ? p('q', 'Dans le ' + T) + p('l', 'Sur la ligne du ' + T) + p('h', 'Hors du ' + T + ' ou du cut') : p('q', 'Dans le cut') + p('l', 'Sur la ligne du cut') + p('h', 'Hors du cut'))) + p('a', 'Abandon') + '</p>';
+    return '<p class="legende" aria-label="Légende des pastilles">' + (C.topDef ? p('q', 'Qualifié') + p('h', 'Non qualifié ou hors du cut') : C.ligne === null ? p('c', 'Classé') + (C.hors.length ? p('h', 'Hors du cut') : '') : (C.cutDef ? p('q', 'Dans le ' + T) + p('l', 'Sur la ligne du ' + T) + p('h', 'Hors du ' + T + ' ou du cut') : p('q', 'Dans le cut') + p('l', 'Sur la ligne du cut') + p('h', 'Hors du cut'))) + p('a', 'Abandon') + '</p>';
   };
   F.minutes = function (s) { return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0'); };
   // état d'une carte du joueur, en mots simples
@@ -383,7 +394,7 @@
   };
   F.carteLi = function (c, compte) {
     var ko = c.e !== 'fini' || compte === false; var bon = c.e === 'fini' && c.at <= F.tour(c.n).fin;
-    return '<li' + (ko ? ' class="ko"' : '') + '><span class="g">Tour ' + c.n + (c.k && c.e !== 'rendue' ? ' · carte ' + c.k : '') + '</span><small>' + SB.esc(F.carteTxt(c, compte)) + (c.at ? ' · ' + SB.esc(fmt(c.at, { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')) + ' (heure de Paris)' : '') + (c.te ? ' · carte TEST' : '') + '</small><span class="nt">' + (bon ? Q.sg(c.net) + '<small>net</small>' : '—') + '</span></li>';
+    return '<li' + (ko ? ' class="ko"' : '') + '><span class="g">Tour ' + c.n + (c.k && c.e !== 'rendue' ? ' · carte ' + c.k : '') + '</span><small>' + SB.esc(F.carteTxt(c, compte)) + (c.at ? ' · ' + SB.esc(fmt(c.at, { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')) + ' (heure de Paris)' : '') + (SB.TEST && c.te ? ' · carte TEST' : '') + '</small><span class="nt">' + (bon ? Q.sg(c.net) + '<small>net</small>' : '—') + '</span></li>';
   };
 
   // tour en cours, pour un joueur qui ne joue pas (plus) : jamais « jusqu'à ce soir », qui laisserait croire qu'il peut encore jouer
@@ -395,7 +406,7 @@
   };
   // S12 : joueur ajouté à la finale nationale par le bouton TEST (ses blocs « finale régionale » et « qualifications » ne le disent pas éliminé)
   F.AJOUTE = 'Ajouté à la finale nationale par le bouton TEST.';
-  F.ajouteTest = function () { return !O.slug && !!(SB.N && SB.N.pret() && SB.N.reg.lire().te); };
+  F.ajouteTest = function () { return SB.TEST && !O.slug && !!(SB.N && SB.N.pret() && SB.N.reg.lire().te); };
   // joueur qui n'est pas finaliste : { cl, titre, txt, bouton } ; « suivre en direct » seulement tant que la finale n'est pas terminée
   F.nonQualifie = function () {
     var fini = F.pret() && F.etat().phase === 'apres';
@@ -411,7 +422,7 @@
   F.statsHTML = function (M) {
     var r = M.r; var C = M.C; var av = M.avant; var x = r.aJouer && av ? av : r; var ap = r.hors ? ' après le tour ' + F.CUT_APRES : (r.aJouer && av ? ' après le tour ' + (C.etat.n - 1) : ''); var joue = x.st !== 'a' && (x === av || !r.aJouer || r.b.some(Boolean));
     var nom = C.cutDef && !r.hors ? 'Top ' + F.TOP : 'cut'; var c = function (a, b) { return '<div class="stat"><small>' + a + '</small><b>' + SB.esc(b) + '</b></div>'; };
-    return '<div class="stats">' + c('Ma région', M.region) + c('Mon rang' + ap, joue && x.posTxt ? x.posTxt + ' / ' + C.champ : '—') + c('Mon total' + ap, joue ? Q.sg(x.total) : '—') + c('Écart avec le ' + nom, r.aJouer ? '—' : F.ecartTxt(r, C)) + '</div>';
+    return '<div class="stats">' + c('Mon rang' + ap, joue && x.posTxt ? x.posTxt + ' / ' + C.champ : '—') + c('Mon total' + ap, joue ? Q.sg(x.total) : '—') + (function (x) { var m = /^(.*) (d’avance|de retard)$/.exec(x); return m ? c((m[2] === 'de retard' ? 'Retard' : 'Avance') + ' sur le ' + nom, m[1]) : (x === '—' ? '' : c('Écart avec le ' + nom, x)); })(r.aJouer ? '—' : F.ecartTxt(r, C)) + '</div>';
   };
   // toutes mes cartes de finale, tour par tour
   F.mesCartesHTML = function (n0) {
@@ -423,9 +434,10 @@
     return h ? '<ul class="cartes">' + h + '</ul>' : '';
   };
   // cadre TEST des finales : se qualifier, compléter ses tours, recommencer ; durée réelle des cartes, vrais joueurs par table.
-  // N'existera jamais dans la version réelle.
-  F.qualifierTest = function () { var r = F.reg.lire(); r.te = true; F.reg.ecrire(r); if (!F.pret()) { Q.regler(O.pfx + '1'); } return F.sync(true); };
+  // N'existe pas dans la version réelle (réglage SB.TEST).
+  F.qualifierTest = function () { if (!SB.TEST) { return Promise.resolve(false); } var r = F.reg.lire(); r.te = true; F.reg.ecrire(r); if (!F.pret()) { Q.regler(O.pfx + '1'); } return F.sync(true); };
   F.completerTest = function () {
+    if (!SB.TEST) { return Promise.resolve(0); }
     var c = SB.compte(); var e = F.etat(); var fait = 0; if (!c) { return Promise.resolve(0); }
     var autres = F.joueurs(c.region).filter(function (j) { return !j.me; });
     for (var n = 1; n <= e.clos; n++) {
@@ -438,9 +450,9 @@
     }
     return F.sync(true).then(function () { return fait; });
   };
-  F.recommencerTest = function () { var r = F.reg.lire(); F.reg.ecrire({ serie: r.serie + 1, te: r.te, cartes: [] }); F.arreter(); return F.sync(true); };
+  F.recommencerTest = function () { if (!SB.TEST) { return Promise.resolve(false); } var r = F.reg.lire(); F.reg.ecrire({ serie: r.serie + 1, te: r.te, cartes: [] }); F.arreter(); return F.sync(true); };
   F.cadreTest = function (el) {
-    if (!el) { return; } var c = SB.compte(); var M = F.moi(); var e = F.etat(); if (!c || !M) { return; }
+    if (!el || !SB.TEST) { return; } var c = SB.compte(); var M = F.moi(); var e = F.etat(); if (!c || !M) { return; }
     el.innerHTML = '<section class="sb-test" aria-label="' + X.titre + ' : boutons de test (testeurs uniquement)"><div class="sb-test-h"><span class="tag off">TEST</span><b>' + X.ma + '</b></div>' +
       '<div class="sb-test-b">' + (M.finaliste ? '' : '<button type="button" class="chip" data-ft="q">' + X.meQualifier + '</button>') +
       (M.finaliste && e.clos ? (F.completerHTML || '<button type="button" class="chip" data-ft="c">Compléter mes tours précédents</button>') : '') + (M.finaliste ? '<button type="button" class="chip" data-ft="r">' + X.recommencer + '</button>' : '') + '</div>' +

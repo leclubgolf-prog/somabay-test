@@ -190,6 +190,7 @@
   // « Compléter mes tours précédents » : le testeur choisit sa place finale
   N.completerHTML = '<span class="note" style="margin:0;grid-column:1/-1">Compléter mes tours précédents, et finir :</span>' + [['c1', 'dans les 2 premiers'], ['c2', '3e'], ['c3', 'plus loin']].map(function (x) { return '<button type="button" class="chip" data-ft="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   N.completerTest = function (but) {
+    if (!SB.TEST) { return Promise.resolve(0); }
     var e = N.etat(); var fait = 0; var r = N.reg.lire(); but = but || 'c1'; var J = N.joueurs(); var autres = J.filter(function (j) { return !j.me; }); var moi = J.filter(function (j) { return j.me; })[0]; if (!moi) { return Promise.resolve(0); }
     var carte = function (n, net, bonus, k) { var at = N.paris(N.tour(n).jour, 19, 0); return trous({ id: 'te' + r.serie + '-' + n + '-' + k, s: r.serie, n: n, k: k, tb: 'TEST' + n, golf: golf().id, d: at - 20 * 60000, r0: at - 20 * 60000, e: 'fini', at: at, brut: net - bonus, bonus: bonus, net: net, nP: 6, vj: 1, du: 0, te: true }); };
     var borne = function (x) { return Math.max(-20, Math.min(24, x)); };

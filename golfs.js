@@ -308,7 +308,7 @@ window.SB_GOLFS = {
 "id": "sb-golf-bluegreen-saint-laurent",
 "nom": "Golf Bluegreen Saint-Laurent",
 "adresse": "lieu-dit Saint-Laurent (Allée de l'Eau)",
-"ville": "Ploërmel",
+"ville": "Ploemel",
 "dep": "Morbihan",
 "region": "Bretagne",
 "pays": "France",

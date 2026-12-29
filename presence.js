@@ -80,7 +80,7 @@
   // tinv/{hôte}/{invité}_{code}_r = { f: invité, n: pseudo, k: 'oui' | 'non', c: code, t: heure } ; chacun lit puis efface sa boîte
   function wireTables(ad, TV) { if (!TV) { return null; } const me = ad.uid(); const ok = (u) => /^[A-Za-z0-9_-]{1,64}$/.test(String(u || '')); const cd = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
     TV.send = (to, p) => { if (!ok(to) || to === me) { return null; } const c = cd(p.c);
-      return Promise.resolve(ad.set('tinv/' + to + '/' + me + '_' + c, { f: me, n: String(p.n).slice(0, 24), k: 'inv', c, co: String(p.co || 'augusta').slice(0, 80), p: Math.max(0, Math.min(5, Number(p.p) || 0)), np: Math.max(4, Math.min(6, Number(p.np) || 6)), t: ad.serverTime() })).catch(() => null); };
+      return Promise.resolve(ad.set('tinv/' + to + '/' + me + '_' + c, { f: me, n: String(p.n).slice(0, 24), k: 'inv', c, co: String(p.co || SB.parcoursDefaut()).slice(0, 80), p: Math.max(0, Math.min(5, Number(p.p) || 0)), np: Math.max(4, Math.min(6, Number(p.np) || 6)), t: ad.serverTime() })).catch(() => null); };
     TV.reply = (to, p) => { if (!ok(to) || to === me) { return null; } const c = cd(p.c);
       return Promise.resolve(ad.set('tinv/' + to + '/' + me + '_' + c + '_r', { f: me, n: String(p.n).slice(0, 24), k: p.r === 'oui' ? 'oui' : 'non', c, t: ad.serverTime() })).catch(() => null); };
     return ad.on('tinv/' + me, (v) => { if (!v || typeof v !== 'object') { return; } Object.keys(v).forEach((k) => { const x = v[k];

@@ -1,49 +1,31 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
+<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;window.SB_TEST=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S14"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S14"></script><script src="./golfs.js?v=S14"></script><script src="./fiches.js?v=S14"></script><script src="./calendrier.js?v=S14"></script><script src="./somabay.js?v=S14"></script><script src="./qualif.js?v=S14"></script><script src="./enligne.js?v=S14"></script><script src="./finale.js?v=S14"></script><script src="./nationale.js?v=S14"></script><script src="./engine.js?v=S14"></script><script src="./firebase-config.js?v=S14"></script><script src="./presence.js?v=S14"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S15"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S15"></script><script src="./golfs.js?v=S15"></script><script src="./fiches.js?v=S15"></script><script src="./calendrier.js?v=S15"></script><script src="./somabay.js?v=S15"></script><script src="./qualif.js?v=S15"></script><script src="./enligne.js?v=S15"></script><script src="./finale.js?v=S15"></script><script src="./nationale.js?v=S15"></script><script src="./engine.js?v=S15"></script><script src="./firebase-config.js?v=S15"></script><script src="./presence.js?v=S15"></script>
 <title>Qualifications · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
 <main>
 <h1>Qualifications</h1>
-<p class="sb-but">Cette page sert à <b>jouer vos cartes de qualification</b> sur les parcours de votre région, du 1er avril au 31 août 2027 (heure de Paris). Le Top 50 de chaque région (Top 25 si la région compte moins de 50 inscrits), ex æquo compris, va en finale régionale.</p>
-<div id="test"></div>
-<section class="carte go" id="etat" aria-live="polite"></section>
+<p class="sb-but" id="but"></p>
 <div id="encours"></div>
-
-<div class="grille">
-<section class="carte" aria-labelledby="t1">
-  <h2 id="t1">Les parcours de votre région</h2>
-  <p class="sb-mu sb-pt" id="nb"></p>
-  <div class="golfs liste-q" id="liste" role="list" aria-label="Parcours de ma région"></div>
-</section>
+<div class="deux">
 <section class="carte pk" aria-labelledby="t2" id="jeu">
-  <h2 id="t2">Jouez votre carte</h2>
+  <h2 id="t2">Jouer ma carte</h2>
   <div id="pret">
-    <p style="margin:0" id="tirage"></p>
-    <a class="btn plein" id="go" href="#" style="margin-top:12px">Jouer avec 10 000 jetons offerts</a>
+    <p style="margin:6px 0 12px" id="tirage"></p>
+    <a class="btn plein" id="go" href="#">Jouer ma carte</a>
     <p class="note" id="goNote"></p>
   </div>
   <div id="salle" class="salle cache" aria-live="polite"></div>
 </section>
+<section class="carte" id="etat" aria-live="polite"></section>
 </div>
-
-<section class="carte" aria-labelledby="t3">
-  <h2 id="t3">Comment ça marche ?</h2>
-  <ul class="tx" style="padding-left:20px;margin:0">
-    <li>Une carte = <b>18 trous</b> sur un parcours de votre région, <b>tiré au sort</b>, avec <b>10 000 jetons de compétition offerts</b>. Ils servent seulement pendant la carte : ils ne sont jamais crédités.</li>
-    <li>Votre score retenu est le <b>net</b> : le brut (vos coups par rapport au par) plus le bonus de jetons de la fin de carte (de −4 si vous finissez avec le plus de jetons, à +2). Plus il est bas, mieux c’est.</li>
-    <li><b>Cartes illimitées</b> : <span id="phrase"></span></li>
-    <li>Vous êtes classé à partir de votre <b>4e carte</b> : votre total est la somme de vos 4 meilleures cartes au net.</li>
-    <li>Une carte <b>abandonnée ou non terminée ne compte pas</b>. Si vous quittez la table (page fermée, réseau perdu, téléphone en veille), c’est un abandon : votre place reste vide et votre carte ne compte pas.</li>
-    <li>Qualifiés pour la finale régionale : le <b>Top 50 et ex æquo</b> de chaque région (Top 25 et ex æquo si la région compte moins de 50 inscrits).</li>
-    <li id="regleTable"></li>
-  </ul>
-  <div class="btns"><a class="btn alt" href="Classement.html">Voir le classement</a><a class="btn alt" href="Accueil.html">Mon parcours vers l’Égypte</a></div>
-</section>
+<section class="carte" id="idees"></section>
+<section class="carte plis" id="questions"></section>
+<details class="sb-outils" id="outils"><summary>Outils de test</summary><div id="test"></div></details>
 </main>
 </div>
 <script>
@@ -52,41 +34,36 @@
   var c = SB.compte(); if (!c) { return; }
   var Q = SB.Q; var L = SB.L; var E = window.GreencutEngine;
   SB.cadre({}); Q.cadreTest($('test'), { tables: SB.MULTI });
-  $('phrase').textContent = Q.PHRASE;
-  var golfs = Q.golfsRegion(c.region);
+  var golfs = Q.golfsRegion(c.region); var petite = Q.classement(c.region).petite; var TOP = petite ? 'Top 25' : 'Top 50';
   var tags = function (g) { var t = ''; if (g.id === SB.nationale) { t += '<span class="tag go">Finale nationale</span>'; } if (SB.estFinale(g.id)) { t += '<span class="tag vi">Finale régionale</span>'; } if (c.golf === g.id) { t += '<span class="tag tl">Mon golf</span>'; } return t; };
-  // S08 (décision 19, précision E) : la liste des parcours de la région ; le parcours de la table est tiré au sort
-  $('nb').textContent = 'Le parcours de votre table est tiré au sort parmi ces ' + golfs.length + ' parcours (région ' + c.region + ').';
-  $('liste').innerHTML = golfs.map(function (g) { return '<div class="golf" role="listitem" data-id="' + g.id + '"><b>' + SB.esc(g.nom) + '</b><small>' + SB.esc(g.ville) + ' · ' + g.cp + ' · ' + SB.esc(g.dep) + '</small><span class="tg">' + tags(g) + '</span></div>'; }).join('');
-  $('regleTable').innerHTML = SB.MULTI ? 'Vous jouez contre d’autres joueurs de votre région : la table est <b>tirée au sort dans la salle d’attente</b>, 6 places, 30 secondes d’attente au plus ; les places libres sont tenues par des joueurs simulés. Deux joueurs dont l’un a l’autre en favori ne sont jamais à la même table. Pas de discussion à la table.' :
-    'Version de secours : la carte se joue face à des joueurs simulés et reste sur cet appareil. Les tables entre vrais joueurs et le classement en ligne sont sur le site normal.';
+  // S15 : 3 idées, puis des questions à ouvrir
+  $('idees').innerHTML = SB.idees([['drapeau', 'Jouez 18 trous', 'Le parcours est tiré au sort. Si vous quittez, la carte ne compte pas.'], ['encore', 'Rejouez sans limite', 'Vos 4 meilleures cartes font votre total.'], ['coupe', 'Entrez dans le ' + TOP, 'Vous jouez alors la finale de votre région.']]);
+  $('questions').innerHTML = SB.questions([
+    ['Comment est calculé mon score ?', 'Votre net = vos coups par rapport au par (le brut), plus le bonus de jetons de fin de carte (de −4 si vous finissez avec le plus de jetons, à +2). Plus il est bas, mieux c’est. Vous êtes classé dès votre 4e carte : votre total est la somme de vos 4 meilleures cartes.'],
+    ['Contre qui je joue ?', SB.MULTI ? 'D’autres joueurs de votre région. 6 places par table, 30 secondes d’attente au plus. Des joueurs simulés prennent les places libres. Deux joueurs dont l’un a l’autre en favori ne sont jamais ensemble. Pas de discussion à la table.' :
+      'Version de secours : la carte se joue face à des joueurs simulés et reste sur cet appareil. Les tables entre vrais joueurs et le classement en ligne sont sur le site normal.', 'regleTable'],
+    ['Que se passe-t-il si je quitte ?', 'Page fermée, réseau perdu ou téléphone en veille : c’est un abandon. Votre place reste vide et la carte ne compte pas.'],
+    ['Qui est qualifié ?', 'Le Top 50 de chaque région et les ex æquo. Top 25 et ex æquo si la région compte moins de 50 inscrits.'], SB.JETONS_Q,
+    // S08 (décision 19, précision E) : la liste des parcours de la région ; le parcours de la table est tiré au sort
+    ['Les ' + golfs.length + ' parcours de ma région', '<div class="golfs liste-q" id="liste" role="list" aria-label="Parcours de ma région">' + golfs.map(function (g) { return '<div class="golf" role="listitem" data-id="' + g.id + '"><b>' + SB.esc(g.nom) + '</b><small>' + SB.esc(g.ville) + ' · ' + g.cp + ' · ' + SB.esc(g.dep) + '</small><span class="tg">' + tags(g) + '</span></div>'; }).join('') + '</div>', 'mesGolfs']]);
   var draw = function () {
     var e = Q.etat(); var cr = Q.compteARebours(); var M = Q.moi(); var r = M && M.r;
-    var etat = '<span class="tag ' + (e === 'ouvert' ? '' : 'off') + '">' + (e === 'avant' ? 'Bientôt' : (e === 'ouvert' ? 'Ouvertes' : 'Terminées')) + '</span>' +
-      '<p style="margin:10px 0 4px"><b>' + SB.esc(cr.txt) + '</b>' + (cr.reste ? ' ' + SB.esc(cr.reste) : '') + '</p>';
-    if (e !== 'avant' && r) {
-      etat += '<div class="stats"><div class="stat"><small>Ma région</small><b>' + SB.esc(c.region) + '</b></div>' +
-        '<div class="stat"><small>Mon rang</small><b>' + (r.classe ? r.posTxt + ' / ' + M.C.classes.length : '—') + '</b></div>' +
-        '<div class="stat"><small>Mon total</small><b>' + Q.sg(r.total) + '</b></div>' +
-        '<div class="stat"><small>Cartes jouées</small><b>' + r.n + '</b></div></div>' + Q.statutHTML(r);
-    } else {
-      etat += '<p class="sb-mu" style="margin:0">Votre région : <b>' + SB.esc(c.region) + '</b> · ' + golfs.length + ' parcours. En attendant, entraînez-vous au <a href="Practice.html">Practice</a>.</p>';
-    }
-    $('etat').innerHTML = etat;
+    $('but').textContent = e === 'avant' ? cr.txt.replace(/ ?:? *$/, '') + ' ' + cr.reste : (e === 'ouvert' ? 'Ouvertes jusqu’au ' + Q.FIN_TXT + '.' : 'Terminées depuis le ' + Q.FIN_TXT + '.');
+    $('etat').innerHTML = '<h2>Ma position' + (e !== 'avant' && r ? ' ' + Q.statutHTML(r) : '') + '</h2>' + (e !== 'avant' && r ? Q.statsHTML(r, M.C) + '<p class="note">' + (e === 'ouvert' ? SB.esc(cr.reste) : 'Les résultats sont définitifs.') + '</p><div class="btns"><a class="btn alt plein" href="Classement.html">Voir le classement</a></div>' :
+      '<p class="sb-mu" style="margin:6px 0">Elle s’affichera à partir de votre première carte.</p>');
   };
   draw();
   if (SB.MULTI && L) { L.inscrire(); L.suivre(c.region, draw); }
   // carte en cours (partie commencée à la table, version de secours)
   try { var g0 = JSON.parse(localStorage.getItem('greencut.partie') || 'null'); var m0 = Q.enCours(g0 && g0.s);
     if (g0 && g0.s && !g0.s.gate && m0) { var gg = SB.golf(m0.golf);
-      $('encours').innerHTML = '<div class="carte tl"><b>Une carte de qualification est en cours' + (gg ? ' sur ' + SB.esc(gg.nom) : '') + '.</b> <span class="sb-mu">Terminez-la pour qu’elle compte : une carte non terminée ne compte pas.</span><div class="btns"><a class="btn tl" href="TableMobile.html">Reprendre ma carte ▶︎</a></div></div>'; } } catch (x) { /* rien */ }
+      $('encours').innerHTML = '<div class="carte pk"><b>Une carte de qualification est en cours' + (gg ? ' sur ' + SB.esc(gg.nom) : '') + '.</b> <span class="sb-mu">Terminez-la pour qu’elle compte.</span><div class="btns"><a class="btn plein" href="TableMobile.html">Reprendre ma carte</a></div></div>'; } } catch (x) { /* rien */ }
   var e = Q.etat(); var ouvert = e === 'ouvert';
   $('go').classList.toggle('off', !ouvert); $('go').setAttribute('aria-disabled', String(!ouvert));
-  $('go').textContent = e === 'avant' ? 'Ouverture le ' + Q.DEBUT_TXT : (e === 'clos' ? 'Qualifications terminées' : 'Jouer avec 10 000 jetons offerts');
-  $('tirage').innerHTML = '<b>Parcours tiré au sort</b> parmi les ' + golfs.length + ' parcours de la région ' + SB.esc(c.region) + '.';
-  $('goNote').textContent = e === 'ouvert' ? (SB.MULTI ? 'Vous entrez dans la salle d’attente de votre région : 30 secondes au plus. Vous pouvez la quitter avant le départ, sans conséquence.' : '18 trous, 10 000 jetons offerts, face à des joueurs simulés. Votre net compte pour le classement de la région.') :
-    (e === 'avant' ? 'Le bouton s’activera à l’ouverture. En attendant, le Practice est ouvert sur tous les parcours.' : 'Les résultats sont définitifs : rendez-vous sur « Mon parcours vers l’Égypte ».');
-  if (e === 'clos') { $('goNote').insertAdjacentHTML('afterend', '<div class="btns"><a class="btn" href="Finale.html">Finale régionale ▶︎</a></div>'); }
+  $('go').textContent = e === 'avant' ? 'Ouverture le ' + Q.DEBUT_TXT : (e === 'clos' ? 'Qualifications terminées' : 'Jouer ma carte');
+  $('tirage').textContent = e === 'clos' ? 'Les résultats sont définitifs : rendez-vous sur « Mon parcours vers l’Égypte ».' : '18 trous sur un parcours tiré au sort en ' + c.region + ', avec 10 000 jetons offerts.';
+  $('goNote').textContent = e === 'ouvert' ? (SB.MULTI ? '30 secondes d’attente au plus. Vous pouvez quitter avant le départ, sans conséquence.' : 'Face à des joueurs simulés.') : (e === 'avant' ? 'En attendant, le Practice est ouvert sur tous les parcours.' : '');
+  if (e === 'clos') { $('goNote').insertAdjacentHTML('afterend', '<div class="btns"><a class="btn" href="Finale.html">Finale régionale</a></div>'); }
   var aTable = function (course, code, seat) {
     if (!Q.commencer(course, code)) { return; }
     E.courseSave(course); try { localStorage.removeItem('greencut.partie'); localStorage.removeItem('greencut.abandon'); } catch (x) { /* rien */ }
@@ -113,22 +90,22 @@
       '<p class="sl-c" aria-label="Départ dans ' + Math.ceil((assis ? S.reste : L.ATTENTE) / 1000) + ' secondes au plus">' + sec(assis ? S.reste : L.ATTENTE) + '</p>' +
       '<p class="sl-n">' + trouve + '</p>' +
       (assis ? '<p class="sl-g"><span>Parcours tiré au sort :</span> <b>' + SB.esc(nomG(S.course)) + '</b></p>' : '<p class="sl-g sb-mu">Tirage du parcours…</p>') +
-      '<p class="note">Région ' + SB.esc(c.region) + ' · 6 places par table. À la fin du compte à rebours, ou dès que la table est pleine, les places libres sont tenues par des joueurs simulés.</p>' +
-      '<div class="btns"><button type="button" class="btn alt" id="slx">Quitter la salle d’attente</button></div><p class="note">Vous pouvez partir avant le départ : rien ne compte, rien n’est perdu.</p>';
+      '<p class="note">6 places. Des joueurs simulés prennent les places libres au départ.</p>' +
+      '<div class="btns"><button type="button" class="btn alt" id="slx">Quitter la salle d’attente</button></div><p class="note">Vous pouvez partir avant le départ, sans conséquence.</p>';
     $('slx').onclick = sortir;
   };
-  var sortir = function () { var s = salle; salle = null; if (s) { s.quitter(); } $('salle').classList.add('cache'); $('pret').classList.remove('cache'); $('go').focus(); };
+  var sortir = function () { var s = salle; salle = null; if (s) { s.quitter(); } document.body.classList.remove('sb-attente'); $('salle').classList.add('cache'); $('pret').classList.remove('cache'); $('go').focus(); };
   addEventListener('pagehide', function () { if (salle && etatS && etatS.phase !== 'depart') { salle.quitter(); } });
   $('go').onclick = function (ev) {
     ev.preventDefault(); if (Q.etat() !== 'ouvert' || !golfs.length) { return; }
     if (!SB.MULTI) { aTable(Q.tirerParcours(c.region), '', 0); return; }
-    $('pret').classList.add('cache'); $('salle').classList.remove('cache'); montre({ phase: 'recherche', humains: [c.pseudo] }); try { $('salle').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* ancien navigateur */ }
+    document.body.classList.add('sb-attente'); $('pret').classList.add('cache'); $('salle').classList.remove('cache'); montre({ phase: 'recherche', humains: [c.pseudo] }); try { $('salle').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* ancien navigateur */ }
     var reg = L.slug(c.region);
     L.inscrire().then(function (ad) {
       if (!ad || !L.inscrit) { montre({ phase: 'erreur', humains: [] }); return; }
       return ad.get('qr/' + reg).then(function (v) { L.cache.joueurs[reg] = v || {}; }).catch(function () { /* liste */ }).then(function () {
         if ($('salle').classList.contains('cache')) { return; }
-        salle = L.salle(ad, { region: reg, golfs: golfs.map(function (g) { return g.id; }), pseudo: c.pseudo, favs: L.favoris(c.region), att: window.SB_TEST_ATTENTE || L.ATTENTE }, montre);
+        salle = L.salle(ad, { region: reg, golfs: golfs.map(function (g) { return g.id; }), pseudo: c.pseudo, favs: L.favoris(c.region), att: (SB.TEST && window.SB_TEST_ATTENTE) || L.ATTENTE }, montre);
         salle.entrer();
       });
     });

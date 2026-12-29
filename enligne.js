@@ -289,10 +289,13 @@
   // ---------- 7. finales régionales (S09) ----------
   // fq/{région}/{uid} : { p, g, s (série : « Recommencer ma finale », TEST), te (« Me qualifier », TEST), t }
   // fc/{région}/{uid}/{s1}/{t1..t4}/{c1|c2} : carte commencée { d, tb, vj }, puis terminée (at, b, bo, n, np, du) ou abandonnée (at, ab)
-  L.finalistes = function (region) { return (L.cache.fq || {})[L.slug(region)] || {}; };
+  L.finalistes = function (region) {
+    var v = (L.cache.fq || {})[L.slug(region)] || {}; if (SB.TEST) { return v; }
+    var o = {}; Object.keys(v).forEach(function (u) { if (v[u] && !v[u].te) { o[u] = v[u]; } }); return o; // version réelle : « Me qualifier » (TEST) n'est jamais lu
+  };
   L.cartesFinale = function (region, uid) {
     var r = L.slug(region); var f = ((L.cache.fq || {})[r] || {})[uid] || {}; var v = (((L.cache.fc || {})[r] || {})[uid] || {})[f.s || 's1'] || {}; var out = [];
-    Object.keys(v).forEach(function (t) { Object.keys(v[t] || {}).forEach(function (k) { var x = v[t][k]; if (!x) { return; }
+    Object.keys(v).forEach(function (t) { Object.keys(v[t] || {}).forEach(function (k) { var x = v[t][k]; if (!x || (x.te && !SB.TEST)) { return; }
       out.push({ id: uid + t + k, n: Number(t.slice(1)), k: Number(k.slice(1)), tb: x.tb, d: x.d, at: x.at, e: x.at == null ? 'cours' : (x.ab ? 'ab' : 'fini'), brut: x.b, bonus: x.bo, net: x.n, nP: x.np, vj: x.vj, du: x.du, te: !!x.te, tr: x.tr, pa: x.pa }); }); });
     return out;
   };

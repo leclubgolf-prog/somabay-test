@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
+<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;window.SB_TEST=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S14"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S14"></script><script src="./golfs.js?v=S14"></script><script src="./fiches.js?v=S14"></script><script src="./calendrier.js?v=S14"></script><script src="./somabay.js?v=S14"></script><script src="./qualif.js?v=S14"></script><script src="./enligne.js?v=S14"></script><script src="./finale.js?v=S14"></script><script src="./nationale.js?v=S14"></script><script src="./engine.js?v=S14"></script><script src="./firebase-config.js?v=S14"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S15"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S15"></script><script src="./golfs.js?v=S15"></script><script src="./fiches.js?v=S15"></script><script src="./calendrier.js?v=S15"></script><script src="./somabay.js?v=S15"></script><script src="./qualif.js?v=S15"></script><script src="./enligne.js?v=S15"></script><script src="./finale.js?v=S15"></script><script src="./nationale.js?v=S15"></script><script src="./engine.js?v=S15"></script><script src="./firebase-config.js?v=S15"></script>
 <title>Inscription · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -15,7 +15,7 @@
 
 <section class="carte pk" id="s1">
   <h2>1 · Votre numéro de mobile</h2>
-  <p class="sb-mu">Un seul compte par numéro. Votre numéro sert uniquement à vous reconnaître : il n’est jamais affiché aux autres joueurs.</p>
+  <p class="sb-mu">Un compte par numéro. Votre numéro sert uniquement à vous reconnaître : il n’est jamais montré aux autres joueurs.</p>
   <label class="lb" for="tel">Mobile</label>
   <input class="ch" id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" maxlength="20">
   <p class="note">France : 06 ou 07. Outre-Mer : indicatif compris (par exemple +262, +687, +689).</p>
@@ -25,7 +25,7 @@
 
 <section class="carte pk cache" id="s2">
   <h2>2 · Le code reçu par SMS</h2>
-  <p class="sb-mu">Nous avons envoyé un code à 6 chiffres au <b id="masq"></b>. Il confirme que ce numéro est bien le vôtre.</p>
+  <p class="sb-mu">Entrez le code à 6 chiffres envoyé au <b id="masq"></b>.</p>
   <label class="lb" for="code">Code à 6 chiffres</label>
   <input class="ch" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
   <p class="note sb-test">Site de test : aucun SMS n’est envoyé. Le code est <b id="ct"></b>.</p>
@@ -43,7 +43,7 @@
 
 <section class="carte pk cache" id="s3">
   <h2>3 · Votre pseudo</h2>
-  <p class="sb-mu">C’est le nom que verront les autres joueurs à la table et dans les classements.</p>
+  <p class="sb-mu">Votre nom à la table et dans les classements.</p>
   <label class="lb" for="ps">Pseudo</label>
   <input class="ch" id="ps" type="text" maxlength="14" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="MaxFairway">
   <p class="note">De 2 à 14 caractères. Vous pourrez le changer dans votre profil.</p>
@@ -53,7 +53,7 @@
 
 <section class="carte pk cache" id="s4">
   <h2>4 · Votre région</h2>
-  <p class="sb-mu">Vous jouerez les qualifications sur les parcours de votre région, puis sa finale régionale. Avec une carte LeClub Golf, la région vient de votre golf de rattachement.</p>
+  <p class="sb-mu">Vous jouez pour une seule région. Avec une carte LeClub Golf, c’est celle de votre golf.</p>
   <div class="choix" role="group" aria-label="Avez-vous une carte LeClub Golf ?">
     <button class="chip" id="avec" type="button" aria-pressed="false">J’ai une carte LeClub Golf</button>
     <button class="chip" id="sans" type="button" aria-pressed="false">Je n’ai pas de carte</button>
@@ -83,7 +83,7 @@
     <dt>Golf de rattachement</dt><dd id="rg"></dd>
     <dt>Région</dt><dd id="rr"></dd>
   </dl>
-  <div class="lock" role="note"><span aria-hidden="true">🔒</span><div><b>Votre région sera bloquée jusqu’à la fin de la compétition</b> (finale nationale, du jeudi 14 au dimanche 17 octobre 2027). Vous ne pourrez pas en changer, même si votre carte expire ou si vous déménagez : c’est la règle pour tous les joueurs.</div></div>
+  <div class="lock" role="note"><span aria-hidden="true">🔒</span><div><b>Votre région est bloquée jusqu’au 17 octobre 2027.</b> Aucun changement possible, même si votre carte expire ou si vous déménagez.</div></div>
   <p class="pub" id="pub">Votre pseudo, votre région, votre golf et vos cartes apparaîtront dans le classement public de la compétition.</p>
   <p class="err" id="m5" role="alert"></p>
   <button class="btn plein" id="b5" type="button" style="margin-top:14px">Je confirme et j’entre dans le jeu</button>
@@ -104,20 +104,27 @@ main{max-width:620px;margin:0 auto}
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); };
-  if (SB.compte() && !/[?&]sbtest=nouveau/.test(location.search)) { location.replace(SB.lien('accueil')); return; }
-  SB.cadre({});
+  if (SB.compte() && !(SB.TEST && /[?&]sbtest=nouveau/.test(location.search))) { location.replace(SB.lien('accueil')); return; }
+  SB.cadre({ nav: false });
+  // version réelle, tant que les SMS ne sont pas branchés : pas d'inscription possible, et le code de test est refusé
+  if (!SB.INSCRIPTION) {
+    document.querySelector('.sb-etapes').remove(); [].forEach.call(document.querySelectorAll('section.carte'), function (s) { s.remove(); });
+    $('but').innerHTML = 'Le jeu est <b>gratuit et ouvert à tous</b>, avec ou sans carte LeClub Golf.';
+    $('but').insertAdjacentHTML('afterend', '<section class="carte pk" id="ferme"><h2>Les inscriptions ouvrent bientôt</h2><p>L’inscription se fait avec votre mobile et un code reçu par SMS. Ce service n’est pas encore ouvert&nbsp;: revenez bientôt.</p><div class="btns"><a class="btn alt" href="Reglement.html">Lire le règlement</a></div></section>');
+    return;
+  }
   var st = { tel: '', h: '', pseudo: '', carte: null, golf: null, region: '' };
   var show = function (id) { ['s1', 's2', 's2b', 's3', 's4', 's5'].forEach(function (s) { $(s).classList.toggle('cache', s !== id); });
     var n = { s1: 1, s2: 2, s2b: 2, s3: 3, s4: 4, s5: 5 }[id]; for (var k = 1; k <= 5; k++) { $('e' + k).className = k < n ? 'ok' : (k === n ? 'on' : ''); }
     var f = $(id).querySelector('input'); if (f && !f.closest('.cache')) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } } scrollTo(0, 0); };
-  $('ct').textContent = SB.CODE_TEST;
+  if ($('ct')) { $('ct').textContent = SB.CODE_TEST; }
   // S10 : après le bouton TEST « Nouvelle inscription », un numéro libre est déjà rempli (on peut le changer)
-  var nt = /[?&]sbtest=nouveau&n=(06\d{8})$/.exec(location.search); if (nt) { $('tel').value = nt[1].replace(/(\d\d)(?=\d)/g, '$1 '); }
+  var nt = SB.TEST && /[?&]sbtest=nouveau&n=(06\d{8})$/.exec(location.search); if (nt) { $('tel').value = nt[1].replace(/(\d\d)(?=\d)/g, '$1 '); }
   $('b1').onclick = function () { var n = SB.numero($('tel').value); if (!n) { $('m1').textContent = 'Numéro de mobile non reconnu : 10 chiffres commençant par 06 ou 07, ou l’indicatif de votre territoire (+262, +687…).'; return; } $('m1').textContent = ''; st.tel = n; $('masq').textContent = SB.masque(n); show('s2'); };
   $('tel').onkeydown = function (e) { if (e.key === 'Enter') { $('b1').click(); } };
   $('b2r').onclick = function () { show('s1'); };
   $('b2').onclick = function () {
-    var c = $('code').value.replace(/\D/g, ''); if (c !== SB.CODE_TEST) { $('m2').textContent = c.length !== 6 ? 'Le code compte 6 chiffres.' : 'Code incorrect. Vérifiez le SMS reçu (site de test : ' + SB.CODE_TEST + ').'; return; }
+    var c = $('code').value.replace(/\D/g, ''); if (!SB.CODE_TEST || c !== SB.CODE_TEST) { $('m2').textContent = c.length !== 6 ? 'Le code compte 6 chiffres.' : 'Code incorrect. Vérifiez le SMS reçu' + (SB.TEST ? ' (site de test : ' + SB.CODE_TEST + ')' : '') + '.'; return; }
     $('m2').textContent = ''; $('b2').disabled = true; $('b2').textContent = 'Vérification…';
     SB.empreinte(st.tel).then(function (h) { st.h = h; return SB.chercherNumero(h); }).then(function (r) {
       $('b2').disabled = false; $('b2').textContent = 'Valider mon code';
