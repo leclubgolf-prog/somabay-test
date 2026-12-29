@@ -396,7 +396,7 @@
       P.tourPatch = function (v) { return patchView.call(this, tp.call(this, v)); };
       // carte de qualification terminée ou abandonnée : déposée dans le registre des cartes (qualif.js)
       var th = P.tourHook;
-      P.tourHook = function (p, n) { th.call(this, p, n); if (n) { SB.departAttendu(this, n); } if (SB.Q && SB.Q.crochet) { try { SB.Q.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay qualification', e); } } }
+      P.tourHook = function (p, n) { th.call(this, p, n); if (n) { SB.departAttendu(this, n); SB.suivreTour(this, n); } if (SB.Q && SB.Q.crochet) { try { SB.Q.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay qualification', e); } } }
         [SB.F, SB.N].forEach(function (f) { if (f && f.crochet) { try { f.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay finale', e); } } } }, this);
         SB.eveil(!!(n && n.h && !n.gate && !n.quit && !n.mpAbd && !n.mpStop && !(n.h.hole >= 18 && n.h.phase === 'done'))); };
       return r;
@@ -512,15 +512,15 @@
   // téléphone : une liste simple ; tout en bas, séparés du reste, « Me coucher pour le reste de la partie » et « Quitter »
   var menuMobile = function (inst, btn, carte, joue, quitter) {
     var k = inst.state || {}; var v = inst.renderVals(); var on = function (s) { return k.screen === s && !(s === 'profil' && k.pTab) ? ' on' : ''; };
-    var li = function (id, t, u, x) { return (u ? '<a href="' + u + '" data-page="1"' : '<button type="button"') + ' class="gm-i' + (x || '') + '" id="' + id + '"><b>' + t + '</b></' + (u ? 'a' : 'button') + '>'; };
+    var li = function (id, t, u, x, p) { return (u ? '<a href="' + u + '" data-page="1"' : '<button type="button"') + ' class="gm-i' + (x || '') + '" id="' + id + '"><b>' + t + '</b>' + (p ? '<small>' + p + '</small>' : '') + '</' + (u ? 'a' : 'button') + '>'; };
     var son = function () { return inst.state.soundOn === false ? 'Son coupé' : 'Son activé'; };
     var bas = (v.canFoldRest ? li('sbmCoucher', 'Me coucher pour le reste de la partie') : '') + quitter.replace(/<small>.*?<\/small>/, '');
-    var T = SB.tiroir(btn, '<div class="gm-l gm-mob">' + li('sbmTable', 'Retour à la table', '', on('table')) + li('sbmCarte', 'Carte de score', '', on('card')) + li('sbmBoard', 'Leaderboard', '', on('board')) + li('sbmRegles', 'Règles') +
+    var T = SB.tiroir(btn, '<div class="gm-l gm-mob">' + li('sbmTable', 'Retour à la table', '', on('table')) + li('sbmCarte', 'Carte de score', '', on('card')) + li('sbmBoard', 'Leaderboard', '', on('board'), 'les joueurs de cette table') + (carte ? li('sbmClasse', 'Classement de la compétition', '', '', joue ? 'la partie reste en cours' : 'sans quitter la table') : '') + li('sbmRegles', 'Règles') +
       '<div class="gm-i gm-son"><b id="sbmSonT">Son et volume</b><button type="button" id="sbmSon" aria-pressed="' + (k.soundOn !== false) + '">' + son() + '</button><input type="range" id="sbmVol" min="0" max="100" aria-label="Volume" value="' + esc(v.sndVol) + '"></div>' +
       li('sbmProfil', 'Mon profil', '', on('profil')) + li('sbmFav', 'Mes favoris') + li('sbmParcours', 'Mon parcours vers l’Égypte', SB.lien('accueil')) + (carte ? '' : li('sbmGolf', 'Changer de parcours', SB.lien('practice'))) + '</div>' +
       (bas ? '<div class="gm-l gm-mob gm-fin">' + bas + '</div>' : ''));
     var g = function (i) { return T.box.querySelector('#' + i); }; var va = function (id, f) { if (g(id)) { g(id).onclick = function () { T.fermer(); f(inst.renderVals()); }; } };
-    va('sbmTable', function (w) { w.goTable(); }); va('sbmCarte', function (w) { w.goCard(); }); va('sbmBoard', function (w) { w.goBoard(); }); va('sbmRegles', function (w) { w.mOpenTuto(); });
+    va('sbmTable', function (w) { w.goTable(); }); va('sbmCarte', function (w) { w.goCard(); }); va('sbmBoard', function (w) { w.goBoard(); }); va('sbmClasse', function () { SB.ouvrirClassement(inst, btn); }); va('sbmRegles', function (w) { w.mOpenTuto(); });
     va('sbmProfil', function (w) { w.mGoProfil(); }); va('sbmFav', function (w) { w.mGoFav(); }); va('sbmCoucher', function (w) { w.mFoldRest(); }); va('sbmQuitter', function (w) { w.mAskQuit(); });
     g('sbmVol').oninput = function () { inst.renderVals().onVol({ target: this }); };
     g('sbmSon').onclick = function () { inst.renderVals().toggleSound(); g('sbmSon').textContent = son(); g('sbmSon').setAttribute('aria-pressed', String(inst.state.soundOn !== false)); };
@@ -533,12 +533,13 @@
     var sur = 'Une confirmation est demandée'; var li = function (id, a, b, u) { return (u ? '<a href="' + u + '" data-page="1"' : '<button type="button"') + ' class="gm-i" id="' + id + '"><b>' + a + '</b><small>' + b + '</small></' + (u ? 'a' : 'button') + '>'; };
     var quitter = k.quit || !joue ? '' : li('sbmQuitter', carte && !(k.stacks && k.stacks[0] <= 0) ? 'Abandonner cette carte' : 'Quitter la partie', sur);
     if (mob) { menuMobile(inst, btn, carte, joue, quitter); return; }
-    var T = SB.tiroir(btn, '<div class="gm-l">' + li('sbmProfil', 'Mon profil', 'La partie reste en cours') + li('sbmParcours', 'Mon parcours vers l’Égypte', joue ? sur : 'Mon statut, mes cartes, les étapes', SB.lien('accueil')) +
+    var T = SB.tiroir(btn, '<div class="gm-l">' + (carte ? li('sbmBoard', 'Leaderboard', 'Les joueurs de cette table') + li('sbmClasse', 'Classement de la compétition', joue ? 'La partie reste en cours' : 'Sans quitter la table') : '') + li('sbmProfil', 'Mon profil', 'La partie reste en cours') + li('sbmParcours', 'Mon parcours vers l’Égypte', joue ? sur : 'Mon statut, mes cartes, les étapes', SB.lien('accueil')) +
       (carte ? '' : li('sbmGolf', 'Changer de parcours', joue ? sur : 'Retour à la page Practice', SB.lien('practice'))) +
       '<div class="gm-i"><label for="sbmVol"><b>Volume</b></label><input type="range" id="sbmVol" min="0" max="100" value="' + esc(v.sndVol) + '"></div>' +
       quitter + '</div>');
     var g = function (i) { return T.box.querySelector('#' + i); };
     g('sbmProfil').onclick = function () { T.fermer(); v.goProfil(); }; g('sbmVol').oninput = function () { v.onVol({ target: this }); };
+    if (carte) { g('sbmBoard').onclick = function () { T.fermer(); v.goBoard(); }; g('sbmClasse').onclick = function () { T.fermer(); SB.ouvrirClassement(inst, btn); }; }
     if (g('sbmQuitter')) { g('sbmQuitter').onclick = function () { T.fermer(); if (k.screen !== 'table') { v.goTable(); } v.askQuit(); }; }
     fermeAuDepart(T);
   };
@@ -546,6 +547,97 @@
   // écoute placée avant celle du jeu, qui arrête l'événement
   var fermeAuDepart = function (T) {
     var sort = function (e) { if (!T.box.isConnected) { removeEventListener('click', sort, true); return; } if (e.target.closest && e.target.closest('.gm [data-page]')) { removeEventListener('click', sort, true); setTimeout(T.fermer, 0); } }; addEventListener('click', sort, true);
+  };
+  // ---------- S17 : classement de la compétition, dans une fenêtre par-dessus la table ----------
+  // La page ne change pas : la partie continue derrière, son délai aussi (aucune pause, aucun signe « consulte » envoyé à la table).
+  SB.plier = function (n, m, coupe) {
+    var vu = []; var i, j; for (i = 0; i < n; i++) { vu[i] = i < 5 || (m >= 0 && Math.abs(i - m) <= 2); }
+    var B = []; var dedans = coupe >= 0; // blocs : { t: 'vu' | 'cache' | 'ligne', de, a, k }
+    for (i = 0; i < n; i = j) {
+      if (i === coupe) { B.push({ t: 'ligne' }); }
+      for (j = i + 1; j < n && vu[j] === vu[i] && j !== coupe; j++) { /* même bloc */ }
+      var x = { t: vu[i] ? 'vu' : 'cache', de: i, a: j };
+      if (x.t === 'cache') {
+        // jusque : du dernier joueur montré à la ligne ; hors : de la ligne à la fin ; reste : la fin, quand des joueurs hors du cut sont déjà montrés
+        x.k = dedans && j === coupe ? 'jusque' : (j === n ? (dedans && i >= coupe ? (i === coupe ? 'hors' : 'reste') : 'suite') : (dedans && i === coupe ? 'apres' : (dedans && i > coupe ? 'entre2' : 'entre')));
+        if (j - i <= 2) { x.t = 'vu'; } // 1 ou 2 joueurs cachés : autant les montrer
+      }
+      B.push(x);
+    }
+    if (n && coupe === n) { B.push({ t: 'ligne' }); } // tous les joueurs classés sont dedans
+    return B;
+  };
+  // nombre de joueurs dans le cut ou dans le Top, compté dans le classement affiché ; ligne pas encore fixée : tous les classés sont dedans ; -1 : aucun classé
+  SB.placeLigne = function (C, L) { return !L.length ? -1 : (C.ligne === null ? L.length : L.filter(function (r) { return r.q; }).length); };
+  // début de mon tour, retenu à chaque changement de l'état de la table : la table laisse 60 s à partir de là (multiplayer.js)
+  var monTour = function (k) { return !!(k && k.h && k.h.phase === 'bet' && k.turnSeat === 0 && !k.aiPending && !(k.h.folded && k.h.folded[0]) && !k.gate && !k.quit && !k.mpAbd && !k.mpStop); };
+  SB.suivreTour = function (inst, n) { var h = n.h; var c = monTour(n) ? [n.hole, h.round, h.pot, h.cur].join('|') : ''; if ((inst._sbTour || {}).c !== c) { inst._sbTour = { c: c, t: Date.now() }; } };
+  // secondes qu'il me reste pour jouer ; null : pas de délai (version de secours, seul face à des joueurs simulés). Invité : 1 s de moins, le temps du réseau
+  SB.resteTour = function (inst) { if (!enLigne(inst) || !inst._sbTour || !inst._sbTour.c) { return null; } var d = (W.GreencutMP && W.GreencutMP.TURN_MS) || 60000; return Math.max(0, Math.ceil((d - (inst._mpSend ? 1000 : 0) - (Date.now() - inst._sbTour.t)) / 1000)); };
+  // même condition que la fenêtre « Vous n’avez plus de jetons » de la table (elimOver)
+  var plusDeJetons = function (k) { return !!(k.stacks && k.stacks[0] <= 0 && k.h && k.h.phase === 'done' && k.hole < 18 && !k.watch && !k.gate && !k.quit && !k.reload); };
+  SB.FERME_A = 15; // ouverte pendant mon tour, la fenêtre se ferme toute seule à 15 s de la fin
+  // finale ou qualification de la carte jouée à cette table ; null : Practice
+  var competition = function (inst) { return SB.N && SB.N.table ? 'nationale' : (SB.F && SB.F.table ? 'finale' : (SB.Q && SB.Q.enCours(inst.state || {}, inst) ? 'qualif' : null)); };
+  // ce que la fenêtre montre : mon rang, mon total et la ligne portent toujours sur le même classement (le même tour)
+  SB.classementTable = function (quoi, t) {
+    var Q = SB.Q; var c = SB.compte(); var o = { heure: t }; var C, r, L, F;
+    if (quoi === 'qualif') {
+      C = Q.classement(c.region, t); L = C.classes; r = L.concat(C.non).filter(function (x) { return x.me; })[0]; o.titre = 'Qualifications · ' + c.region; o.moment = C.clos ? 'Classement final' : 'Classement provisoire';
+      o.nom = 'cut'; o.barre = Q.ligneTxt(C); o.def = C.clos; if (r && !r.classe) { o.cas = 'Pas encore classé : il faut 4 cartes. ' + Q.encore(r.manque) + '.'; }
+    } else {
+      F = quoi === 'nationale' ? SB.N : SB.F; var M = F.moi(t); r = M.r; C = M.C; o.titre = quoi === 'nationale' ? 'Finale nationale' : 'Finale régionale · ' + c.region;
+      if (r && r.aJouer && M.avant) { o.cas = 'Tour ' + r.aJouer + ' à jouer : votre rang est celui de la fin du tour ' + M.avantC.etat.n + '.'; r = M.avant; C = M.avantC; o.moment = 'Après le tour ' + C.etat.n; }
+      else { o.moment = C.topDef ? 'Classement final' : (C.etat.phase === 'pause' ? 'Après le tour ' + C.etat.n : 'Tour ' + C.etat.n + ' en cours'); if (r && r.aJouer) { o.cas = 'Tour ' + r.aJouer + ' à jouer : vous aurez un rang après votre première carte.'; } }
+      L = C.cours; o.nom = C.cutDef ? 'Top ' + F.TOP : 'cut'; o.barre = C.cutDef ? F.topTxt(C) : F.cutTxt(C); o.def = C.topDef;
+    }
+    var classe = !!(r && r.posTxt); o.C = C; o.L = L; o.moi = r || null; o.rang = classe ? r.posTxt + ' / ' + (quoi === 'qualif' ? L.length : C.champ) : '—'; o.total = classe ? Q.sg(r.total) : '—'; o.ligne = C.ligne === null ? 'Pas fixée' : Q.sg(C.ligne);
+    o.coupe = SB.placeLigne(C, L); o.blocs = SB.plier(L.length, L.map(function (x) { return !!x.me; }).indexOf(true), o.coupe); return o;
+  };
+  var classementHTML = function (o, nat) {
+    var Q = SB.Q; var ligne = function (r) { var g = r.golf ? SB.golf(r.golf) : null; return '<li class="' + (r.me ? 'me' : '') + '"' + (r.me ? ' id="ctMoi"' : '') + '><span class="ct-p">' + (r.posTxt || '–') + '</span><span class="ct-n"><b>' + esc(r.pseudo) + (r.me ? ' (vous)' : '') + '</b><small>' + esc(!r.posTxt ? r.statut : (nat ? r.region : (g ? g.nom : ''))) + '</small></span><span class="ct-t">' + (r.posTxt ? Q.sg(r.total) : '') + '</span></li>'; };
+    var barre = '<li class="ct-l' + (o.def ? ' def' : '') + '">' + esc(o.barre) + '</li>'; var st = function (a, b) { return '<div class="stat"><small>' + a + '</small><b>' + esc(b) + '</b></div>'; };
+    return '<p class="ct-mo">' + esc(o.moment) + '</p><div class="stats">' + st('Mon rang', o.rang) + st('Mon total', o.total) + st('Ligne du ' + o.nom, o.ligne) + '</div>' + (o.cas ? '<p class="ct-cas">' + esc(o.cas) + '</p>' : '') +
+      '<ul class="ct">' + (o.coupe < 0 ? barre : '') + o.blocs.map(function (b) { var n = b.a - b.de; return b.t === 'ligne' ? barre : (b.t === 'vu' ? o.L.slice(b.de, b.a).map(ligne).join('') : '<li class="ct-c">' + n + ' joueur' + (n > 1 ? 's masqués' : ' masqué') + '</li>'); }).join('') + (o.moi && !o.moi.posTxt ? ligne(o.moi) : '') + '</ul>' +
+      '<p class="ct-h">Classement lu le ' + esc(Q.jourHeure(o.heure)) + '.</p>';
+  };
+  // bouton Retour du téléphone : une étape ajoutée à l'historique, sans changer d'adresse ; elle est retirée quand la fenêtre se ferme autrement
+  var etape = { pose: false, rend: false };
+  var poseEtape = function () { if (etape.rend) { return; } try { W.history.pushState({ sbClassement: 1 }, ''); etape.pose = true; } catch (e) { /* sans historique */ } };
+  W.addEventListener && W.addEventListener('popstate', function () {
+    if (etape.rend) { etape.rend = false; if (fenetre) { poseEtape(); } return; } if (!etape.pose) { return; } etape.pose = false; if (fenetre) { fenetre.fermer(); }
+  });
+  var fenetre = null;
+  SB.ouvrirClassement = function (inst, btn) {
+    var quoi = competition(inst); if (!quoi || fenetre) { return null; }
+    var box = document.createElement('div'); box.className = 'gm-box ct-box'; var fond = [].filter.call(document.body.children, function (x) { return !/^(SCRIPT|STYLE)$/.test(x.tagName) && !x.inert; });
+    box.innerHTML = '<div class="gm-scrim"></div><section class="ct-f" role="dialog" aria-modal="true" aria-labelledby="ctT"><div class="ct-e"><div><h2 id="ctT">Classement de la compétition</h2><p id="ctS"></p></div><button class="gm-x" type="button" aria-label="Fermer le classement">✕</button></div>' +
+      '<div class="ct-tour" id="ctTour" hidden><b role="alert" id="ctTx"></b><span id="ctSec"></span></div><p class="ct-enc" id="ctEnc"></p><div class="ct-corps" id="ctCorps" tabindex="0" aria-live="polite"></div><div class="ct-bas"><button type="button" class="ct-b" id="ctB">Retour à la table</button></div></section>';
+    var g = function (i) { return box.querySelector('#' + i); }; var f = fenetre = {}; var cle0 = (inst._sbTour || {}).c || ''; var auto = false; var minut = 0;
+    var libre = function () { fond.forEach(function (x) { x.inert = false; }); if (btn && btn.isConnected) { btn.focus({ preventScroll: true }); } };
+    // fermée toute seule : les boutons de jeu ne répondent pas pendant 1 seconde (un doigt posé sur la fenêtre ne joue pas)
+    f.fermer = function (seule, msg) {
+      if (fenetre !== f) { return; } fenetre = null; clearInterval(minut); box.remove(); W.removeEventListener('keydown', touche, true); if (etape.pose) { etape.pose = false; etape.rend = true; W.history.back(); }
+      if (!seule) { libre(); return; } var v = document.createElement('div'); v.className = 'gm-box ct-voile'; v.innerHTML = '<p role="status">' + (msg || 'C’est à vous de jouer') + '</p>'; document.body.appendChild(v); setTimeout(function () { v.remove(); libre(); }, 1000);
+    };
+    var touche = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); f.fermer(); } };
+    // toutes les 0,2 s : mon tour, les secondes, la fin de la partie. Le classement, lui, n'est pas relu
+    var veille = function () {
+      var k = inst.state || {}; if (k.mpStop || k.mpAbd) { f.fermer(); return; } var c = (inst._sbTour || {}).c || ''; var s = SB.resteTour(inst);
+      if (plusDeJetons(k)) { f.fermer(true, 'Vous n’avez plus de jetons'); return; } // le jeu pose une question à la table : elle ne doit pas rester cachée
+      if (c && c !== cle0) { f.fermer(true); return; } if (!c) { cle0 = ''; auto = false; } // le tour des autres : la fenêtre se fermera au début du mien
+      if (c && auto && s <= SB.FERME_A) { f.fermer(true); return; }
+      g('ctTour').hidden = !c; if (c && !g('ctTx').textContent) { g('ctTx').textContent = 'C’est à vous de jouer'; } if (!c) { g('ctTx').textContent = ''; } var ts = c && s !== null ? s + ' s' : ''; if (g('ctSec').textContent !== ts) { g('ctSec').textContent = ts; }
+      var enc = enPartie(k) ? 'Votre carte en cours n’est pas encore comptée.' : (f.enc ? 'Votre partie est terminée : fermez puis rouvrez ce classement pour voir votre carte.' : ''); if (enPartie(k)) { f.enc = true; } if (g('ctEnc').textContent !== enc) { g('ctEnc').textContent = enc; }
+    };
+    var lire = function () {
+      var P = SB.MULTI && SB.L ? SB.L.lireUneFois(quoi, SB.compte().region) : Promise.resolve(true); g('ctCorps').innerHTML = '<p class="ct-att">Chargement du classement…</p>';
+      P.then(function (ok) { if (fenetre !== f) { return; } if (!ok) { throw new Error('classement'); } var o = SB.classementTable(quoi, SB.Q.maintenant()); g('ctS').textContent = o.titre; g('ctCorps').innerHTML = classementHTML(o, quoi === 'nationale'); f.vue = o; })
+        .catch(function () { if (fenetre !== f) { return; } g('ctCorps').innerHTML = '<p class="ct-att" role="alert"><b>Le classement ne se charge pas.</b><br>Votre partie continue. Vous pouvez réessayer ou retourner à la table.</p><button type="button" class="ct-b alt" id="ctR">Réessayer</button>'; g('ctR').onclick = lire; });
+    };
+    fond.forEach(function (x) { x.inert = true; }); document.body.appendChild(box); W.addEventListener('keydown', touche, true); poseEtape();
+    box.querySelector('.gm-scrim').onclick = g('ctB').onclick = box.querySelector('.gm-x').onclick = function () { f.fermer(); }; box.querySelector('.gm-x').focus();
+    var s0 = SB.resteTour(inst); auto = !!cle0 && s0 !== null && s0 > SB.FERME_A; veille(); if (fenetre !== f) { return null; } minut = setInterval(veille, 200); lire(); return f;
   };
   // S15 : 3 idées avec une icône, puis des questions à ouvrir (Qualifications, finales, Practice)
   SB.idees = function (L) { return '<h2>Comment ça marche ?</h2><ul class="ccm">' + L.map(function (x) { return '<li><i>' + SB.icone(x[0]) + '</i><b>' + x[1] + '</b><span>' + x[2] + '</span></li>'; }).join('') + '</ul>'; };
