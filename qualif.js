@@ -201,8 +201,14 @@
     return s;
   };
   // appelé à chaque changement de l'état de la table (après le crochet des tournois de Greencut, inutilisé dans Somabay)
+  Q.partir = function (inst, n) { // S16 : plus de jetons, le joueur quitte la table (SB.partir) : la carte est déposée tout de suite
+    var m = Q.enCours(n, inst); if (!m) { return false; } Q.quitter = false; var id = m.debut + ':' + (n.games || 1); var t = Q.maintenant();
+    if (Q.etat(t) !== 'ouvert' || Q.registre.lire().some(function (x) { return x.id === id; })) { return false; } inst._sbQ = id;
+    var brut = brutDe(inst, n); var bonus = SB.bonusTable(inst, n);
+    return !!Q.registre.deposer({ id: id, at: t, golf: m.golf, brut: brut, bonus: bonus, net: brut + bonus, ab: false, nP: n.nP || 6, tb: m.code || '' });
+  };
   Q.crochet = function (inst, p, n) {
-    if (!n) { return; }
+    if (!n || inst._sbParti) { return; }
     var m = Q.enCours(n, inst); if (!m) { return; }
     // carte jouée en ligne : fermer ou quitter la page la fait perdre, le navigateur demande donc une confirmation (comme en finale)
     Q.quitter = !!(m.code && n.h && !n.gate && !n.quit && !n.mpAbd && !n.mpStop && !(n.h.hole >= 18 && n.h.phase === 'done'));

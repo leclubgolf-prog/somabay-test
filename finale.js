@@ -309,15 +309,19 @@
     for (var i = 0; i < 18; i++) { var p = P ? P[i] : 4; var v = st[i]; var c = typeof v === 'number' && isFinite(v) ? v : p + 2; o.tr.push(c); o.pa += p; o.brut += c - p; } return o;
   };
   // appelé à chaque changement de l'état de la table
+  var terminer = function (inst, n) {
+    var c = maCarte(); if (!c || c.e !== 'cours') { return false; } var br = brutDe(inst, n);
+    F.finir(c.id, Object.assign({ brut: br.brut, bonus: SB.bonusTable(inst, n), nP: n.nP || 6 }, O.trous ? { tr: br.tr, pa: br.pa } : {})); return true;
+  };
+  F.partir = function (inst, n) { return terminer(inst, n); }; // S16 : plus de jetons, le joueur quitte la table (SB.partir)
   F.crochet = function (inst, p, n) {
-    if (!F.table || !n) { return; } F.inst = inst; var c = maCarte(); if (!c || c.e !== 'cours') { return; }
+    if (!F.table || !n || inst._sbParti) { return; } F.inst = inst; var c = maCarte(); if (!c || c.e !== 'cours') { return; }
     // partie arrêtée : si c'est mon réseau qui est coupé, c'est un abandon (point A) ; sinon la carte m'est rendue
     if (n.mpStop) { if (F.horsLigne && F.horsLigne()) { F.abandonner(c.id, 'reseau'); } else { F.interrompue(c.id); } return; }
     var abd = !!(n.mpAbd || (n.h && Array.isArray(n.h.ab) && n.h.ab[0]));
     if (abd || (n.quit && p && !p.quit)) { F.abandonner(c.id, abd ? 'absent' : 'bouton'); return; }
     if (n.h && n.h.hole >= 18 && n.h.phase === 'done' && n.strokes && n.strokes[0] && n.strokes[0].length >= 18) {
-      var bonus = 0; try { bonus = inst.bonus(inst.net(n))[0] || 0; } catch (e) { bonus = 0; }
-      var br = brutDe(inst, n); F.finir(c.id, Object.assign({ brut: br.brut, bonus: bonus, nP: n.nP || 6 }, O.trous ? { tr: br.tr, pa: br.pa } : {})); inst.setState({ sbFinale: Date.now() });
+      terminer(inst, n); inst.setState({ sbFinale: Date.now() });
     }
   };
   F.MOTIFS = { fermee: 'La page a été fermée pendant la partie.', veille: 'Votre téléphone s’est mis en veille pendant la partie.', reseau: 'Le réseau a été perdu pendant la partie.', absent: 'Vous n’étiez plus à la table.', bouton: 'Vous avez abandonné cette carte.' };

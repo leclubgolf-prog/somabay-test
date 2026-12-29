@@ -320,6 +320,7 @@
     // carte de finale régionale (finale.js, S09) ou nationale (nationale.js, S12)
     if (SB.F && SB.F.vue) { v = SB.F.vue(this, v) || v; }
     if (SB.N && SB.N.vue) { v = SB.N.vue(this, v) || v; }
+    vueSansJetons(this, k, v);
     // S15 : en-tête simple de la table sur ordinateur (le mobile garde le sien)
     var mo = String(v.roundName || ''); v.sbMoment = mo.charAt(0) + mo.slice(1).toLowerCase(); v.sbTrouOn = k.screen === 'table'; v.sbRetour = k.screen !== 'table';
     v.sbCarteCls = k.screen === 'card' ? 'on' : ''; v.sbBoardCls = k.screen === 'board' ? 'on' : ''; v.sbSon = k.soundOn === false ? 'Son coupé' : 'Son'; v.sbSonOn = String(k.soundOn !== false); v.sbTrouX = String(!!k.showHole);
@@ -332,6 +333,42 @@
   }
   // S15 : quitter pendant une carte de compétition. Joueur sans jetons : ce n'est pas un abandon (le score est enregistré), le titre habituel reste
   SB.quitterCarte = function (v) { if (!v.quitTour) { return; } v.sbQuitT = 'Abandonner cette carte ?'; v.hasLeave = true; v.leaveNote = 'Vous allez quitter la table : cette carte ne pourra pas être reprise.'; v.quitBtnLbl = 'Abandonner cette carte'; };
+  // S16 : joueur sans jetons qui quitte la table (« Quitter : mon score est enregistré », « Terminer maintenant »), la partie continue sans lui.
+  // Son score ne peut plus changer (trous restants : par + 2) : la carte est enregistrée tout de suite, puis retour à Mon parcours vers l'Égypte.
+  var enLigne = function (i) { return !!(i._mpOn || i._mpSend); };
+  // tapis en train de se jouer : le joueur peut encore gagner ce trou
+  var joueEncore = function (k) { var h = k.h; return !!(h && h.phase !== 'done' && !(h.folded && h.folded[0]) && !(h.out && h.out[0])); };
+  // bonus de jetons selon les jetons de la table à cet instant ; pendant un trou, les jetons au pot comptent encore à ceux qui les ont misés
+  SB.bonusTable = function (inst, n) {
+    try { var h = n.h; var st = h.phase === 'done' ? n.stacks : n.stacks.map(function (x, i) { return x + ((h.tot && h.tot[i]) || 0); }); return inst.bonus(inst.net(Object.assign({}, n, { stacks: st })))[0] || 0; } catch (e) { return 0; }
+  };
+  SB.partir = function (inst, to) {
+    if (inst._sbParti) { return; } var k = inst.state; to = to || SB.lien('accueil');
+    if (joueEncore(k)) { inst._sbDepart = to; inst.setState({ askQuit: false, sheet: '', leaveTo: '', screen: 'table' }); return; }
+    inst._sbParti = true; inst._sbDepart = '';
+    [SB.F, SB.N].forEach(function (f) { if (f && f.table) { f.partir(inst, k); } }); if (SB.Q && SB.Q.partir) { SB.Q.partir(inst, k); }
+    try { if (inst._mpQuit) { inst._mpQuit(); } } catch (e) { /* réseau */ }
+    inst.setState({ askQuit: false, sheet: '', leaveTo: '' }); setTimeout(function () { W.location.href = to; }, 500); // le temps d'envoyer la carte
+  };
+  // départ demandé pendant un tapis : à la fin du trou, on part s'il ne reste plus de jetons ; trou gagné, la partie continue
+  SB.departAttendu = function (inst, n) {
+    if (!inst._sbDepart || !n.h || joueEncore(n)) { return; } var to = inst._sbDepart; inst._sbDepart = '';
+    if (n.stacks[0] <= 0) { setTimeout(function () { if (inst.state.stacks[0] <= 0) { SB.partir(inst, to); } }, 2500); }
+  };
+  var vueSansJetons = function (inst, k, v) {
+    if (!enPartie(k) || k.mpAbd || !k.stacks || k.stacks[0] > 0) { return; }
+    var carte = !!((SB.Q && SB.Q.enCours(k, inst)) || (SB.F && SB.F.table) || (SB.N && SB.N.table));
+    if (!enLigne(inst)) { // seul, sans réseau : le jeu termine la partie lui-même
+      if (carte) { ['quitGame', 'quitNow'].forEach(function (f) { var q = v[f]; if (typeof q === 'function') { v[f] = function () { var to = inst.state.leaveTo; q(); if (!to && inst.state.finishedEarly) { setTimeout(function () { W.location.href = SB.lien('accueil'); }, 300); } }; } }); } return;
+    }
+    var part = function () { SB.partir(inst, inst.state.leaveTo); }; var attend = joueEncore(k); v.quitGame = part; v.quitNow = part; v.finishAct = part;
+    v.quitElim = false; v.quitTour = true; var fin = 'La table continue sans vous et vous revenez à « Mon parcours vers l’Égypte ».';
+    v.quitTourTxt = attend ? 'Votre tapis se joue encore sur ce trou. Si vous le perdez, ' + (carte ? 'votre score est enregistré et ' : '') + 'vous revenez à « Mon parcours vers l’Égypte » à la fin du trou. Si vous le gagnez, votre partie continue.'
+      : 'Vous n’avez plus de jetons : ' + (carte ? 'quitter n’est pas un abandon. Les trous restants comptent par + 2 et votre score est enregistré tout de suite. ' : 'cette partie de Practice ne compte pas. ') + fin;
+    v.quitBtnLbl = attend ? 'Quitter à la fin du trou' : (carte ? 'Quitter : mon score est enregistré' : 'Quitter la partie');
+    if (v.elimOver) { v.elimTxt = 'Votre score ne peut plus s’améliorer : chacun des ' + (18 - k.h.hole) + ' trous restants compte par + 2 (double bogey). « Terminer maintenant » : ' + (carte ? 'votre score est enregistré tout de suite. ' : '') + fin + ' Vous pouvez aussi regarder la fin de la partie.'; }
+    if (inst._sbDepart && typeof v.turnTxt === 'string') { v.turnTxt = 'Départ demandé : à la fin du trou'; }
+  };
   // S09 (décision 21, point A) : pendant une carte, l'écran du téléphone ne se met pas en veille tout seul (si le navigateur le permet).
   // Somabay seulement pour l'instant : le code commun avec Greencut n'est pas touché.
   var verrou = null; var veut = false;
@@ -359,7 +396,7 @@
       P.tourPatch = function (v) { return patchView.call(this, tp.call(this, v)); };
       // carte de qualification terminée ou abandonnée : déposée dans le registre des cartes (qualif.js)
       var th = P.tourHook;
-      P.tourHook = function (p, n) { th.call(this, p, n); if (SB.Q && SB.Q.crochet) { try { SB.Q.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay qualification', e); } } }
+      P.tourHook = function (p, n) { th.call(this, p, n); if (n) { SB.departAttendu(this, n); } if (SB.Q && SB.Q.crochet) { try { SB.Q.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay qualification', e); } } }
         [SB.F, SB.N].forEach(function (f) { if (f && f.crochet) { try { f.crochet(this, p, n); } catch (e) { if (W.console) { console.error('Somabay finale', e); } } } }, this);
         SB.eveil(!!(n && n.h && !n.gate && !n.quit && !n.mpAbd && !n.mpStop && !(n.h.hole >= 18 && n.h.phase === 'done'))); };
       return r;
@@ -494,7 +531,7 @@
     var k = inst.state || {}; var v = inst.renderVals(); var carte = !!((SB.Q && SB.Q.enCours(k, inst)) || (SB.F && SB.F.table) || (SB.N && SB.N.table));
     var fini = !!(k.h && k.h.hole >= 18 && k.h.phase === 'done'); var joue = !k.gate && !k.quit && !k.mpAbd && !k.mpStop && !fini;
     var sur = 'Une confirmation est demandée'; var li = function (id, a, b, u) { return (u ? '<a href="' + u + '" data-page="1"' : '<button type="button"') + ' class="gm-i" id="' + id + '"><b>' + a + '</b><small>' + b + '</small></' + (u ? 'a' : 'button') + '>'; };
-    var quitter = k.quit || !joue ? '' : li('sbmQuitter', carte ? 'Abandonner cette carte' : 'Quitter la partie', sur);
+    var quitter = k.quit || !joue ? '' : li('sbmQuitter', carte && !(k.stacks && k.stacks[0] <= 0) ? 'Abandonner cette carte' : 'Quitter la partie', sur);
     if (mob) { menuMobile(inst, btn, carte, joue, quitter); return; }
     var T = SB.tiroir(btn, '<div class="gm-l">' + li('sbmProfil', 'Mon profil', 'La partie reste en cours') + li('sbmParcours', 'Mon parcours vers l’Égypte', joue ? sur : 'Mon statut, mes cartes, les étapes', SB.lien('accueil')) +
       (carte ? '' : li('sbmGolf', 'Changer de parcours', joue ? sur : 'Retour à la page Practice', SB.lien('practice'))) +
