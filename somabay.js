@@ -10,6 +10,12 @@
   SB.NOM = 'Somabay World Cup 2027';
   SB.ORGA = 'LeClub Golf';
   SB.LIENS = { leclub: 'https://www.leclub-golf.com', somabay: 'https://somabaygolf.com/' };
+  // S15, point 9 : LE réglage des éléments de test. Désactivé par défaut (version réelle) ; seule la construction du site de test
+  // l'active (build_somabay.py … test). Il commande : bandeau TEST et date simulée, « Outils de test », « Me qualifier », cartes TEST,
+  // code et cartes de démonstration, « Fiche de démonstration », joueurs simulés des classements. La même règle existe côté
+  // serveur pour la version réelle : outils/somabay/firebase (règles « production »).
+  SB.TEST = W.SB_TEST === true;
+  SB.INSCRIPTION = SB.TEST; // version réelle : inscriptions fermées tant que l'envoi des SMS n'existe pas
   SB.MULTI = !!W.SB_MULTI; // variante multijoueur (Firebase) ou version de secours
   SB.JETONS = 10000;
   SB.FIN_COMPETITION = 'la fin de la compétition (finale nationale, octobre 2027)';
@@ -21,13 +27,13 @@
   ];
   SB.EGYPTE = { titre: 'Finale internationale en Égypte', quand: 'Décembre 2027', txt: 'À Somabay, en Égypte. Les 2 premiers de la finale nationale y sont invités, après vérification de leur identité.' };
   // Cartes LeClub Golf de démonstration (site de test) : numéro -> golf de rattachement et date de fin de validité
-  SB.CARTES = {
+  SB.CARTES = !SB.TEST ? {} : {
     '10010001': { golf: 'sb-ugolf-mionnay', fin: '2027-12-31' },
     '10010002': { golf: 'sb-golf-bourbon-la-reunion', fin: '2027-12-31' },
     '10010003': { golf: 'sb-golf-de-saint-cast-cote-demeraude', fin: '2027-06-30' },
     '10010004': { golf: 'sb-golf-de-belle-dune', fin: '2026-10-31' }
   };
-  SB.CODE_TEST = '123456';
+  SB.CODE_TEST = SB.TEST ? '123456' : '';
 
   // ---------- liste des golfs ----------
   var G = W.SB_GOLFS || { regions: [], finales: {}, nationale: '', golfs: [] };
@@ -42,22 +48,27 @@
     idx: [7, 11, 17, 3, 1, 9, 15, 5, 13, 8, 18, 4, 2, 10, 12, 16, 6, 14] };
   SB.DEMO = DEMO;
   SB.fiche = function (id) { var f = (W.SB_FICHES || {})[id]; return f && Array.isArray(f.pars) && f.pars.length === 18 ? f : null; };
-  SB.courses = function () {
+  SB.courses = function () { // distances en mètres
     var out = {};
     G.golfs.forEach(function (g) {
       var f = SB.fiche(g.id); var d = f || DEMO; var m = d.m || (d.yards ? d.yards.map(function (y) { return Math.round(y * 0.9144); }) : DEMO.m);
       var role = g.id === G.nationale ? 'Parcours de la finale nationale. ' : (SB.estFinale(g.id) ? 'Parcours de la finale régionale ' + g.region + '. ' : '');
       out[g.id] = { id: g.id, name: g.nom, short: g.nom.replace(/^(Golf (Club )?(de |du |des |d’|d')?)/, '').trim() || g.nom, place: g.ville + ' (' + g.cp + ') · ' + g.region, country: 'France',
-        tee: f ? (f.tee || 'fiche du parcours') : 'fiche de démonstration', plays: 0, status: 'ok', pars: d.pars.slice(), m: m.slice(), idx: (d.idx || DEMO.idx).slice(), names: Array(18).fill(''),
-        demoDist: !f, sb: true, tip: role + (f ? 'Fiche réelle du parcours.' : 'Fiche de démonstration (par 72) en attendant la vraie fiche du parcours.') };
+        tee: f ? (f.tee || 'fiche du parcours') : (SB.TEST ? 'fiche de démonstration' : ''), plays: 0, status: 'ok', pars: d.pars.slice(), m: m.slice(), idx: (d.idx || DEMO.idx).slice(), names: Array(18).fill(''),
+        demoDist: !f, sb: true, unit: 'm', tip: (role + (!SB.TEST ? '' : (f ? 'Fiche réelle du parcours.' : 'Fiche de démonstration (par 72) en attendant la vraie fiche du parcours.'))).trim() };
     });
     return out;
   };
   W.SB_COURSES = SB.courses();
+  // distances affichées, toujours en mètres : la vraie fiche, ou la fiche de démonstration sur le site de test. Jamais de distance inventée dans la version réelle
+  SB.distances = function (id) { var c = W.SB_COURSES[id]; return !!(c && (!c.demoDist || SB.TEST)); };
+  SB.metres = function (id, n) { return SB.distances(id) ? n + ' m' : ''; };
 
   // ---------- heure de Paris ----------
   SB.heureParis = function (d) { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(d || new Date()).replace(':', ' h ') + ' (heure de Paris)'; } catch (e) { return ''; } };
-  SB.dateParis = function (d) { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(d || new Date()); } catch (e) { return ''; } };
+  // place en fin de partie : « 1er », « 2e », et « T2 » en cas d'égalité
+  SB.placeTxt = function (p) { p = String(p); return /^\d+$/.test(p) ? p + (p === '1' ? 'er' : 'e') : p; };
+  SB.dateParis = function (d) { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(d || new Date()).replace(/^1 /, '1er '); } catch (e) { return ''; } };
   SB.dateCourte = function (iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
 
   // ---------- compte du joueur ----------
@@ -67,9 +78,52 @@
   SB.compte = function () { var c = get(CK); if (!(c && c.h && c.region)) { return null; } try { var p = localStorage.getItem('greencut.pseudo'); if (p) { c.pseudo = p; } } catch (e) { /* stockage */ } return c; };
   SB.enregistrer = function (c) { put(CK, c); try { localStorage.setItem('greencut.pseudo', c.pseudo); } catch (e) { /* stockage */ } return c; };
   SB.deconnecter = function () { try { localStorage.removeItem(CK); } catch (e) { /* stockage */ } };
+  // parcours montré à la table quand aucun n'est choisi : celui de la finale de ma région (jamais un parcours de Greencut)
+  SB.parcoursDefaut = function () { var c = SB.compte(); return (c && SB.finales[c.region]) || SB.nationale || (SB.golfs[0] || {}).id; };
+  // marques de balles proposées. Une marque enregistrée qui n'y est plus n'est pas remplacée : le joueur en choisit une autre
+  SB.MARQUES = ['Titleist', 'Callaway', 'TaylorMade', 'Srixon', 'Bridgestone'];
+  SB.marque = function (m) { return SB.MARQUES.indexOf(m) >= 0 ? m.toUpperCase() : '—'; };
+  SB.marqueARefaire = function () { var p = get('greencut.profil'); return !!(p && p.club && SB.MARQUES.indexOf(p.club) < 0); };
+  SB.MARQUE_TXT = 'Votre marque de balle n’est plus proposée : choisissez-en une autre.';
+  // le modèle suit la marque : un seul modèle proposé par marque. Un ancien profil mal assorti est gardé, avec un message pour choisir de nouveau
+  SB.MODELES = { Titleist: ['Pro V1'], Callaway: ['Chrome Tour'], TaylorMade: ['TP5'], Srixon: ['Z-Star'], Bridgestone: ['Tour B'] };
+  SB.modeles = function (m) { return SB.MODELES[m] || []; };
+  SB.malAssorti = function (m, b) { return SB.MARQUES.indexOf(m) >= 0 && !!b && SB.modeles(m).indexOf(b) < 0; };
+  SB.modeleARefaire = function () { var p = get('greencut.profil'); return !!(p && SB.malAssorti(p.club, p.ball)); };
+  SB.MODELE_TXT = 'Votre modèle de balle ne va pas avec votre marque : choisissez de nouveau.';
+  // golf montré dans le Leaderboard : mon golf de rattachement (carte LeClub Golf) ou, sans carte, ma région ; même règle pour les vrais joueurs
+  SB.monGolf = function () { var c = SB.compte() || {}; var g = c.golf ? SB.golf(c.golf) : null; return g ? g.nom : (c.region || 'Ma région'); };
+  // golf des joueurs simulés : qualification et finale régionale, des golfs de la région de la table ; finale nationale, des golfs de régions
+  // différentes ; Practice, des golfs du réseau. Il dépend seulement du code de la table et du pseudo : le même sur tous les appareils, toute la partie
+  var CLUBS_SIM = ['sb-ugolf-rosny-sous-bois', 'sb-le-golf-national', 'sb-ugolf-mionnay', 'sb-golf-pga-france-du-vaudreuil', 'sb-golf-bluegreen-saint-quentin-en-yvelines', 'sb-le-golf-national', 'sb-ugolf-rosny-sous-bois'];
+  var NOMS_SIM = ['Fairway_Fox', 'BirdieBandit', 'Dune_Queen', 'Sunset_Sam', 'Caddy_Kid', 'Links_Lou', 'Mulligan_Max']; // mêmes pseudos que le moteur (engine.js, multiplayer.js)
+  var graine = function (t) { var h = 2166136261; t = String(t); for (var i = 0; i < t.length; i++) { h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; } return h; };
+  var melange = function (L, cle) { return L.map(function (x, i) { return [graine(cle + '|' + (x.id || x) + '|' + i), i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); };
+  // genre : 'region' (region donnée), 'national' ou 'practice' ; cle : la même sur tous les appareils de la table
+  SB.golfSimule = function (nom, i, T) {
+    var n = NOMS_SIM.indexOf(nom); if (n < 0) { n = nom ? graine(nom) % 7 : (i - 1) % 7; } var g = null; T = T || {};
+    if (T.genre === 'region') { var G = melange(SB.Q.golfsRegion(T.region), T.cle); g = G[n % (G.length || 1)]; }
+    else if (T.genre === 'national') { var R = melange(SB.regions, T.cle); g = melange(SB.Q.golfsRegion(R[n % R.length]), T.cle)[0]; }
+    return g || SB.golf(CLUBS_SIM[n]);
+  };
+  // la table ouverte sur cet appareil : finale nationale, finale régionale, qualification ou Practice
+  SB.genreTable = function (inst) {
+    var X = [[SB.N, 'national'], [SB.F, 'region']]; var code = (/[?&]mp=([A-Z0-9]{5})/.exec(location.search || '') || [])[1] || '';
+    for (var i = 0; i < 2; i++) { var F = X[i][0]; if (F && F.table) { var c = F.reg.cartes().filter(function (k) { return k.id === F.table; })[0]; var g = c && SB.golf(c.golf); if (g) { return { genre: X[i][1], region: g.region, cle: c.tb || c.id }; } } }
+    var m = SB.Q && SB.Q.enCours && SB.Q.enCours(inst && inst.state, inst); var q = m && SB.golf(m.golf); if (q) { return { genre: 'region', region: q.region, cle: m.code || m.debut }; }
+    return { genre: 'practice', cle: code };
+  };
+  SB.golfAdverse = function (i, nom, vrai, inst) {
+    // un autre appareil de la table ne sait pas toujours qui est un vrai joueur : tout pseudo qui n'est pas celui d'un joueur simulé est un vrai joueur (jamais de golf inventé)
+    vrai = vrai || (!!nom && NOMS_SIM.indexOf(nom) < 0) || !!(inst && inst._mpReal && inst._mpReal.some(function (r) { return r.name === nom; }));
+    if (!vrai) { var s = SB.golfSimule(nom, i, SB.genreTable(inst)); return s ? s.nom : '–'; }
+    var t = null; if (SB.L && SB.L.reels) { SB.regions.some(function (r) { t = SB.L.reels(r).filter(function (j) { return j.pseudo === nom; })[0]; return !!t; }); }
+    if (!t) { return '–'; } var g = t.golf ? SB.golf(t.golf) : null; return g ? g.nom : (t.region || '–');
+  };
   // S10 : bouton TEST « Nouvelle inscription » (accueil). L'appareil repart de zéro : compte et cartes de qualification retirés
   // de l'appareil (les cartes de finale sont déjà rangées par compte), nouvel identifiant en ligne. Rien n'est effacé dans la base.
   SB.reinscrire = function () {
+    if (!SB.TEST) { return; }
     SB.deconnecter();
     ['sb.cartes', 'sb.qualif', 'sb.finaleTable', 'sb.nationaleTable', 'greencut.partie', 'greencut.abandon', 'greencut.uid'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* stockage */ } });
     // 06 39 98 xx xx : numéros réservés à la fiction, attribués à personne
@@ -135,7 +189,7 @@
   var file = (location.pathname.split('/').pop() || '').replace(/\.html$/, '').replace(/\.dc$/, '');
   SB.PAGE = file;
   var LIBRES = ['', 'index', 'Ouverture', 'OuvertureMobile', 'OuvertureMobilePaysage', 'Inscription', 'Reglement'];
-  if (LIBRES.indexOf(file) < 0 && !SB.compte() && !/[?&]sbtest=libre/.test(location.search)) { location.replace('OuvertureMobile.html'); }
+  if (LIBRES.indexOf(file) < 0 && !SB.compte() && !(SB.TEST && /[?&]sbtest=libre/.test(location.search))) { location.replace('OuvertureMobile.html'); }
   SB.lien = function (k) {
     return { accueil: 'Accueil.html', practice: 'Practice.html', qualif: 'Qualifications.html', finale: 'Finale.html', nationale: 'Nationale.html', classement: 'Classement.html', reglement: 'Reglement.html', apprendre: 'ParcoursMobile.html',
       profil: 'TableMobile.html?go=profil&from=mode', favoris: 'TableMobile.html?go=profil&tab=fav&from=mode', table: 'TableMobile.html', salon: 'SalonMobile.html?m=create' }[k] || 'Accueil.html';
@@ -173,6 +227,9 @@
     [/(\d[\d\u00a0\u202f ]*) points de jetons/g, '$1 jetons'],
     [/(\d+) points? à cocher/g, function (m, n) { return n + (n === '1' ? ' élément' : ' éléments') + ' à cocher'; }],
     [/Points cochés/g, 'Éléments cochés'], [/un point vous paraît flou/g, 'un élément vous paraît flou'], [/les points ci-dessus/g, 'les éléments ci-dessus'],
+    // S15 : « Leaderboard » = les scores des joueurs de la table ; « Classement » = la compétition (qualifications et finales)
+    [/Classement projeté/g, 'Leaderboard'], [/classement provisoire : bonus projeté/g, 'scores provisoires : bonus projeté'], [/Voir le classement final/g, 'Voir le Leaderboard final'],
+    [/votre carte de score et le classement/g, 'votre carte de score et le Leaderboard'], [/votre carte de score et votre classement/g, 'votre carte de score et votre place au Leaderboard'], [/\(carte de score et classement\)/g, '(carte de score et Leaderboard)'],
     // dernier filet : pts -> jetons
     [new RegExp('(\\d' + NBSP + '*?)[\\s\u00a0\u202f]*pts\\b', 'g'), '$1 jetons'], [/\bpts\b/g, 'jetons'], [/\bpt\b/g, 'jeton']
   ];
@@ -185,10 +242,14 @@
   };
   // S12, point 8 : « tour 4 », « 4 tours » et une heure (« 18 h 30 ») ne sont jamais coupés en fin de ligne
   var UNI = /\d+ (?:derniers )?tours?(?![\wà-ÿ])|(?:tours?|Tours?|TOURS?) \d+|\d{1,2} h(?: \d{2}(?!\d))?(?![\wà-ÿ])/g;
+  // S15 : apostrophes courbes (’) dans tous les textes affichés ; les données enregistrées (« Provence-Alpes-Côte d'Azur ») ne changent pas
+  var APO = /([A-Za-zÀ-ÿ])'(?=[A-Za-zÀ-ÿ0-9«])/g;
+  SB.apos = function (t) { return typeof t === 'string' && t.indexOf('\'') >= 0 ? t.replace(APO, '$1’') : t; };
   SB.uni = function (t) { return typeof t === 'string' ? t.replace(UNI, function (m) { return m.replace(/ /g, '\u00a0'); }) : t; };
   // pages de texte : ces mots sont mis dans <span class="sb-uni"> (le texte lui-même ne change pas), y compris dans ce qui s'affiche ensuite
   var uniNoeud = function (n) {
-    var p = n.parentElement; if (!p || p.closest('script,style,textarea,option,title,.sb-uni')) { return; }
+    var p = n.parentElement; if (!p || p.closest('script,style,textarea')) { return; } var ap = SB.apos(n.data); if (ap !== n.data) { n.data = ap; }
+    if (p.closest('option,title,.sb-uni')) { return; }
     UNI.lastIndex = 0; if (!UNI.test(n.data)) { return; } UNI.lastIndex = 0;
     if (/flex|grid/.test(W.getComputedStyle(p).display)) { n.data = SB.uni(n.data); return; } // un <span> y deviendrait une colonne
     var f = document.createDocumentFragment(); var i = 0;
@@ -206,11 +267,11 @@
   // toutes les valeurs d'un écran (listes et fiches comprises), recopiées sans toucher l'état du jeu
   SB.nettoie = function (v, d) {
     d = d || 0;
-    if (typeof v === 'string') { return SB.uni(SB.reecrire(v)); }
+    if (typeof v === 'string') { return SB.uni(SB.apos(SB.reecrire(v))); }
     if (!v || typeof v !== 'object' || d > 5 || v.nodeType) { return v; }
     if (Array.isArray(v)) { return v.map(function (x) { return SB.nettoie(x, d + 1); }); }
     if (Object.getPrototypeOf(v) !== Object.prototype) { return v; }
-    var o = {}; Object.keys(v).forEach(function (k) { o[k] = typeof v[k] === 'function' ? v[k] : SB.nettoie(v[k], d + 1); }); return o;
+    var o = {}; Object.keys(v).forEach(function (k) { o[k] = typeof v[k] === 'function' || k === 'pseudo' ? v[k] : SB.nettoie(v[k], d + 1); }); return o;
   };
   // pages de jeu reprises de Greencut (table, Apprendre, ouverture) : chaque affichage passe par le dictionnaire
   (function () {
@@ -227,11 +288,14 @@
       Object.defineProperty(W, 'GCMount', { configurable: true, enumerable: true, get: function () { return mount; }, set: function (f) { mount = typeof f === 'function' ? pose(f) : f; } });
     }
   })();
+  // partie en cours : ni avant le départ, ni terminée, ni quittée, ni interrompue
+  var enPartie = function (k) { return !!(k.h && !k.gate && !k.quit && !k.mpStop && !(k.h.hole >= 18 && k.h.phase === 'done')); };
   function patchView(v) {
     if (!v || typeof v !== 'object') { return v; }
+    if (SB.horsPartie) { var hp = !!(this && this.state && this.state.screen === 'profil'); if (hp) { v.navDisp = 'none'; } setTimeout(function () { SB.siteProfil(hp); }, 0); }
     var c = SB.compte() || {}; var g = c.golf ? SB.golf(c.golf) : null; var k = this && this.state ? this.state : {};
     // les textes passent ensuite par SB.nettoie (dictionnaire), après les remplacements ci-dessous
-    v.modeBadge = 'PRACTICE'; v.sbEtqOn = false; v.sbEtq = ''; v.modeCls = 'classicmode'; v.tourOn = false; v.leagueOn = false; v.lowFunds = false; if ('leagueTitle' in v) { v.leagueTitle = 'Classement de la partie'; }
+    v.modeBadge = 'PRACTICE'; v.sbEtqOn = false; v.sbEtq = ''; v.modeCls = 'classicmode'; v.tourOn = false; v.leagueOn = false; v.lowFunds = false; if ('leagueTitle' in v) { v.leagueTitle = 'Leaderboard'; }
     v.tourHref = SB.lien('accueil'); v.tourBackLbl = 'Mon parcours vers l’Égypte'; v.leagueHref = SB.lien('practice');
     v.classicHref = SB.lien('practice'); v.modeHref = SB.lien('accueil');
     if (k.gate && !k.quit && !(k.h && k.h.hole >= 18 && k.h.phase === 'done' && k.games > 1)) { v.gateTitle = k.fresh ? TXT.gateTitle : v.gateTitle; if (k.fresh) { v.gateIntro = TXT.gateIntro; } }
@@ -239,7 +303,10 @@
     if (typeof v.gateTxt === 'string' && /pts|fees|solde/i.test(v.gateTxt)) { v.gateTxt = ''; }
     if (v.quitTour && !k.tour && typeof v.quitTourTxt === 'string') { v.quitTourTxt = TXT.quit; }
     if (k.gate && k.fresh && typeof v.startLabel === 'string') { v.startLabel = TXT.start; }
-    v.golfName = g ? g.nom : (c.region || 'Ma région');
+    v.golfName = SB.monGolf(); var cid = this && this.crs ? this.crs().id : ''; var dist = SB.distances(cid);
+    v.sbDist = dist && v.yds ? v.yds + ' m · ' : ''; v.sbDistL = dist ? 'table-row' : 'none'; v.sbDistG = dist ? 'grid' : 'none';
+    if (k.club && SB.MARQUES.indexOf(k.club) < 0) { v.club = 'À CHOISIR'; v.sbMarqueOn = true; } else { v.sbMarqueOn = false; } v.sbMarqueTxt = SB.MARQUE_TXT;
+    v.sbModeleOn = v.sbMarqueOn || SB.malAssorti(k.club, k.ball); v.sbModeleTxt = v.sbMarqueOn ? 'Choisissez d’abord votre marque de balle.' : SB.MODELE_TXT;
     v.sbPseudo = c.pseudo || ''; v.sbRegion = c.region || ''; v.sbHasGolf = !!g; v.sbNoGolf = !g; v.sbGolf = g ? g.nom + ' · ' + g.ville : '';
     v.sbRegionNote = 'Région bloquée jusqu’à ' + SB.FIN_COMPETITION + '. ' + (g ? 'Elle vient de votre carte LeClub Golf.' : 'Vous l’avez choisie à l’inscription.');
     v.sbCarte = c.carte ? 'Carte LeClub Golf n° ' + SB.carteTexte(c.carte.num) + (c.carte.expiree ? ' · expirée le ' + SB.dateCourte(c.carte.fin) + ' : vous continuez sans changement (région et golf gardés).' : ' · valable jusqu’au ' + SB.dateCourte(c.carte.fin) + '.') : 'Pas de carte LeClub Golf : le jeu est gratuit et ouvert à tous.';
@@ -247,13 +314,24 @@
     v.sbExp = function () { var x = SB.compte(); if (x && x.carte) { x.carte.expiree = true; SB.enregistrer(x); } try { this.setState({ sbTick: Date.now() }); } catch (e) { /* rien */ } }.bind(this);
     v.favSentence = typeof v.favSentence === 'string' ? v.favSentence : v.favSentence;
     v.sbReplayLbl = 'Rejouer une partie';
+    v.sbQuitT = 'Quitter la partie ?';
     // carte de qualification (qualif.js) : badge, textes de départ, d'abandon et de fin de carte
     if (SB.Q && SB.Q.vue) { v = SB.Q.vue(this, v) || v; }
     // carte de finale régionale (finale.js, S09) ou nationale (nationale.js, S12)
     if (SB.F && SB.F.vue) { v = SB.F.vue(this, v) || v; }
     if (SB.N && SB.N.vue) { v = SB.N.vue(this, v) || v; }
+    // S15 : en-tête simple de la table sur ordinateur (le mobile garde le sien)
+    var mo = String(v.roundName || ''); v.sbMoment = mo.charAt(0) + mo.slice(1).toLowerCase(); v.sbTrouOn = k.screen === 'table'; v.sbRetour = k.screen !== 'table';
+    v.sbCarteCls = k.screen === 'card' ? 'on' : ''; v.sbBoardCls = k.screen === 'board' ? 'on' : ''; v.sbSon = k.soundOn === false ? 'Son coupé' : 'Son'; v.sbSonOn = String(k.soundOn !== false); v.sbTrouX = String(!!k.showHole);
+    // téléphone : « Retour à la table » pendant une partie ; sans partie en cours, la barre du bas du site
+    var moi = this; var joue = enPartie(k); v.sbRetourM = k.screen !== 'table' && joue;
+    if (v.openMenu) { v.openMenu = function () { SB.menuTable(moi, [].filter.call(document.querySelectorAll('.mob [aria-label="Menu"]'), function (x) { return x.getClientRects().length; })[0], true); }; if (!SB.horsPartie) { var bas = k.screen !== 'table' && !joue && !k.sheet; setTimeout(function () { SB.barreTable(bas); }, 0); } }
+    v.sbMenu = function (ev) { SB.menuTable(moi, ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget : document.querySelector('.sb-dh .sb-dm')); };
+    v.sbAide = function () { if (k.screen !== 'table') { v.goTable(); } if (v.openTuto) { v.openTuto(); } };
     return v;
   }
+  // S15 : quitter pendant une carte de compétition. Joueur sans jetons : ce n'est pas un abandon (le score est enregistré), le titre habituel reste
+  SB.quitterCarte = function (v) { if (!v.quitTour) { return; } v.sbQuitT = 'Abandonner cette carte ?'; v.hasLeave = true; v.leaveNote = 'Vous allez quitter la table : cette carte ne pourra pas être reprise.'; v.quitBtnLbl = 'Abandonner cette carte'; };
   // S09 (décision 21, point A) : pendant une carte, l'écran du téléphone ne se met pas en veille tout seul (si le navigateur le permet).
   // Somabay seulement pour l'instant : le code commun avec Greencut n'est pas touché.
   var verrou = null; var veut = false;
@@ -304,7 +382,7 @@
   SB.MENU = [
     ['accueil', 'Mon parcours vers l’Égypte', 'Mon statut, mes cartes, les 4 étapes'],
     ['practice', 'Practice', 'Parties libres pour découvrir la table'],
-    ['qualif', 'Qualifications', 'Jouer une carte de qualification'],
+    ['qualif', 'Qualifications', 'Jouer ma carte de qualification'],
     ['finale', 'Finale régionale', 'Mes cartes de finale, le tour du jour'],
     ['nationale', 'Finale nationale', 'Au Golf de Belle Dune, 4 tours'],
     ['classement', 'Classement', 'Qualifications, finales régionales, finale nationale'],
@@ -317,27 +395,124 @@
     return '<footer class="sb-pied"><p><b>' + SB.NOM + '</b> et <b>' + SB.ORGA + '</b></p><p><a href="' + SB.LIENS.leclub + '" target="_blank" rel="noopener">leclub-golf.com</a> · <a href="' + SB.LIENS.somabay + '" target="_blank" rel="noopener">somabaygolf.com</a></p>' +
       '<p class="sb-mu">Jeu en ligne gratuit et ouvert à tous, avec ou sans carte LeClub Golf.</p></footer>';
   };
+  // ---------- S15 : navigation toujours visible (décision 24) ----------
+  var DESSINS = { maison: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', drapeau: 'M6 21V3l11 5-9 4M3 21h8', barres: 'M4 20v-7h4v7M10 20V5h4v15M16 20v-10h4v10', etoile: 'M12 3l2.7 6 6.3.6-4.8 4.2 1.5 6.4L12 16.8 6.3 20.2l1.5-6.4L3 9.6 9.3 9z', jouer: 'M8 5l11 7-11 7z', menu: 'M4 7h16M4 12h16M4 17h16',
+    encore: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5', coupe: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8', descend: 'M6 6l6 6 6-6M6 13l6 6 6-6',
+    'continue': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12.2l2.8 2.8L16 9.5' };
+  SB.icone = function (k, n) { return '<svg viewBox="0 0 24 24" width="' + (n || 24) + '" height="' + (n || 24) + '" fill="' + (k === 'jouer' ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + DESSINS[k] + '"/></svg>'; };
+  // finale que le joueur joue encore : son tour est ouvert ou entre deux tours, et il n'est ni éliminé ni hors du cut
+  var enJeu = function (X) { if (!X || !X.pret()) { return false; } var ph = X.etat().phase; if (ph !== 'tour' && ph !== 'pause') { return false; } var M = X.moi(); return !!(M && M.r && !M.r.hors && M.r.st !== 'a'); };
+  // où mène « Jouer » : qualifications ouvertes ; finale que je joue encore ; sinon le Practice
+  SB.jouer = function () { try { if (SB.Q && SB.Q.etat() === 'ouvert') { return 'qualif'; } if (enJeu(SB.N)) { return 'nationale'; } if (enJeu(SB.F)) { return 'finale'; } } catch (e) { /* page sans calendrier */ } return 'practice'; };
+  // étape montrée dans l'en-tête de l'ordinateur : les qualifications, puis la finale régionale, puis la finale nationale
+  SB.etapeNav = function () { try { if (SB.Q && SB.Q.etat() === 'clos') { return SB.N && SB.N.pret() ? 'nationale' : 'finale'; } } catch (e) { /* rien */ } return 'qualif'; };
+  var NOMS = { accueil: 'Mon parcours', qualif: 'Qualifications', finale: 'Finale régionale', nationale: 'Finale nationale', classement: 'Classement', practice: 'Practice', favoris: 'Favoris' };
+  var PAGES = { Accueil: 'accueil', Practice: 'practice', Qualifications: 'qualif', Finale: 'finale', Nationale: 'nationale', Classement: 'classement', Reglement: 'reglement' };
+  var ici = function () { return PAGES[file] || (/[?&]tab=fav/.test(location.search) ? 'favoris' : 'profil'); };
+  SB.nav = { maj: function () { var u = SB.lien(SB.jouer()); [].forEach.call(document.querySelectorAll('[data-jouer]'), function (a) { if (a.getAttribute('href') !== u) { a.setAttribute('href', u); } }); } };
+  // panneau de droite (menu ☰), le même sur les pages du site et à la table de l'ordinateur
+  SB.tiroir = function (btn, contenu) {
+    var box = document.createElement('div'); box.className = 'gm-box'; var fond = [].filter.call(document.body.children, function (x) { return !/^(SCRIPT|STYLE)$/.test(x.tagName) && !x.inert; });
+    box.innerHTML = '<div class="gm-scrim"></div><nav class="gm" aria-label="Menu général"><div class="gm-h"><b>Menu</b><button class="gm-x" type="button" aria-label="Fermer le menu">✕</button></div>' + contenu + '</nav>';
+    var touche = function (e) { if (e.key === 'Escape') { fermer(); } };
+    var fermer = function () { if (!box) { return; } box.remove(); box = null; fond.forEach(function (x) { x.inert = false; }); removeEventListener('keydown', touche); if (btn && btn.isConnected) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); } };
+    fond.forEach(function (x) { x.inert = true; }); document.body.appendChild(box); if (btn) { btn.setAttribute('aria-expanded', 'true'); } addEventListener('keydown', touche);
+    box.querySelector('.gm-scrim').onclick = fermer; box.querySelector('.gm-x').onclick = fermer; box.querySelector('.gm-x').focus();
+    return { box: box, fermer: fermer };
+  };
+  var menuSite = function (btn) {
+    var p = ici(); var on = function (k) { return k === p; };
+    SB.tiroir(btn, '<div class="gm-l">' + SB.MENU.map(function (m) { return '<a class="gm-i' + (on(m[0]) ? ' on' : '') + '" href="' + SB.lien(m[0]) + '"' + (on(m[0]) ? ' aria-current="page"' : '') + '><b>' + m[1] + '</b><small>' + (m[0] === 'favoris' ? SB.favLigne() : m[2]) + '</small></a>'; }).join('') + '</div><div class="gm-pied">' + SB.pied() + '</div>');
+  };
+  // clavier ouvert (téléphone) : la barre du bas et « ma ligne » s'effacent, puis reviennent
+  var clavier = function () {
+    var vv = W.visualViewport; var haut = vv ? vv.height : 0; var reduit = false; var att = 0; var pose = function (oui) { clearTimeout(att); document.body.classList.toggle('sb-clavier', oui); };
+    var champ = function (x) { return !!(x && (x.tagName === 'TEXTAREA' || (x.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit)$/.test(x.type)))); };
+    addEventListener('focusin', function (e) { if (champ(e.target)) { reduit = false; haut = vv ? vv.height : 0; pose(true); } }); 
+    // la barre revient un peu après : sinon elle passerait sous le doigt qui touche un bouton, et le toucher serait perdu
+    addEventListener('focusout', function () { clearTimeout(att); att = setTimeout(function () { pose(false); }, 400); });
+    if (vv) { vv.addEventListener('resize', function () { if (!champ(document.activeElement)) { return; } if (vv.height < haut - 100) { reduit = true; pose(true); } else if (reduit) { reduit = false; pose(false); } }); }
+  };
+  // barre du bas (téléphone)
+  var barreBas = function () {
+    var p = ici(); var j = SB.jouer(); var cour = function (k) { return k === p ? ' class="on" aria-current="page"' : ''; };
+    var b = document.createElement('nav'); b.className = 'sb-barre'; b.setAttribute('aria-label', 'Accès rapide');
+    b.innerHTML = [['accueil', 'Mon parcours', 'maison'], ['practice', 'Practice', 'drapeau'], ['', 'Jouer', 'jouer'], ['classement', 'Classement', 'barres'], ['favoris', 'Favoris', 'etoile']].map(function (x) {
+      return x[0] ? '<a href="' + SB.lien(x[0]) + '"' + cour(x[0]) + '>' + SB.icone(x[2]) + '<span>' + x[1] + '</span></a>' : '<a class="j" data-jouer href="' + SB.lien(j) + '"' + (j === p && p !== 'practice' ? ' aria-current="page"' : '') + '><i>' + SB.icone('jouer', 26) + '</i><span>Jouer</span></a>'; }).join('');
+    document.body.appendChild(b); return b;
+  };
+  // à la table, sans partie en cours : la barre du bas sous Carte de score, Leaderboard et Mon profil
+  var barreT = null;
+  SB.barreTable = function (oui) {
+    if (!document.body || (!oui && !barreT)) { return; } if (oui && !barreT) { if (!SB.compte()) { return; } barreT = barreBas(); [].forEach.call(barreT.querySelectorAll('.on'), function (a) { a.classList.remove('on'); a.removeAttribute('aria-current'); }); clavier(); }
+    barreT.hidden = !oui; document.body.classList.toggle('sb-barre-t', !!oui);
+  };
+  // en-tête du site et barre du bas ; rend l'en-tête
+  SB.habiller = function (c) {
+    var p = ici(); var et = SB.etapeNav(); var h = document.createElement('header'); h.className = 'sb-tete'; var cour = function (k) { return k === p ? ' class="on" aria-current="page"' : ''; };
+    h.innerHTML = '<div class="sb-tete-i"><a class="sb-nom" href="' + (c ? SB.lien('accueil') : 'OuvertureMobile.html') + '">' + SB.NOM + '</a>' +
+      (c ? '<nav class="sb-nav" aria-label="Pages principales">' + ['accueil', et, 'classement', 'practice', 'favoris'].map(function (k) { return '<a href="' + SB.lien(k) + '"' + cour(k) + '>' + NOMS[k] + '</a>'; }).join('') + '</nav><a class="btn sb-jouer" data-jouer href="' + SB.lien('practice') + '">Jouer</a>' +
+        '<a class="sb-moi" href="' + SB.lien('profil') + '" aria-label="Mon profil : ' + esc(c.pseudo) + ', ' + esc(c.region) + '"' + (p === 'profil' ? ' aria-current="page"' : '') + '><span class="av">' + esc(SB.initiales(c.pseudo)) + '</span></a>' +
+        '<button class="mnb" type="button" aria-label="Ouvrir le menu général" title="Menu" aria-expanded="false">' + SB.icone('menu', 22) + '</button>' : '') + '</div>';
+    document.body.insertBefore(h, document.body.firstChild); if (!c) { return h; }
+    barreBas(c); document.body.classList.add('sb-nav-ici'); h.querySelector('.mnb').onclick = function () { menuSite(this); }; clavier(); SB.nav.maj();
+    [].forEach.call(document.querySelectorAll('[data-jouer]'), function (a) { a.addEventListener('click', function () { SB.nav.maj(); }); }); // l'étape a pu changer depuis l'ouverture de la page
+    return h;
+  };
   SB.cadre = function (o) {
     o = o || {}; var c = SB.compte(); var root = document.getElementById('sb-app') || document.body;
-    var h = document.createElement('header'); h.className = 'sb-tete';
-    h.innerHTML = '<a class="sb-nom" href="' + (c ? SB.lien('accueil') : 'OuvertureMobile.html') + '">' + SB.NOM + '</a>' +
-      (c ? '<a class="sb-moi" href="' + SB.lien('profil') + '" aria-label="Mon profil : ' + esc(c.pseudo) + '"><span class="av">' + esc(SB.initiales(c.pseudo)) + '</span><span class="sb-moi-t"><b>' + esc(c.pseudo) + '</b><small>' + esc(c.region) + '</small></span></a>' +
-        '<button class="mnb" type="button" aria-label="Ouvrir le menu général" title="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' : '');
-    root.insertBefore(h, root.firstChild); SB.uniPage();
+    SB.habiller(o.nav === false ? null : c); SB.uniPage();
+    // S15 : horloge de test réglée : la date du jeu est écrite en une ligne, en haut de chaque page
+    if (c && SB.Q && SB.Q.horloge().k !== 'reel') { var m = root.querySelector('main'); if (m) { m.insertAdjacentHTML('afterbegin', '<p class="sb-date" role="note"><b>TEST</b> · ' + esc(SB.Q.jourHeure(SB.Q.maintenant())) + '</p>'); } }
     if (o.pied !== false) { root.insertAdjacentHTML('beforeend', SB.pied()); }
-    if (!c) { return; }
-    var btn = h.querySelector('.mnb'); var box = null;
-    var close = function () { if (box) { box.remove(); box = null; btn.setAttribute('aria-expanded', 'false'); } };
-    btn.onclick = function () {
-      if (box) { close(); return; }
-      box = document.createElement('div');
-      box.innerHTML = '<div class="gm-scrim"></div><nav class="gm" aria-label="Menu général"><div class="gm-h"><b>Menu</b><button class="gm-x" type="button" aria-label="Fermer le menu">✕</button></div>' +
-        '<div class="gm-l">' + SB.MENU.map(function (m) { var on = SB.lien(m[0]).split('?')[0].replace('.html', '') === file && m[0] !== 'favoris' && m[0] !== 'profil'; return '<a class="gm-i' + (on ? ' on' : '') + '" href="' + SB.lien(m[0]) + '"' + (on ? ' aria-current="page"' : '') + '><b>' + m[1] + '</b><small>' + (m[0] === 'favoris' ? SB.favLigne() : m[2]) + '</small></a>'; }).join('') + '</div>' +
-        '<div class="gm-pied">' + SB.pied() + '</div></nav>';
-      document.body.appendChild(box); btn.setAttribute('aria-expanded', 'true');
-      box.querySelector('.gm-scrim').onclick = close; box.querySelector('.gm-x').onclick = close;
-    };
-    addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
   };
+  // « Mon profil » et « Favoris » ouverts depuis le site (jamais pendant une partie) : ces écrans sont dans la page de la table
+  var HORS = /^(TableMobile|TableMobilePaysage|Prototype)$/.test(file) && /[?&]go=profil/.test(location.search) && /[?&]from=mode/.test(location.search); var tete = null;
+  SB.siteProfil = function (oui) {
+    if (!HORS || !document.body) { return; } if (oui && !tete) { tete = SB.habiller(SB.compte()); tete.classList.add('sb-fixe'); } if (tete) { document.body.classList.toggle('sb-site', !!oui); }
+  };
+  SB.horsPartie = HORS;
+  // téléphone : une liste simple ; tout en bas, séparés du reste, « Me coucher pour le reste de la partie » et « Quitter »
+  var menuMobile = function (inst, btn, carte, joue, quitter) {
+    var k = inst.state || {}; var v = inst.renderVals(); var on = function (s) { return k.screen === s && !(s === 'profil' && k.pTab) ? ' on' : ''; };
+    var li = function (id, t, u, x) { return (u ? '<a href="' + u + '" data-page="1"' : '<button type="button"') + ' class="gm-i' + (x || '') + '" id="' + id + '"><b>' + t + '</b></' + (u ? 'a' : 'button') + '>'; };
+    var son = function () { return inst.state.soundOn === false ? 'Son coupé' : 'Son activé'; };
+    var bas = (v.canFoldRest ? li('sbmCoucher', 'Me coucher pour le reste de la partie') : '') + quitter.replace(/<small>.*?<\/small>/, '');
+    var T = SB.tiroir(btn, '<div class="gm-l gm-mob">' + li('sbmTable', 'Retour à la table', '', on('table')) + li('sbmCarte', 'Carte de score', '', on('card')) + li('sbmBoard', 'Leaderboard', '', on('board')) + li('sbmRegles', 'Règles') +
+      '<div class="gm-i gm-son"><b id="sbmSonT">Son et volume</b><button type="button" id="sbmSon" aria-pressed="' + (k.soundOn !== false) + '">' + son() + '</button><input type="range" id="sbmVol" min="0" max="100" aria-label="Volume" value="' + esc(v.sndVol) + '"></div>' +
+      li('sbmProfil', 'Mon profil', '', on('profil')) + li('sbmFav', 'Mes favoris') + li('sbmParcours', 'Mon parcours vers l’Égypte', SB.lien('accueil')) + (carte ? '' : li('sbmGolf', 'Changer de parcours', SB.lien('practice'))) + '</div>' +
+      (bas ? '<div class="gm-l gm-mob gm-fin">' + bas + '</div>' : ''));
+    var g = function (i) { return T.box.querySelector('#' + i); }; var va = function (id, f) { if (g(id)) { g(id).onclick = function () { T.fermer(); f(inst.renderVals()); }; } };
+    va('sbmTable', function (w) { w.goTable(); }); va('sbmCarte', function (w) { w.goCard(); }); va('sbmBoard', function (w) { w.goBoard(); }); va('sbmRegles', function (w) { w.mOpenTuto(); });
+    va('sbmProfil', function (w) { w.mGoProfil(); }); va('sbmFav', function (w) { w.mGoFav(); }); va('sbmCoucher', function (w) { w.mFoldRest(); }); va('sbmQuitter', function (w) { w.mAskQuit(); });
+    g('sbmVol').oninput = function () { inst.renderVals().onVol({ target: this }); };
+    g('sbmSon').onclick = function () { inst.renderVals().toggleSound(); g('sbmSon').textContent = son(); g('sbmSon').setAttribute('aria-pressed', String(inst.state.soundOn !== false)); };
+    fermeAuDepart(T);
+  };
+  // S15 : menu ☰ de la table, sur ordinateur et sur téléphone (mob : liste simple, avec les boutons que l'en-tête du téléphone n'a pas). Les confirmations sont celles du jeu
+  SB.menuTable = function (inst, btn, mob) {
+    var k = inst.state || {}; var v = inst.renderVals(); var carte = !!((SB.Q && SB.Q.enCours(k, inst)) || (SB.F && SB.F.table) || (SB.N && SB.N.table));
+    var fini = !!(k.h && k.h.hole >= 18 && k.h.phase === 'done'); var joue = !k.gate && !k.quit && !k.mpAbd && !k.mpStop && !fini;
+    var sur = 'Une confirmation est demandée'; var li = function (id, a, b, u) { return (u ? '<a href="' + u + '" data-page="1"' : '<button type="button"') + ' class="gm-i" id="' + id + '"><b>' + a + '</b><small>' + b + '</small></' + (u ? 'a' : 'button') + '>'; };
+    var quitter = k.quit || !joue ? '' : li('sbmQuitter', carte ? 'Abandonner cette carte' : 'Quitter la partie', sur);
+    if (mob) { menuMobile(inst, btn, carte, joue, quitter); return; }
+    var T = SB.tiroir(btn, '<div class="gm-l">' + li('sbmProfil', 'Mon profil', 'La partie reste en cours') + li('sbmParcours', 'Mon parcours vers l’Égypte', joue ? sur : 'Mon statut, mes cartes, les étapes', SB.lien('accueil')) +
+      (carte ? '' : li('sbmGolf', 'Changer de parcours', joue ? sur : 'Retour à la page Practice', SB.lien('practice'))) +
+      '<div class="gm-i"><label for="sbmVol"><b>Volume</b></label><input type="range" id="sbmVol" min="0" max="100" value="' + esc(v.sndVol) + '"></div>' +
+      quitter + '</div>');
+    var g = function (i) { return T.box.querySelector('#' + i); };
+    g('sbmProfil').onclick = function () { T.fermer(); v.goProfil(); }; g('sbmVol').oninput = function () { v.onVol({ target: this }); };
+    if (g('sbmQuitter')) { g('sbmQuitter').onclick = function () { T.fermer(); if (k.screen !== 'table') { v.goTable(); } v.askQuit(); }; }
+    fermeAuDepart(T);
+  };
+  // le jeu demande lui-même la confirmation quand on quitte la table pour une autre page : le menu se ferme pour la montrer
+  // écoute placée avant celle du jeu, qui arrête l'événement
+  var fermeAuDepart = function (T) {
+    var sort = function (e) { if (!T.box.isConnected) { removeEventListener('click', sort, true); return; } if (e.target.closest && e.target.closest('.gm [data-page]')) { removeEventListener('click', sort, true); setTimeout(T.fermer, 0); } }; addEventListener('click', sort, true);
+  };
+  // S15 : 3 idées avec une icône, puis des questions à ouvrir (Qualifications, finales, Practice)
+  SB.idees = function (L) { return '<h2>Comment ça marche ?</h2><ul class="ccm">' + L.map(function (x) { return '<li><i>' + SB.icone(x[0]) + '</i><b>' + x[1] + '</b><span>' + x[2] + '</span></li>'; }).join('') + '</ul>'; };
+  SB.questions = function (L) { return L.map(function (q) { return '<details' + (q[2] ? ' id="' + q[2] + '"' : '') + '><summary>' + q[0] + '</summary>' + (/^</.test(q[1]) ? q[1] : '<p>' + q[1] + '</p>') + '</details>'; }).join(''); };
+  SB.JETONS_Q = ['À quoi servent les jetons ?', '10 000 jetons sont offerts à chaque partie et à chaque carte. Ils servent seulement pendant la partie : ils ne sont jamais crédités.'];
   SB.secours = 'Version de secours : le Practice se joue seul, face à des joueurs simulés, et l’état « en ligne » de vos favoris n’est pas affiché.';
 })();

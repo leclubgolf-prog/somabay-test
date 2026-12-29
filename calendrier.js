@@ -27,6 +27,8 @@ window.SB_CALENDRIER = {
   nationaleTours: ['2027-10-14', '2027-10-15', '2027-10-16', '2027-10-17'],
   nationaleParcours: '',        // vide : Golf de Belle Dune (golfs.js) ; sinon, identifiant d'un golf
   nationaleTop: 2,              // après le dernier tour : les 2 premiers sont invités à la finale internationale
+  // Règlement : la mention « Texte provisoire » reste affichée tant que ce réglage est à false. Le passer à true le jour où le règlement définitif est publié
+  reglementDefinitifPublie: false,
   // Mois affichés dans les étapes
   finalesRegionales: 'septembre 2027',
   finaleNationale: 'octobre 2027',

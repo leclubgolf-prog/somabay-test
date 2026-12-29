@@ -1,37 +1,36 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;</script>
+<script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;window.SB_TEST=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S14"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S14"></script><script src="./golfs.js?v=S14"></script><script src="./fiches.js?v=S14"></script><script src="./calendrier.js?v=S14"></script><script src="./somabay.js?v=S14"></script><script src="./qualif.js?v=S14"></script><script src="./enligne.js?v=S14"></script><script src="./finale.js?v=S14"></script><script src="./nationale.js?v=S14"></script><script src="./engine.js?v=S14"></script><script src="./firebase-config.js?v=S14"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S15"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S15"></script><script src="./golfs.js?v=S15"></script><script src="./fiches.js?v=S15"></script><script src="./calendrier.js?v=S15"></script><script src="./somabay.js?v=S15"></script><script src="./qualif.js?v=S15"></script><script src="./enligne.js?v=S15"></script><script src="./finale.js?v=S15"></script><script src="./nationale.js?v=S15"></script><script src="./engine.js?v=S15"></script><script src="./firebase-config.js?v=S15"></script>
 <title>Règlement · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
 <main class="tx" style="max-width:760px;margin:0 auto">
 <h1>Règlement</h1>
-<p class="sb-but">Cette page résume les règles de la compétition en ligne, en mots simples. <b>Texte provisoire</b> : le règlement complet sera publié avant l’ouverture des qualifications.</p>
+<p class="sb-but">Touchez une question pour lire la règle complète. <b id="provisoire">Texte provisoire : le règlement complet sera publié avant l’ouverture des qualifications.</b></p>
 
-<section class="carte">
-<h2>1. Qui peut jouer ?</h2>
+<div class="btns" style="margin:0 0 12px"><button type="button" class="btn alt" id="ouvrir" aria-pressed="false">Tout ouvrir</button></div>
+<div class="carte plis regle tx" id="regles">
+<details data-n="1"><summary><span>1. Qui peut jouer ?<small>Tout le monde, gratuitement</small></span></summary>
 <ul>
 <li>Le jeu en ligne est <b>gratuit et ouvert à tous</b>, avec ou sans carte de fidélité LeClub Golf.</li>
 <li>On s’inscrit avec son numéro de mobile, confirmé par un code SMS. <b>Un seul compte par numéro.</b></li>
 <li>Aucune somme d’argent n’est en jeu en ligne : les jetons n’ont aucune valeur et ne sont jamais crédités.</li>
 <li>Le « pass ranking » de la compétition réelle n’apparaît pas dans le jeu en ligne et n’y donne aucun avantage.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte">
-<h2>2. Votre région</h2>
+<details data-n="2"><summary><span>2. Quelle est ma région ?<small>Une seule, bloquée jusqu’à la fin</small></span></summary>
 <ul>
 <li>Avec une carte LeClub Golf, votre région est celle de votre golf de rattachement. Sans carte, vous la choisissez parmi les 13 régions.</li>
 <li>Votre région est <b>bloquée jusqu’à la fin de la compétition</b> (finale nationale, du jeudi 14 au dimanche 17 octobre 2027).</li>
 <li>Si votre carte expire en cours de route, vous continuez sans changement.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte">
-<h2>3. Les étapes</h2>
+<details data-n="3"><summary><span>3. Quelles sont les étapes ?<small>Qualifications, deux finales, Égypte</small></span></summary>
 <ul>
 <li><b>Dès maintenant : inscription et Practice.</b> Des parties libres pour découvrir la table, qui ne comptent pour rien.</li>
 <li><b>Qualifications, du 1er avril 2027 à 0 h au 31 août 2027 à 23 h 59 (heure de Paris).</b> Cartes illimitées sur les parcours de votre région, avec 10 000 jetons offerts à chaque carte. Score retenu : le net (brut par rapport au par + bonus de jetons). Classement par région : la somme de vos 4 meilleures cartes ; vous êtes classé à partir de votre 4e carte. Une carte abandonnée ou non terminée ne compte pas. Qualifiés : le Top 50 et les ex æquo (Top 25 et ex æquo si la région compte moins de 50 inscrits). Après le 31 août, les résultats sont définitifs.</li>
@@ -39,10 +38,9 @@
 <li><b>Finale nationale, <span id="natDates"></span>, au Golf de Belle Dune.</b> 4 tours : un tour par jour. Les règles sont dans la partie 5 ci-dessous.</li>
 <li><b>Finale internationale en Égypte, en décembre 2027.</b> Les 2 premiers de la finale nationale en ligne y sont invités, <b>après vérification de leur identité</b>.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte" id="finale">
-<h2>4. Les finales régionales</h2>
+<details id="finale" data-n="4"><summary><span>4. Comment se jouent les finales régionales ?<small>4 tours, cut après le tour 2</small></span></summary>
 <ul>
 <li><b>Qui joue ?</b> Les qualifiés de chaque région. Un qualifié qui ne vient pas n’est pas remplacé.</li>
 <li><b>Où ?</b> Sur le parcours de la finale de votre région, le même aux 4 tours.</li>
@@ -57,10 +55,9 @@
 <li><b>Après le tour 4 :</b> les 5 premiers et les ex æquo vont en finale nationale.</li>
 <li>S’il reste moins de joueurs en course que de places, tous ceux qui ont une carte à chaque tour sont gardés.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte" id="nationale">
-<h2>5. La finale nationale</h2>
+<details id="nationale" data-n="5"><summary><span>5. Comment se joue la finale nationale ?<small>4 tours, sans cut, 2 invités</small></span></summary>
 <ul>
 <li><b>Qui joue ?</b> Les 5 premiers et les ex æquo de chacune des 13 finales régionales. Un qualifié qui ne vient pas n’est pas remplacé.</li>
 <li><b>Où ?</b> Au Golf de Belle Dune, le même parcours aux 4 tours.</li>
@@ -77,18 +74,16 @@ Si l’égalité est parfaite jusqu’au dernier trou, LeClub Golf contacte les 
 <li><b>Les 2 premiers sont invités</b> à la finale internationale en Égypte, en décembre 2027, après vérification de leur identité. Si l’un d’eux renonce ou si son identité n’est pas confirmée, <b>le 3e est invité à sa place</b>.</li>
 <li>La vérification est faite par LeClub Golf, en dehors du jeu : aucun document d’identité n’est demandé dans le jeu.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte">
-<h2>6. Les jetons</h2>
+<details data-n="6"><summary><span>6. À quoi servent les jetons ?<small>À jouer, sans aucune valeur</small></span></summary>
 <ul>
 <li>10 000 jetons sont offerts à chaque partie et à chaque carte. Ils servent seulement pendant la partie : ils ne sont <b>jamais crédités</b> et n’ont aucune valeur.</li>
 <li>Les règles de la table sont celles du jeu (voir « Apprendre à jouer ») : sans combinaison, le trou vaut par + 4 ; un trou non joué vaut par + 2.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte">
-<h2>7. Jouer à plusieurs, et l’équité</h2>
+<details data-n="7"><summary><span>7. Contre qui je joue ?<small>Tables tirées au sort</small></span></summary>
 <ul>
 <li><b>Practice :</b> vous pouvez inviter vos favoris à votre table, jusqu’à 6 joueurs. Les places libres sont tenues par des joueurs simulés.</li>
 <li><b>Compétition</b> (qualifications, finales régionales, finale nationale) : les tables sont <b>tirées au sort, jamais choisies</b>. Vous entrez dans la salle d’attente de <b>votre région</b> (en finale nationale, celle des finalistes des 13 régions) et vous êtes placé au hasard parmi les joueurs qui attendent, <b>6 places</b> par table. Au bout de <b>30 secondes</b> au plus, les places libres sont tenues par des joueurs simulés.</li>
@@ -102,14 +97,23 @@ Si l’égalité est parfaite jusqu’au dernier trou, LeClub Golf contacte les 
 <li>Finales régionales : on ne place ensemble que des finalistes de la même région et du même tour. Une nouvelle table est tirée au sort à chaque carte, rejeu compris.</li>
 <li>Finale nationale : même règle, mais les 13 régions sont mélangées. La région de chaque finaliste est affichée.</li>
 </ul>
-</section>
+</details>
 
-<section class="carte">
-<h2>8. Horaires</h2>
+<details data-n="8"><summary><span>8. Quelle heure compte ?<small>Toujours l’heure de Paris</small></span></summary>
 <p>Toutes les heures et dates limites du jeu sont données en <b>heure de Paris</b>, y compris pour les joueurs d’Outre-Mer.</p>
-</section>
+</details>
+</div>
 <div class="btns"><a class="btn" href="Accueil.html" id="ret">Mon parcours vers l’Égypte</a></div>
 </main>
 </div>
-<script>SB.cadre({}); (function () { var F = SB.F; var s = function (i, t) { document.getElementById(i).textContent = t; }; s('frDates', F.DATES_TXT); s('frTours', F.TOURS_TXT); s('frDuree', F.DUREE); s('natDates', SB.N.DATES_TXT); s('natTours', SB.N.TOURS_TXT); })(); if (!SB.compte()) { var r = document.getElementById('ret'); r.href = 'Inscription.html'; r.textContent = 'M’inscrire'; }</script>
+<script>// « Texte provisoire » : affiché tant que le règlement définitif n'est pas publié (réglage de calendrier.js) ; texte court à partir du 1er avril 2027
+(function () { var x = document.getElementById('provisoire'); if (SB_CALENDRIER.reglementDefinitifPublie) { x.remove(); } else if (SB.Q.etat() !== 'avant') { x.textContent = 'Texte provisoire.'; } })();
+SB.cadre({}); (function () { var F = SB.F; var s = function (i, t) { document.getElementById(i).textContent = t; }; s('frDates', F.DATES_TXT); s('frTours', F.TOURS_TXT); s('frDuree', F.DUREE); s('natDates', SB.N.DATES_TXT); s('natTours', SB.N.TOURS_TXT); })(); if (!SB.compte()) { var r = document.getElementById('ret'); r.href = 'Inscription.html'; r.textContent = 'M’inscrire'; }
+// S15 : « Tout ouvrir » pour tout lire ou imprimer ; une adresse avec #finale ou #nationale ouvre sa question
+(function () {
+  var D = [].slice.call(document.querySelectorAll('#regles details')); var b = document.getElementById('ouvrir'); var tous = function () { return D.every(function (d) { return d.open; }); };
+  var maj = function () { b.textContent = tous() ? 'Tout replier' : 'Tout ouvrir'; b.setAttribute('aria-pressed', String(tous())); }; b.onclick = function () { var o = !tous(); D.forEach(function (d) { d.open = o; }); maj(); };
+  D.forEach(function (d) { d.addEventListener('toggle', maj); }); var cible = function () { var d = document.getElementById(location.hash.slice(1)); if (d && D.indexOf(d) >= 0) { d.open = true; d.scrollIntoView({ block: 'start' }); } }; addEventListener('hashchange', cible); cible();
+  addEventListener('beforeprint', function () { D.forEach(function (d) { d.open = true; }); });
+})();</script>
 <style id="gc-rot-css">#gc-rot{display:none}html.gc-mob.gc-land #gc-rot{display:flex}html.gc-mob.gc-land body{overflow:hidden}#gc-rot{position:fixed;inset:0;z-index:99990;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a1450,#0e0626 70%);color:#f3eefc;font:600 16px 'Titillium Web',system-ui,sans-serif}#gc-rot b{font:italic 900 26px 'Barlow Condensed','Titillium Web',system-ui,sans-serif;letter-spacing:.02em;color:#ff4fa3}#gc-rot .ph{width:46px;height:78px;border:4px solid #ffd166;border-radius:10px;position:relative;animation:gcrot 2.2s ease-in-out infinite}#gc-rot .ph:after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#ffd166}#gc-rot p{margin:0;max-width:420px;color:#cfc4ea;font-size:14px}@keyframes gcrot{0%,20%{transform:rotate(-90deg)}55%,100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#gc-rot .ph{animation:none}}</style><script>(function(){function go(){var u=window.GCUI;if((u&&u.desk)||!(matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)))return;document.documentElement.classList.add('gc-mob');if(!window.GCOrient){var mq=matchMedia('(orientation: landscape)'),tc=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);var ap=function(){var so=screen.orientation&&screen.orientation.type,l;if(tc&&so)l=so.indexOf('landscape')===0;else if(tc&&typeof window.orientation==='number')l=Math.abs(window.orientation)===90;else l=mq.matches;document.documentElement.classList.toggle('gc-land',l)};ap();addEventListener('resize',ap);addEventListener('orientationchange',function(){setTimeout(ap,150)});if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',ap)}var d=document.createElement('div');d.id='gc-rot';d.setAttribute('role','alert');d.innerHTML='<div class="ph" aria-hidden="true"></div><b>Tournez votre téléphone</b><p>Somabay World Cup 2027 se joue en vertical. Votre partie vous attend : rien n’est perdu.</p>';if(u&&(u.big||innerWidth>=1024)){var t=document.createElement('p');t.textContent='Sur tablette : bouton « Version ordinateur » en bas à gauche.';d.appendChild(t);}document.body.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script></body></html>

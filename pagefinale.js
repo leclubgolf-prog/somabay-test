@@ -6,43 +6,58 @@
   var c = SB.compte(); if (!c) { return; }
   var Q = SB.Q; var nat = SB.PAGE === 'Nationale'; var F = nat ? SB.N : SB.F; var X = F.tx; var L = SB.L; var E = window.GreencutEngine; var esc = SB.esc;
   F.regler(); SB.cadre({}); Q.cadreTest($('test')); F.cadreTest($('testF'));
-  $('dates').textContent = F.DATES_TXT; $('duree').textContent = F.DUREE;
-  $('regleTable').textContent = SB.MULTI ? 'Vous jouez avec les autres finalistes ' + (nat ? 'des 13 régions, mélangés,' : 'de votre région') + ' au même tour : 6 places, 30 secondes d’attente au plus, les places libres sont tenues par des joueurs simulés. Deux joueurs dont l’un a l’autre en favori ne sont jamais ensemble. Pas de discussion à la table.' : 'Version de secours : vous jouez face à des joueurs simulés, et vos cartes restent sur cet appareil.';
   var golf = F.golf(c.region); var nomG = golf ? golf.nom : ''; var presents = 0; var nS = 0;
-  var voir = function (id) { ['pret', 'avant', 'salle'].forEach(function (k) { $(k).classList.toggle('cache', k !== id); }); };
+  $('but').textContent = (nat ? 'Au ' + nomG : c.region + ' : ' + nomG) + '. ' + F.DATES_TXT.charAt(0).toUpperCase() + F.DATES_TXT.slice(1) + '.';
+  // S15 : 3 idées, puis des questions à ouvrir ; les avertissements restent toujours visibles au-dessus (voir draw)
+  $('idees').innerHTML = SB.idees([['encore', 'Une carte par jour', 'Un seul rejeu possible : la meilleure des deux compte.'],
+    nat ? ['continue', 'Pas de cut', 'Avec une carte à chaque tour, vous jouez les 4 tours.'] : ['descend', 'Passez le cut', 'Après le tour 2, la moitié des joueurs continue.'],
+    nat ? ['coupe', 'Visez le Top 2', 'Il invite à la finale internationale en Égypte, après vérification de l’identité.'] : ['coupe', 'Visez le Top 5', 'Il ouvre la finale nationale, au Golf de Belle Dune.']]);
+  $('questions').innerHTML = SB.questions([['Que se passe-t-il si je quitte ?', 'Page fermée, réseau perdu ou téléphone en veille : la carte est abandonnée. Elle utilise une de vos deux possibilités du jour. Si la partie s’arrête alors que vous étiez encore là, elle vous est rendue.'],
+    ['Contre qui je joue ?', SB.MULTI ? 'D’autres finalistes ' + (nat ? 'des 13 régions, mélangés,' : 'de votre région,') + ' au même tour. 6 places par table, 30 secondes d’attente au plus. Des joueurs simulés prennent les places libres. Deux joueurs dont l’un a l’autre en favori ne sont jamais ensemble. Pas de discussion à la table.' : 'Version de secours : vous jouez face à des joueurs simulés, et vos cartes restent sur cet appareil.', 'regleTable'],
+    ['Et en cas d’égalité ?', nat ? 'Le classement est au net. Une égalité sur les 3 premières places après le tour 4 est départagée au total brut, puis sur les derniers trous du tour 4. Les autres places restent ex æquo.' : 'Les ex æquo sont gardés, au cut comme au Top 5.']]
+    .concat(nat ? [['Que se passe-t-il si un invité renonce ?', 'Si l’un des 2 premiers renonce ou si son identité n’est pas confirmée, le 3e est invité à sa place.']] : [], [SB.JETONS_Q]));
+  // salle d'attente : pas de barre en bas (S15)
+  var voir = function (id) { ['pret', 'avant', 'salle'].forEach(function (k) { $(k).classList.toggle('cache', k !== id); }); document.body.classList.toggle('sb-attente', id === 'salle'); };
   var conseilHTML = function () { var t = F.conseil(c.region); return t ? '<div class="conseil"><span aria-hidden="true">💡</span><div>' + esc(t) + '</div></div>' : ''; };
   var presentsHTML = function () { var t = SB.MULTI ? F.presentsTxt(presents) : ''; return t ? '<p class="presents">' + esc(t) + '</p>' : ''; };
   var gardeHTML = function () { return '<div class="garde" role="note"><span aria-hidden="true">⚠️ </span>' + esc(F.GARDER) + '</div>'; };
   // ---------- ma situation ----------
   var draw = function () {
-    var e = F.etat(); var M = F.moi(); var r = M.r; var C = M.C; var cp = F.compte(); var clos = F.pret(); var h;
+    var e = F.etat(); var M = F.moi(); var r = M.r; var C = M.C; var cp = F.compte(); var clos = F.pret(); var h; var tour = clos && e.phase === 'tour';
     // joueur éliminé ou non qualifié : jamais « jusqu’à ce soir » ; salle d'attente : ni conseil d'horaire, ni nombre de présents
     var suit = clos && e.phase !== 'avant' && (!r || r.hors || r.st === 'a' || (C.topDef && r.st !== 'q'));
-    h = '<span class="tag ' + (e.phase === 'tour' ? '' : 'off') + '">' + (!clos || e.phase === 'avant' ? 'Bientôt' : (e.phase === 'tour' ? 'Tour ' + e.n : (e.phase === 'pause' ? 'Entre deux tours' : 'Terminée'))) + '</span>' +
-      '<p style="margin:10px 0 4px"><b>' + esc(suit ? F.suivreTxt(r) : cp.txt) + '</b>' + (cp.reste && !suit ? ' ' + esc(cp.reste) : '') + '</p>' +
-      '<p style="margin:0 0 4px">' + X.ou(c.region, nomG) + '</p>';
-    if (!clos) { h += '<p class="sb-mu" style="margin:0">' + esc(X.quand()) + '</p>'; }
-    else if (!r) { var NQ = F.nonQualifie(); h += '<p class="resultat ' + NQ.cl + '">' + esc(NQ.titre) + '</p>' + (NQ.txt ? '<p style="margin:0">' + esc(NQ.txt) + '</p>' : ''); }
+    var joue = tour && r && !suit; // il joue ce tour
+    $('t2').textContent = joue ? 'Tour ' + e.n + ' · jusqu’à ce soir 23 h 59' : (!clos || e.phase === 'avant' ? 'Bientôt' : (tour ? 'Tour ' + e.n + ' en cours' : (e.phase === 'pause' ? 'Entre deux tours' : 'Finale terminée')));
+    $('compte').innerHTML = joue ? 'Heure de Paris. ' + esc(cp.reste) : esc(suit ? F.suivreTxt(r) : cp.txt) + (cp.reste && !suit ? ' ' + esc(cp.reste) : '');
+    document.querySelector('.deux').classList.toggle('fini', !!(clos && r && e.phase === 'apres')); // finale terminée : le résultat d'abord
+    // ma position
+    h = '<h2>Ma position' + (r && clos && e.phase !== 'avant' ? ' ' + Q.statutHTML(r) : '') + '</h2>';
+    if (!clos) { h += '<p class="sb-mu" style="margin:6px 0">' + esc(X.quand()) + '</p>'; }
+    else if (!r) { var NQ = F.nonQualifie(); h += '<p class="resultat ' + NQ.cl + '">' + esc(NQ.titre) + '</p>' + (NQ.txt ? '<p style="margin:0 0 6px">' + esc(NQ.txt) + '</p>' : ''); }
     else {
-      if (C.topDef || r.hors || r.st === 'a') { h += F.resultatHTML(r); if (!nat && r.st === 'q' && SB.N) { h += '<div class="btns" style="margin:0 0 8px"><a class="btn alt" href="Nationale.html">Ma finale nationale ▶︎</a></div>'; } }
-      h += e.phase === 'avant' ? '<p style="margin:0"><b>Vous êtes qualifié.</b> ' + X.depart(C) + '</p>' :
-        F.statsHTML(M) + '<p style="margin:8px 0 0">' + Q.statutHTML(r) + '</p><p class="note">' + esc(F.lignesTxt(C)) + '</p>';
+      if (C.topDef || r.hors || r.st === 'a') { h += F.resultatHTML(r); if (!nat && r.st === 'q' && SB.N) { h += '<div class="btns" style="margin:0 0 8px"><a class="btn alt" href="Nationale.html">Ma finale nationale</a></div>'; } }
+      h += e.phase === 'avant' ? '<p style="margin:6px 0"><b>Vous êtes qualifié.</b> ' + X.depart(C) + '</p>' :
+        (r.st !== 'a' && !r.b.some(Boolean) ? '<p class="sb-mu" style="margin:6px 0">Elle s’affichera après votre première carte.</p>' : F.statsHTML(M)) + '<p class="note">' + esc(F.maLigneTxt(M)) + '</p>';
     }
-    h += clos && r && r.st !== 'a' && !r.hors && !nS ? conseilHTML() + (e.phase === 'tour' ? presentsHTML() : '') : '';
-    $('etat').innerHTML = h;
-    $('cartes').innerHTML = F.mesCartesHTML() || '<p class="sb-mu" style="margin:0">Aucune carte de finale pour l’instant.</p>';
-    if ($('testF').maj) { $('testF').maj(); }
-    // boutons
+    $('etat').innerHTML = h + (clos && e.phase !== 'avant' ? '<div class="btns"><a class="btn alt plein" href="' + X.lienClassement + '">' + (r ? 'Voir le classement' : F.nonQualifie().bouton) + '</a></div>' : '');
+    var K = F.mesCartesHTML(); $('cartes').innerHTML = K; $('nbCartes').textContent = String((K.match(/<li/g) || []).length); $('blocCartes').classList.toggle('cache', !K);
+    if ($('testF') && $('testF').maj) { $('testF').maj(); }
+    // boutons, et phrases toujours visibles
     var P = clos ? F.possible() : { ok: false, motif: 'qualif' }; var b = '';
+    // « Sans carte terminée ce soir… » : tant qu'aucune carte n'est terminée ce jour-là, même si une carte a été abandonnée (décision 24)
+    var elim = joue && !F.meilleure(F.reg.cartes(), e.n) ? '<p class="elimine"><b>' + F.ELIMINE + '</b></p>' : '';
+    var al = joue && P.ok ? F.alerte() : null;
     if (P.ok) {
-      b = '<p style="margin:0">' + (P.deja ? 'Il vous reste <b>une possibilité</b> au tour ' + P.n + '. ' : 'Vous avez <b>deux possibilités</b> au tour ' + P.n + ' : une carte, plus un rejeu si vous le voulez. ') + F.PHRASE + '</p>' +
-        gardeHTML() + '<button type="button" class="btn plein" id="go">' + (P.deja ? 'Rejouer ma carte (1 seule fois)' : 'Jouer ma carte du tour ' + P.n) + '</button><p class="note">18 trous, environ ' + F.DUREE + ' minutes, 10 000 jetons offerts.</p>';
+      b = (P.deja ? '<p style="margin:0 0 8px"><b>Il vous reste une possibilité</b> au tour ' + P.n + '. ' + F.PHRASE + '</p>' : '') + '<div class="garde" role="note">' + F.GARDER_COURT + '</div>' +
+        (al ? '<div class="alerte" role="alert">' + esc(al.txt) + '<b>' + esc(al.reste) + '</b></div>' : '') +
+        '<button type="button" class="btn plein" id="go">' + (P.deja ? 'Rejouer ma carte (1 seule fois)' : 'Jouer ma carte') + '</button>' + elim + '<p class="note">18 trous, environ ' + F.DUREE + ' minutes, 10 000 jetons offerts.</p>';
     } else {
       var T = { qualif: X.pasPret, pas: e.phase === 'apres' ? X.finie + '.' : 'Seuls les joueurs qualifiés jouent la finale.', avant: 'Le tour 1 ouvre le ' + F.tour(1).date + ' à 0 h (heure de Paris).', pause: 'Le prochain tour n’est pas encore ouvert.', apres: X.finie + '.', abandon: 'Vous n’avez pas terminé de carte sur un tour : la finale s’arrête ici pour vous.', hors: 'Vous n’avez pas passé le cut : la finale s’arrête ici pour vous.',
-        cours: 'Une de vos cartes est en cours dans une autre fenêtre. Si vous l’avez fermée, cette carte est perdue.', deux: 'Vos deux possibilités du tour ' + e.n + ' sont utilisées.' + (e.n < F.NB ? ' Rendez-vous au tour ' + (e.n + 1) + ', le ' + F.tour(e.n + 1).date + '.' : '') };
-      b = '<p style="margin:0">' + esc(T[P.motif] || '') + '</p>' + (P.motif === 'pas' || P.motif === 'avant' || P.motif === 'qualif' ? '<div class="btns"><a class="btn alt" href="' + (P.motif === 'qualif' ? X.pasPretLien : (P.motif === 'pas' ? X.lienClassement + '">' + F.nonQualifie().bouton : 'Practice.html">Practice')) + '</a></div>' : '');
+        cours: 'Une de vos cartes est en cours dans une autre fenêtre. Si vous l’avez fermée, cette carte est perdue.', deux: 'Vos deux possibilités du tour ' + e.n + ' sont utilisées.' + (e.n < F.NB && !elim ? ' Rendez-vous au tour ' + (e.n + 1) + ', le ' + F.tour(e.n + 1).date + '.' : '') };
+      b = (P.motif === 'apres' || P.motif === 'abandon' || P.motif === 'hors' || (P.motif === 'pas' && e.phase === 'apres') ? '' : '<p style="margin:0">' + esc(T[P.motif] || '') + '</p>') + elim + (P.motif === 'pas' || P.motif === 'avant' || P.motif === 'qualif' ? '<div class="btns"><a class="btn alt" href="' + (P.motif === 'qualif' ? X.pasPretLien : 'Practice.html">Practice') + '</a></div>' : '');
     }
-    $('pret').innerHTML = b; if ($('go')) { $('go').onclick = preparer; }
+    b += clos && r && r.st !== 'a' && !r.hors && !nS ? conseilHTML() + (e.phase === 'tour' ? presentsHTML() : '') : '';
+    var act = document.activeElement && document.activeElement.id === 'go'; $('pret').innerHTML = b; if ($('go')) { $('go').onclick = preparer; if (act) { $('go').focus(); } } SB.nav.maj();
   };
   // ---------- avant la carte : ce qu'il faut savoir, et l'avertissement du soir (jamais bloquant) ----------
   var preparer = function () {
@@ -97,7 +112,7 @@
       ad0 = ad;
       return L.present(ad, reg, P.n, 'attente').then(function () { return Promise.all((nat ? SB.regions : [c.region]).map(function (x) { var s = L.slug(x); return ad.get('qr/' + s).then(function (v) { L.cache.joueurs[s] = v || {}; }); })); }).then(function () {
         if (!nS || stop !== essai) { return; }
-        salle = L.salle(ad, { region: reg, golfs: [golf.id], pseudo: c.pseudo, favs: L.favoris(nat ? SB.regions : c.region), att: window.SB_TEST_ATTENTE || F.ATTENTE, finale: P.n }, montre); salle.entrer();
+        salle = L.salle(ad, { region: reg, golfs: [golf.id], pseudo: c.pseudo, favs: L.favoris(nat ? SB.regions : c.region), att: (SB.TEST && window.SB_TEST_ATTENTE) || F.ATTENTE, finale: P.n }, montre); salle.entrer();
       });
     }).catch(function () { montre({ phase: 'erreur', humains: [] }); });
   };
