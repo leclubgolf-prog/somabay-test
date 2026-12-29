@@ -48,6 +48,13 @@
   };
   // l'horloge de test avance avec le temps réel à partir du repère choisi (les cartes jouées ont ainsi des heures différentes)
   Q.maintenant = function () { var h = Q.horloge(); return h.k === 'reel' ? Date.now() : h.t + Math.max(0, Date.now() - (h.pose || Date.now())); };
+  // S18 (A2) : pendant 15 minutes après la fin (jusqu'à 0 h 15), les résultats sont « en cours de vérification » ; ensuite ils ne changent plus
+  Q.VERIF = (K.verifMinutes || 15) * 60000; Q.VERIF_TXT = 'Résultats en cours de vérification jusqu’à 0 h 15 (heure de Paris).';
+  Q.verif = function (t) { t = t == null ? Q.maintenant() : t; return t > Q.FIN && t <= Q.FIN + Q.VERIF; };
+  // version réelle : une carte restée sur l'appareil et jamais reçue en ligne à temps ne compte pas, sur cet appareil non plus
+  Q.tropTard = function (quoi, region, fin) { return !SB.TEST && !!SB.MULTI && !!(SB.L && SB.L.uid && SB.L.complet) && Q.maintenant() > fin + Q.VERIF && SB.L.complet(quoi, region); };
+  // S18 (A1) : site de test : les lignes (cut, Top) sont calculées avec les joueurs simulés seulement. Un testeur est classé par rapport à elles, sans jamais les déplacer
+  Q.base = function (L) { var S = SB.TEST ? L.filter(function (j) { return !j.me && !j.reel; }) : []; return S.length ? S : L; };
   Q.etat = function (t) { t = t == null ? Q.maintenant() : t; return t < Q.DEBUT ? 'avant' : (t > Q.FIN ? 'clos' : 'ouvert'); };
   Q.compteARebours = function (t) {
     t = t == null ? Q.maintenant() : t; var e = Q.etat(t);
@@ -56,7 +63,7 @@
     var txt = j >= 2 ? j + ' jours' : (j === 1 ? '1 jour et ' + h + ' h' : (h ? h + ' h ' + String(m).padStart(2, '0') : m + ' min'));
     if (e === 'avant') { return { etat: e, txt: 'Les qualifications ouvrent le ' + Q.DEBUT_TXT + '.', reste: 'Ouverture dans ' + txt + '.' }; }
     if (e === 'ouvert') { return { etat: e, txt: 'Fin des qualifications le ' + Q.FIN_TXT + '.', reste: 'Encore ' + txt + ' pour jouer.' }; }
-    return { etat: e, txt: 'Les qualifications sont terminées depuis le ' + Q.FIN_TXT + ' : les résultats sont définitifs.', reste: '' };
+    return { etat: e, txt: 'Les qualifications sont terminées depuis le ' + Q.FIN_TXT + (Q.verif(t) ? '. ' + Q.VERIF_TXT : ' : les résultats sont définitifs.'), reste: '' };
   };
 
   // ---------- outils d'affichage ----------
@@ -94,16 +101,16 @@
   // mes cartes sont toujours déposées « maintenant » : elles comptent toutes (seulement celles des qualifications)
   Q.classer = function (joueurs, t, inscrits) {
     t = t == null ? Q.maintenant() : t; inscrits = inscrits == null ? joueurs.length : inscrits;
-    var petite = inscrits < Q.SEUIL; var N = petite ? Q.TOP_PETITE : Q.TOP; var clos = Q.etat(t) === 'clos';
+    var petite = (SB.TEST ? Math.min(inscrits, Q.base(joueurs).length) : inscrits) < Q.SEUIL; var N = petite ? Q.TOP_PETITE : Q.TOP; var clos = Q.etat(t) === 'clos';
     // S08 : les cartes des vrais joueurs (moi compris) ont été vérifiées à leur dépôt : elles comptent toutes, quelle que soit l'horloge de test de cet appareil
-    var rows = joueurs.map(function (j) { var b = Q.bilan(j.cartes, j.me || j.reel ? Q.FIN : t); return { id: j.id, pseudo: j.pseudo, golf: j.golf, me: !!j.me, n: b.n, total: b.total, classe: b.classe, manque: b.manque, meilleures: b.meilleures }; });
+    var rows = joueurs.map(function (j) { var b = Q.bilan(j.cartes, j.me || j.reel ? Q.FIN : t); return { id: j.id, pseudo: j.pseudo, golf: j.golf, me: !!j.me, reel: !!j.reel, n: b.n, total: b.total, classe: b.classe, manque: b.manque, meilleures: b.meilleures }; });
     var cl = rows.filter(function (r) { return r.classe; }).sort(function (a, b) { return a.total - b.total || (a.me ? -1 : (b.me ? 1 : 0)) || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); });
     var non = rows.filter(function (r) { return !r.classe; }).sort(function (a, b) { return a.manque - b.manque || (a.me ? -1 : (b.me ? 1 : 0)) || String(a.pseudo).localeCompare(String(b.pseudo), 'fr'); });
-    var ligne = cl.length >= N ? cl[N - 1].total : null;
+    var cb = Q.base(rows).filter(function (r) { return r.classe; }).map(function (r) { return r.total; }).sort(function (a, b) { return a - b; }); var ligne = cb.length >= N ? cb[N - 1] : null; var att = clos && Q.verif();
     cl.forEach(function (r) {
       var pos = 1 + cl.filter(function (x) { return x.total < r.total; }).length; var tie = cl.filter(function (x) { return x.total === r.total; }).length > 1;
       r.pos = pos; r.posTxt = (tie ? 'T' : '') + pos; r.q = ligne === null || r.total <= ligne; r.ecart = ligne === null ? null : r.total - ligne;
-      if (clos) { r.statut = r.q ? 'Qualifié' : 'Non qualifié'; r.st = r.q ? 'q' : 'h'; }
+      if (clos) { r.statut = (r.q ? 'Qualifié' : 'Non qualifié') + (att ? ' (provisoire)' : ''); r.st = r.q ? 'q' : 'h'; }
       else if (ligne === null) { r.statut = 'Classé'; r.st = 'c'; } // cut pas encore fixé : ni dedans ni dehors
       else if (r.total < ligne) { r.statut = 'Dans le cut'; r.st = 'q'; }
       else if (r.total === ligne) { r.statut = 'Sur la ligne du cut'; r.st = 'l'; }
@@ -158,12 +165,14 @@
     if (SB.L && SB.L.reels) { L = SB.L.reels(reg).concat(L); }
     if (c && c.region === reg) {
       var mes = Q.registre.lire(); var vus = {}; mes.forEach(function (x) { vus[SB.L ? SB.L.idCarte(x.id) : x.id] = 1; });
+      if (Q.tropTard('qualif', reg, Q.FIN)) { var recues = {}; SB.L.mesCartesEnLigne(reg).forEach(function (x) { recues[x.id] = 1; }); mes = mes.filter(function (x) { return recues[SB.L.idCarte(x.id)]; }); }
       if (SB.L && SB.L.mesCartesEnLigne) { SB.L.mesCartesEnLigne(reg).forEach(function (x) { if (!vus[x.id]) { mes.push(x); } }); }
-      L.unshift({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', region: reg, me: true, cartes: mes });
+      L.unshift({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', region: reg, me: true, ins: SB.L && SB.L.monInscription ? SB.L.monInscription(reg) : 0, cartes: mes });
     }
     return L;
   };
-  Q.classement = function (reg, t) { var J = Q.joueurs(reg); return Q.classer(J, t, J.length); };
+  // inscrits : ceux d'avant la fin des qualifications (S18) ; une inscription plus tard ne change ni le Top 25 ou 50, ni les finalistes
+  Q.classement = function (reg, t) { var J = Q.joueurs(reg); return Q.classer(J, t, J.filter(function (j) { return !(j.ins > Q.FIN); }).length); };
   Q.moi = function (t) {
     var c = SB.compte && SB.compte(); if (!c) { return null; }
     var C = Q.classement(c.region, t); var r = C.classes.concat(C.non).filter(function (x) { return x.me; })[0];
@@ -316,7 +325,7 @@
     var p = function (st, t) { return '<span class="lg"><span class="pas ' + st + '" aria-hidden="true"></span>' + t + '</span>'; };
     return '<p class="legende" aria-label="Légende des pastilles">' + (C.clos ? p('q', 'Qualifié') + p('h', 'Non qualifié') : C.ligne === null ? p('c', 'Classé') : p('q', 'Dans le cut') + p('l', 'Sur la ligne du cut') + p('h', 'Hors du cut')) + '</p>';
   };
-  Q.statutHTML = function (r) { return r ? '<span class="st ' + r.st + '">' + SB.esc(r.statut) + '</span>' : ''; };
+  Q.statutHTML = function (r) { return r ? '<span class="st ' + r.st + '">' + SB.esc(String(r.statut).replace(/ · \d+\s?coups?$/, '')) + '</span>' : ''; }; // S18 : le nombre de coups est écrit une seule fois, dans la case « Retard »
   Q.regleTop = function (C) { return C.petite ? 'Top ' + C.N + ' et ex æquo (la région compte moins de ' + Q.SEUIL + ' inscrits)' : 'Top ' + C.N + ' et ex æquo'; };
   Q.ligneTxt = function (C) {
     if (C.ligne === null && C.clos) { return 'Cut : moins de ' + C.N + ' joueurs classés, tous les classés sont qualifiés'; }

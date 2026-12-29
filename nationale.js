@@ -17,7 +17,7 @@
   var N = SB.N = SB.finaleDe({
     cle: 'sb.nationale', pfx: 'n', page: 'Nationale.html', slug: 'nationale', trous: true, cut: false, top: K.nationaleTop || 2, graine: 'somabay-nationale-2027|',
     tours: K.nationaleTours || ['2027-10-14', '2027-10-15', '2027-10-16', '2027-10-17'], golf: golf,
-    pret: function () { return Q.etat() === 'clos' && F.etat().phase === 'apres'; },
+    pret: function () { return Q.etat() === 'clos' && F.etat().phase === 'apres' && !F.verif(); },
     suivre: function (region, cb) { SB.L.suivreNationale(cb); },
     tx: {
       nom: 'finale nationale', commencee: 'commencée', terminee: 'terminée', titre: 'Finale nationale', ma: 'Ma finale nationale', badge: 'FINALE NATIONALE', court: 'Finale nationale', veille: 'Veille de la finale nationale', apres: 'Après la finale nationale',
@@ -113,11 +113,12 @@
     var L = F.classer(F.joueurs(reg), F.tour(F.NB).fin + 1000).cours.filter(function (r) { return r.q; }).map(function (r) { return { id: r.id, pseudo: r.pseudo, golf: r.golf, region: reg, me: r.me, reel: r.reel }; });
     MEMO[reg] = { g: g, L: L }; put(MK, MEMO); return L;
   };
-  var SIMN = null;
+  var SIMN = null; var SIMK = '';
   // cartes des finalistes simulés : 4 « Abandon » (un par tour) et trois joueurs à égalité à la 2e place :
   // le 2e passe au total brut, le 3e sur ses 9 derniers trous (décision 23)
   N.simules = function () {
-    if (SIMN) { return SIMN; } var g = golf(); var gid = g ? g.id : ''; var J = []; var par = {};
+    // S18 : gardées tant que les finalistes sont les mêmes ; un premier calcul fait avant la fin du chargement n'est jamais réutilisé
+    var cle = SB.regions.map(function (reg) { return N.qualifies(reg).map(function (r) { return r.id; }).join(); }).join('|'); if (SIMN && SIMK === cle) { return SIMN; } SIMK = cle; var g = golf(); var gid = g ? g.id : ''; var J = []; var par = {};
     SB.regions.forEach(function (reg) {
       var S = Q.simules()[reg] || []; var q = {}; S.forEach(function (x) { q[x.id] = 1; });
       N.qualifies(reg).forEach(function (r) { if (q[r.id]) { J.push({ id: r.id, pseudo: r.pseudo, cartes: N.outils.cartesSim(r.id, gid) }); } });
@@ -150,10 +151,10 @@
     SB.regions.forEach(function (reg) {
       N.qualifies(reg).forEach(function (r) {
         vu[r.id] = 1; var uid = /^u-/.test(r.id) ? r.id.slice(2) : '';
-        J.push({ id: r.id, pseudo: r.pseudo, golf: r.golf, region: reg, me: r.me, reel: !!uid, cartes: r.me ? N.reg.cartes() : (uid ? enLigne(uid) : (S[r.id] || N.outils.cartesSim(r.id, gid).map(trous))) });
+        J.push({ id: r.id, pseudo: r.pseudo, golf: r.golf, region: reg, me: r.me, reel: !!uid, cartes: r.me ? N.mesCartes() : (uid ? enLigne(uid) : (S[r.id] || N.outils.cartesSim(r.id, gid).map(trous))) });
       });
     });
-    if (c && R.te && !J.some(function (j) { return j.me; })) { J.push({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', region: c.region, me: true, cartes: N.reg.cartes() }); }
+    if (c && R.te && !J.some(function (j) { return j.me; })) { J.push({ id: 'moi', pseudo: c.pseudo, golf: c.golf || '', region: c.region, me: true, cartes: N.mesCartes() }); }
     var nq = L && L.finalistes ? L.finalistes('nationale') : {};
     Object.keys(nq).forEach(function (u) { if (nq[u].te && !vu['u-' + u] && u !== L.uid) { J.push({ id: 'u-' + u, pseudo: nq[u].p, golf: nq[u].g || '', region: N.nomRegion(nq[u].r), reel: true, cartes: enLigne(u) }); } });
     return J;
@@ -166,6 +167,7 @@
   N.STOP = 'Votre parcours s’arrête ici : merci d’avoir joué !';
   N.resultatTxt = function (r) { return !r || r.fin === 'non' || r.st === 'a' ? N.STOP : (r.fin === 'invite' ? N.INVITE : (r.fin === 'troisieme' ? N.TROISIEME : N.PARFAIT)); };
   N.resultatHTML = function (r) {
+    if (N.attendRes(r)) { return ''; }
     var t = N.resultatTxt(r); var d = r && r.dep ? r.dep.replace(t, '').trim() : '';
     return '<p class="resultat ' + (r && r.st !== 'a' && r.fin !== 'non' ? 'q' : 'h') + '">' + SB.esc(t) + '</p>' + (d ? '<p class="depart">' + SB.esc(d) + '</p>' : '');
   };

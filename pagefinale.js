@@ -5,7 +5,7 @@
   var $ = function (i) { return document.getElementById(i); };
   var c = SB.compte(); if (!c) { return; }
   var Q = SB.Q; var nat = SB.PAGE === 'Nationale'; var F = nat ? SB.N : SB.F; var X = F.tx; var L = SB.L; var E = window.GreencutEngine; var esc = SB.esc;
-  F.regler(); SB.cadre({}); Q.cadreTest($('test')); F.cadreTest($('testF'));
+  F.regler(); SB.cadre({}); Q.cadreTest($('test')); F.cadreTest($('testF')); var charge = function () { return F.pret() ? SB.charge(nat ? 'nationale' : 'finale') : 'ok'; }; var chV = charge();
   var golf = F.golf(c.region); var nomG = golf ? golf.nom : ''; var presents = 0; var nS = 0;
   $('but').textContent = (nat ? 'Au ' + nomG : c.region + ' : ' + nomG) + '. ' + F.DATES_TXT.charAt(0).toUpperCase() + F.DATES_TXT.slice(1) + '.';
   // S15 : 3 idées, puis des questions à ouvrir ; les avertissements restent toujours visibles au-dessus (voir draw)
@@ -23,7 +23,14 @@
   var gardeHTML = function () { return '<div class="garde" role="note"><span aria-hidden="true">⚠️ </span>' + esc(F.GARDER) + '</div>'; };
   // ---------- ma situation ----------
   var draw = function () {
-    var e = F.etat(); var M = F.moi(); var r = M.r; var C = M.C; var cp = F.compte(); var clos = F.pret(); var h; var tour = clos && e.phase === 'tour';
+    var ch = charge(); if (ch !== chV) { chV = ch; if (ch === 'ok') { F.cadreTest($('testF')); } } // boutons de test : redessinés une fois toutes les données reçues
+    var e = F.etat(); var cp = F.compte(); var clos = F.pret(); var h; var tour = clos && e.phase === 'tour';
+    // S18 : tant qu'une donnée manque, ni rang, ni total, ni ligne, ni « non qualifié »
+    if (ch !== 'ok') {
+      $('t2').textContent = e.phase === 'avant' ? 'Bientôt' : (tour ? 'Tour ' + e.n + ' en cours' : (e.phase === 'pause' ? 'Entre deux tours' : 'Finale terminée')); $('compte').textContent = '';
+      $('etat').innerHTML = '<h2>Ma position</h2>' + SB.chargeHTML(ch); $('blocCartes').classList.add('cache'); $('pret').innerHTML = ch === 'attente' ? SB.chargeHTML(ch) : '<p style="margin:0">Vous pourrez jouer dès que la connexion revient.</p>'; return;
+    }
+    var M = F.moi(); var r = M.r; var C = M.C;
     // joueur éliminé ou non qualifié : jamais « jusqu’à ce soir » ; salle d'attente : ni conseil d'horaire, ni nombre de présents
     var suit = clos && e.phase !== 'avant' && (!r || r.hors || r.st === 'a' || (C.topDef && r.st !== 'q'));
     var joue = tour && r && !suit; // il joue ce tour
@@ -35,7 +42,7 @@
     if (!clos) { h += '<p class="sb-mu" style="margin:6px 0">' + esc(X.quand()) + '</p>'; }
     else if (!r) { var NQ = F.nonQualifie(); h += '<p class="resultat ' + NQ.cl + '">' + esc(NQ.titre) + '</p>' + (NQ.txt ? '<p style="margin:0 0 6px">' + esc(NQ.txt) + '</p>' : ''); }
     else {
-      if (C.topDef || r.hors || r.st === 'a') { h += F.resultatHTML(r); if (!nat && r.st === 'q' && SB.N) { h += '<div class="btns" style="margin:0 0 8px"><a class="btn alt" href="Nationale.html">Ma finale nationale</a></div>'; } }
+      if (C.topDef || r.hors || r.st === 'a') { h += F.resultatHTML(r); if (!nat && r.st === 'q' && SB.N && SB.N.pret()) { h += '<div class="btns" style="margin:0 0 8px"><a class="btn alt" href="Nationale.html">Ma finale nationale</a></div>'; } }
       h += e.phase === 'avant' ? '<p style="margin:6px 0"><b>Vous êtes qualifié.</b> ' + X.depart(C) + '</p>' :
         (r.st !== 'a' && !r.b.some(Boolean) ? '<p class="sb-mu" style="margin:6px 0">Elle s’affichera après votre première carte.</p>' : F.statsHTML(M)) + '<p class="note">' + esc(F.maLigneTxt(M)) + '</p>';
     }
@@ -116,7 +123,7 @@
       });
     }).catch(function () { montre({ phase: 'erreur', humains: [] }); });
   };
-  draw();
+  draw(); addEventListener('sb-charge', function () { if (calme()) { draw(); } });
   var calme = function () { return !nS && $('avant').classList.contains('cache'); };
   if (SB.MULTI && L) {
     F.sync(); F.suivre(c.region, function () { if (calme()) { draw(); } });
