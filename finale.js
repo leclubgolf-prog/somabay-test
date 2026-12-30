@@ -34,7 +34,7 @@
     var d = F.paris(j, 0, 0, 0); var ou = String((O.ouvertures || {})[i + 1] || '0:00').split(':').map(Number); return { n: i + 1, jour: j, debut: F.paris(j, ou[0], ou[1], 0), ouvre: ou[0] + ' h' + (ou[1] ? ' ' + String(ou[1]).padStart(2, '0') : ''), tard: !!(ou[0] || ou[1]), fin: F.paris(j, 23, 59, 59) + 999, nom: fmt(d, { weekday: 'long' }), date: fmt(d, { weekday: 'long', day: 'numeric' }), mois: fmt(d, { month: 'long', year: 'numeric' }) };
   });
   F.NB = F.TOURS.length; F.CUT_APRES = 2; F.TOP = O.top; F.CUT = O.cut; F.ESSAIS = 2;
-  F.DUREE = K.finaleDuree || 25; F.ATTENTE = (K.finaleAttente || 30) * 1000;
+  F.ATTENTE = (K.finaleAttente || 30) * 1000;
   F.VEILLE = 15000; // page arrêtée (veille) ou réseau perdu depuis 15 s : abandon (même durée que le passage de relais)
   var T1 = F.TOURS[0], TN = F.TOURS[F.NB - 1]; var long = function (x) { return x.date + ' ' + x.mois; };
   F.DATES_TXT = 'du ' + (T1.mois === TN.mois ? T1.date : long(T1)) + ' au ' + long(TN);
@@ -80,7 +80,7 @@
     t = t == null ? Q.maintenant() : t; var e = F.etat(t); if (e.phase !== 'tour') { return null; }
     var a = String(K.finaleAlerte || '23:15').split(':').map(Number); var x = F.tour(e.n);
     if (t < F.paris(x.jour, a[0], a[1], 0)) { return null; }
-    return { txt: 'Une carte dure environ ' + F.DUREE + ' minutes. Elle doit être terminée avant 23 h 59 (heure de Paris) pour compter.', reste: 'Il reste ' + F.duree(x.fin - t) + '.' };
+    return { txt: 'Votre carte doit être terminée avant 23 h 59 (heure de Paris). Une carte non terminée à cette heure ne compte pas.', reste: 'Il reste ' + F.duree(x.fin - t) + '.' };
   };
   F.GARDER = 'Gardez cette page ouverte jusqu’au trou 18 : si vous la fermez ou si votre téléphone se met en veille, cette carte est perdue.';
   F.PHRASE = 'La meilleure de vos deux cartes compte.';
@@ -369,7 +369,7 @@
     }
     if (!k.gate) { return v; }
     if (c.e === 'cours' && !k.quit) {
-      v.gateTitle = X.titre + ' · tour ' + c.n; v.gateIntro = nom + '. 18 trous, environ ' + F.DUREE + ' minutes. ' + F.GARDER_COURT; v.startLabel = 'Jouer avec 10 000 jetons offerts';
+      v.gateTitle = X.titre + ' · tour ' + c.n; v.gateIntro = nom + '. 18 trous. ' + F.GARDER_COURT; v.startLabel = 'Jouer avec 10 000 jetons offerts';
       if (typeof v.turnTxt === 'string' && /^(Partie|Carte) en attente/.test(v.turnTxt)) { v.turnTxt = 'Carte en attente : touchez « ' + v.startLabel + ' »'; } return v;
     }
     v.startGame = retour; v.startLabel = 'Retour à ma finale'; v.startCls = '';
@@ -428,7 +428,7 @@
   F.suivre = O.suivre || function (region, cb) { SB.L.suivreFinale(region, cb); };
   F.suivreTxt = function (r) {
     var e = F.etat(); var v = F.verif(); var fini = e.phase === 'apres' ? X.finie + (v ? '. ' + F.verifTxt() : ' : les résultats sont définitifs.') : ''; if (v && r && (r.hors || r.ab === v)) { return F.cutTxtVerif() || fini || F.verifTxt(); }
-    if (!r) { return fini || X.encours + ' : tour ' + e.n + ' sur ' + F.NB + '.'; }
+    if (!r) { return F.cutTxtVerif() || fini || X.encours /* S20 : de 0 h à 0 h 15, même phrase que pour les finalistes */ + ' : tour ' + e.n + ' sur ' + F.NB + '.'; }
     return (r.hors ? 'Vous n’avez pas passé le cut. ' : (r.ab ? 'Vous n’avez pas terminé de carte au tour ' + r.ab + '. ' : '')) + (fini || 'Vous pouvez suivre la suite de la finale dans le classement.');
   };
   // S12 : joueur ajouté à la finale nationale par le bouton TEST (ses blocs « finale régionale » et « qualifications » ne le disent pas éliminé)
@@ -492,7 +492,7 @@
       var b = el.querySelector('#sbFd'); if (!b) { return; } var L = [];
       F.joueurs(c.region).filter(function (j) { return j.me || j.reel; }).forEach(function (j) { (j.cartes || []).forEach(function (k) { if (k.e === 'fini' && !k.te && k.du) { L.push({ p: j.pseudo, n: k.n, du: k.du, vj: k.vj || 1, d: k.d }); } }); });
       L.sort(function (a, z) { return z.d - a.d; }); var moy = L.length ? Math.round(L.reduce(function (s, x) { return s + x.du; }, 0) / L.length) : 0;
-      b.innerHTML = '<h3>Durée réelle des cartes de finale · ' + L.length + '</h3>' + (L.length ? '<p class="note" style="margin:0 0 6px">Moyenne : <b>' + F.minutes(moy) + '</b> · affiché aux joueurs : environ ' + F.DUREE + ' minutes.</p><ul>' + L.slice(0, 20).map(function (x) { return '<li>' + SB.esc(x.p) + ' · tour ' + x.n + ' : <b>' + F.minutes(x.du) + '</b> · ' + x.vj + ' vrai' + (x.vj > 1 ? 's' : '') + ' joueur' + (x.vj > 1 ? 's' : '') + '</li>'; }).join('') + '</ul>' : '<p class="note" style="margin:0">Aucune carte terminée pour l’instant.</p>');
+      b.innerHTML = '<h3>Durée réelle des cartes de finale · ' + L.length + '</h3>' + (L.length ? '<p class="note" style="margin:0 0 6px">Moyenne : <b>' + F.minutes(moy) + '</b>.</p><ul>' + L.slice(0, 20).map(function (x) { return '<li>' + SB.esc(x.p) + ' · tour ' + x.n + ' : <b>' + F.minutes(x.du) + '</b> · ' + x.vj + ' vrai' + (x.vj > 1 ? 's' : '') + ' joueur' + (x.vj > 1 ? 's' : '') + '</li>'; }).join('') + '</ul>' : '<p class="note" style="margin:0">Aucune carte terminée pour l’instant.</p>');
     };
     durees(); el.maj = durees;
     if (SB.MULTI && SB.L) {

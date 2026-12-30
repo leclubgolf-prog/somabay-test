@@ -21,11 +21,10 @@ window.SB_CALENDRIER = {
   finaleConseilA: 21,           // … à 21 h (heure de Paris)
   finaleConseilJusqua: 18,      // ce conseil n'est affiché qu'avant cette heure (Paris), les jours de finale et la veille
   finaleConseilSauf: ['Outre-Mer'], // régions où ce conseil n'est pas affiché (décalage horaire)
-  finaleDuree: 25,              // durée d'une carte de 18 trous, en minutes (affichée avant chaque carte)
   verifMinutes: 15,             // après minuit : une carte retardée par le réseau peut encore arriver ; ensuite les résultats ne changent plus (accord du 29/12/2026)
   finaleAlerte: '23:15',        // à partir de cette heure (Paris), avertissement avant de lancer une carte, jamais bloquant
   // Finale nationale (étape 4, S12, décision 23 du 26/12/2026) : du jeudi 14 au dimanche 17 octobre 2027, au Golf de Belle Dune, sans cut.
-  // Durée d'attente, conseil d'horaire, durée d'une carte et avertissement du soir : les mêmes réglages que les finales régionales, ci-dessus.
+  // Durée d'attente, conseil d'horaire et avertissement du soir : les mêmes réglages que les finales régionales, ci-dessus.
   nationaleTours: ['2027-10-14', '2027-10-15', '2027-10-16', '2027-10-17'],
   nationaleParcours: '',        // vide : Golf de Belle Dune (golfs.js) ; sinon, identifiant d'un golf
   nationaleTop: 2,              // après le dernier tour : les 2 premiers sont invités à la finale internationale

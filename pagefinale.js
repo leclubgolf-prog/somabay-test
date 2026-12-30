@@ -57,7 +57,7 @@
     if (P.ok) {
       b = (P.deja ? '<p style="margin:0 0 8px"><b>Il vous reste une possibilité</b> au tour ' + P.n + '. ' + F.PHRASE + '</p>' : '') + '<div class="garde" role="note">' + F.GARDER_COURT + '</div>' +
         (al ? '<div class="alerte" role="alert">' + esc(al.txt) + '<b>' + esc(al.reste) + '</b></div>' : '') +
-        '<button type="button" class="btn plein" id="go">' + (P.deja ? 'Rejouer ma carte (1 seule fois)' : 'Jouer ma carte') + '</button>' + elim + '<p class="note">18 trous, environ ' + F.DUREE + ' minutes, 10 000 jetons offerts.</p>';
+        '<button type="button" class="btn plein" id="go">' + (P.deja ? 'Rejouer ma carte (1 seule fois)' : 'Jouer ma carte') + '</button>' + elim + '<p class="note">18 trous, 10 000 jetons offerts.</p>';
     } else {
       var T = { qualif: X.pasPret, pas: e.phase === 'apres' ? X.finie + '.' : 'Seuls les joueurs qualifiés jouent la finale.', avant: 'Le tour 1 ouvre le ' + F.tour(1).date + ' à 0 h (heure de Paris).', pause: F.cutTxtVerif() ? '' : 'Le prochain tour n’est pas encore ouvert.', apres: X.finie + '.', abandon: 'Vous n’avez pas terminé de carte sur un tour : la finale s’arrête ici pour vous.', hors: 'Vous n’avez pas passé le cut : la finale s’arrête ici pour vous.',
         cours: 'Une de vos cartes est en cours dans une autre fenêtre. Si vous l’avez fermée, cette carte est perdue.', deux: 'Vos deux possibilités du tour ' + e.n + ' sont utilisées.' + (e.n < F.NB && !elim ? ' Rendez-vous au tour ' + (e.n + 1) + ', le ' + F.tour(e.n + 1).date + (F.tour(e.n + 1).tard ? ' à ' + F.tour(e.n + 1).ouvre + ' (heure de Paris)' : '') + '.' : '') };
@@ -70,7 +70,7 @@
   // ---------- avant la carte : ce qu'il faut savoir, et l'avertissement du soir (jamais bloquant) ----------
   var preparer = function () {
     var P = F.possible(); if (!P.ok) { draw(); return; } var a = F.alerte();
-    $('avant').innerHTML = '<p style="margin:0"><b>Tour ' + P.n + ' · ' + (P.deja ? 'rejeu (1 seule fois)' : 'première carte') + '</b><br>' + esc(nomG) + ' · environ ' + F.DUREE + ' minutes</p>' +
+    $('avant').innerHTML = '<p style="margin:0"><b>Tour ' + P.n + ' · ' + (P.deja ? 'rejeu (1 seule fois)' : 'première carte') + '</b><br>' + esc(nomG) + '</p>' +
       gardeHTML() + (a ? '<div class="alerte" role="alert">' + esc(a.txt) + '<b>' + esc(a.reste) + '</b></div>' : '') +
       '<button type="button" class="btn plein" id="oui">' + (a ? 'Jouer quand même' : (SB.MULTI ? 'Entrer dans la salle d’attente' : 'Commencer ma carte')) + '</button><div class="btns"><button type="button" class="btn alt plein" id="non">Retour</button></div>';
     voir('avant'); $('non').onclick = function () { voir('pret'); draw(); }; $('oui').onclick = entrer; $('oui').focus();
