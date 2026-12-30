@@ -500,8 +500,12 @@
     return h;
   };
   SB.cadre = function (o) {
-    // S18 (A2) : page ouverte pendant la vérification : elle se met à jour à 0 h 15
-    try { var t = SB.Q.maintenant(); var fv = [SB.Q.FIN].concat(SB.F.TOURS.map(function (x) { return x.fin; }), SB.N ? SB.N.TOURS.map(function (x) { return x.fin; }) : []).filter(function (f) { return t > f && t <= f + SB.Q.VERIF; })[0]; if (fv) { setTimeout(function () { dispatchEvent(new Event('sb-charge')); }, fv + SB.Q.VERIF - t + 500); } } catch (e) { /* page sans calendrier */ }
+    // S18 (A2), S19 : page restée ouverte, même en veille : elle se met à jour toute seule à la fin d'une étape, à 0 h 15, et à l'ouverture d'un tour
+    try {
+      var Li = [SB.Q.FIN, SB.Q.FIN + SB.Q.VERIF]; [SB.F, SB.N].forEach(function (X) { if (X) { X.TOURS.forEach(function (x) { Li.push(x.debut - 1, x.fin, x.fin + SB.Q.VERIF); }); } });
+      var passees = function () { var t = SB.Q.maintenant(); return Li.filter(function (l) { return t > l; }).length; }; var nL = passees();
+      setInterval(function () { var n = passees(); if (n !== nL) { nL = n; var d = document.querySelector('.sb-date'); if (d) { d.innerHTML = '<b>TEST</b> · ' + esc(SB.Q.jourHeure(SB.Q.maintenant())); } dispatchEvent(new Event('sb-charge')); } }, 1000);
+    } catch (e) { /* page sans calendrier */ }
     o = o || {}; var c = SB.compte(); var root = document.getElementById('sb-app') || document.body;
     SB.habiller(o.nav === false ? null : c); SB.uniPage();
     // S15 : horloge de test réglée : la date du jeu est écrite en une ligne, en haut de chaque page

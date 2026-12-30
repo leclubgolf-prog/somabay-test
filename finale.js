@@ -31,7 +31,7 @@
   };
   var fmt = function (t, o) { return new Intl.DateTimeFormat('fr-FR', Object.assign({ timeZone: 'Europe/Paris' }, o)).format(new Date(t)).replace(/(^| )1(?= [a-zéû]|$)/, function (x) { return x + 'er'; }); }; // « 1er avril », « vendredi 1er »
   F.TOURS = O.tours.map(function (j, i) {
-    var d = F.paris(j, 0, 0, 0); return { n: i + 1, jour: j, debut: d, fin: F.paris(j, 23, 59, 59) + 999, nom: fmt(d, { weekday: 'long' }), date: fmt(d, { weekday: 'long', day: 'numeric' }), mois: fmt(d, { month: 'long', year: 'numeric' }) };
+    var d = F.paris(j, 0, 0, 0); var ou = String((O.ouvertures || {})[i + 1] || '0:00').split(':').map(Number); return { n: i + 1, jour: j, debut: F.paris(j, ou[0], ou[1], 0), ouvre: ou[0] + ' h' + (ou[1] ? ' ' + String(ou[1]).padStart(2, '0') : ''), tard: !!(ou[0] || ou[1]), fin: F.paris(j, 23, 59, 59) + 999, nom: fmt(d, { weekday: 'long' }), date: fmt(d, { weekday: 'long', day: 'numeric' }), mois: fmt(d, { month: 'long', year: 'numeric' }) };
   });
   F.NB = F.TOURS.length; F.CUT_APRES = 2; F.TOP = O.top; F.CUT = O.cut; F.ESSAIS = 2;
   F.DUREE = K.finaleDuree || 25; F.ATTENTE = (K.finaleAttente || 30) * 1000;
@@ -51,6 +51,13 @@
   // S18 (A2) : tour qui vient de se terminer et dont les résultats sont encore vérifiés (jusqu'à 0 h 15) ; 0 sinon
   F.verif = function (t) { t = t == null ? Q.maintenant() : t; var x = F.TOURS.filter(function (y) { return t > y.fin && t <= y.fin + Q.VERIF; })[0]; return x ? x.n : 0; };
   F.verifTxt = function (t) { var n = F.verif(t); return n ? Q.VERIF_TXT.replace('Résultats', 'Résultats du tour ' + n) : ''; };
+  // S19 : de 0 h à 0 h 15, le cut est vérifié et le tour suivant n'est pas encore ouvert : phrase de Cédric ; vide sinon
+  F.cutTxtVerif = function (t) { t = t == null ? Q.maintenant() : t; var a = F.tour(F.CUT_APRES), b = F.tour(F.CUT_APRES + 1); return F.CUT && b && b.tard && t > a.fin && t < b.debut ? 'Cut en cours de vérification. Le tour ' + b.n + ' ouvre à ' + b.ouvre + ' (heure de Paris).' : ''; };
+  // S19 : tous les finalistes, comptés une seule fois : classés + à jouer (parties en cours comprises) + hors du cut + abandons
+  F.totalTxt = function (C) {
+    var p = function (n, un, des) { return n ? [(n + ' ' + (n > 1 ? des : un)).replace(/ /g, '\u00a0')] : []; /* jamais coupé en fin de ligne */ };
+    return [].concat(p(C.cours.length, 'classé', 'classés'), p(C.attente.length, 'à jouer', 'à jouer'), p(C.hors.length, 'hors du cut', 'hors du cut'), p(C.abandon.length, 'abandon', 'abandons')).join(' · ');
+  };
   var fiables = function (cartes, region) {
     var vues = null; return cartes.filter(function (c) {
       if (c.e !== 'fini' || !Q.tropTard(O.slug ? 'nationale' : 'finale', region, F.tour(c.n).fin)) { return true; }
@@ -64,7 +71,8 @@
     t = t == null ? Q.maintenant() : t; var e = F.etat(t);
     if (e.phase === 'avant') { return { txt: X.lieu + F.DATES_TXT + '.', reste: 'Tour 1 dans ' + F.duree(T1.debut - t) + ', le ' + T1.date + ' à 0 h (heure de Paris).' }; }
     if (e.phase === 'tour') { return { txt: 'Tour ' + e.n + ' : jusqu’à ce soir 23 h 59, heure de Paris.', reste: 'Encore ' + F.duree(F.tour(e.n).fin - t) + ' pour terminer votre carte.' }; }
-    if (e.phase === 'pause') { var s = F.tour(e.n + 1); return { txt: 'Le tour ' + e.n + ' est terminé.', reste: 'Tour ' + s.n + ' le ' + s.date + ' à 0 h (heure de Paris).' }; }
+    if (F.cutTxtVerif(t)) { return { txt: F.cutTxtVerif(t), reste: '' }; }
+    if (e.phase === 'pause') { var s = F.tour(e.n + 1); return { txt: 'Le tour ' + e.n + ' est terminé.', reste: 'Tour ' + s.n + ' le ' + s.date + ' à ' + s.ouvre + ' (heure de Paris).' }; }
     return { txt: X.finie + (F.verif(t) ? '. ' + F.verifTxt(t) : ' : les résultats sont définitifs.'), reste: '' };
   };
   // avertissement du soir (à partir de 23 h 15) : jamais bloquant
@@ -95,6 +103,7 @@
   var court = function (x) { return long(x).replace(/ \d{4}$/, ''); }; // « jeudi 16 septembre »
   repere(O.pfx + '0', X.veille + ' · ' + fmt(T1.debut - 12 * 3600000, { day: 'numeric', month: 'long' }), T1.debut - 12 * 3600000); // midi : le conseil d'horaire est affiché
   F.TOURS.forEach(function (x) {
+    if (x.tard) { repere(O.pfx + 'c', X.court + ', tour ' + x.n + ' · ' + court(x) + ', 0 h 05 (heure de Paris)', F.paris(x.jour, 0, 5)); } // cut en cours de vérification
     repere(O.pfx + x.n, X.court + ', tour ' + x.n + ' · ' + court(x) + ' au soir', F.paris(x.jour, 18, 30));
     if (x.n === 1) { repere(O.pfx + 's', X.court + ', tour 1 · ' + court(x) + ', juste avant 23 h 15 (heure de Paris)', F.paris(T1.jour, 23, 14)); }
   });
@@ -170,7 +179,7 @@
     var somme = function (r, n) { var s = 0; for (var i = 1; i <= n; i++) { if (r.b[i]) { s += r.b[i].net; } } return s; };
     var manque = function (r, n) { for (var i = 1; i <= n; i++) { if (!r.b[i]) { return i; } } return 0; };
     var rang = function (L) { L.forEach(function (r) { var p = 1 + L.filter(function (x) { return x.total < r.total; }).length; r.pos = p; r.posTxt = (L.filter(function (x) { return x.total === r.total; }).length > 1 ? 'T' : '') + p; }); };
-    var C = { t: t, etat: e, champ: champ, N: N, cutDef: !F.CUT || e.clos >= F.CUT_APRES, topDef: e.clos >= F.NB, cut: null, top: null, cours: [], attente: [], hors: [], abandon: [] };
+    var C = { t: t, etat: e, champ: champ, N: N, cutDef: !F.CUT || (e.clos >= F.CUT_APRES && !F.cutTxtVerif(t)) /* S19 : le cut est définitif à 0 h 15 */, topDef: e.clos >= F.NB, cut: null, top: null, cours: [], attente: [], hors: [], abandon: [] };
     var enJeu = rows;
     // tours terminés jusqu'au cut : sans carte = « Abandon »
     var clos1 = F.CUT ? Math.min(e.clos, F.CUT_APRES) : e.clos;
@@ -179,7 +188,7 @@
       var el = enJeu.filter(function (r) { return !r.ab; }); el.forEach(function (r) { r.total = somme(r, F.CUT_APRES); }); el.sort(par); rang(el);
       C.cut = ligneDe(pourLigne(el), N); el.forEach(function (r) { r.hors = C.cut !== null && r.total > C.cut; });
       C.hors = el.filter(function (r) { return r.hors; }); C.gardes = el.length - C.hors.length;
-      C.hors.forEach(function (r) { r.ecart = r.total - C.cut; r.st = 'h'; r.statut = 'Hors du cut' + (F.verif(t) === F.CUT_APRES ? ' (provisoire)' : '') + ' · ' + Q.coups(r.ecart); });
+      C.hors.forEach(function (r) { r.ecart = r.total - C.cut; r.st = 'h'; r.statut = 'Hors du cut · ' + Q.coups(r.ecart); });
       enJeu.forEach(function (r) { if (!r.ab && !r.hors) { r.ab = manque(r, e.clos); } });
     }
     // éliminé (vrai joueur ou simulé) : plus aucune carte aux tours suivants, dans tous les affichages (général, par tour, détail)
@@ -192,14 +201,14 @@
     C.attente = enJeu.filter(function (r) { return r.aJouer; }).sort(par);
     C.attente.forEach(function (r) { r.pos = null; r.posTxt = ''; r.st = 'n'; r.statut = 'Tour ' + r.aJouer + ' à jouer'; });
     var L = C.cours; var LB = pourLigne(L); C.nBase = LB.length; var ligne = ligneDe(LB, C.cutDef ? F.TOP : N); var att = C.topDef && F.verif(); if (C.cutDef) { C.top = ligne; } else { C.cut = ligne; }
-    var nom = C.cutDef ? 'Top ' + F.TOP : 'cut';
+    var nom = C.cutDef ? 'Top ' + F.TOP : 'cut'; var pv = F.cutTxtVerif(t) ? ' (provisoire)' : '';
     L.forEach(function (r) {
       r.q = ligne === null || r.total <= ligne; r.ecart = ligne === null ? null : r.total - ligne;
       if (C.topDef) { r.st = r.q ? 'q' : 'h'; r.statut = (r.q ? 'Qualifié' : 'Non qualifié') + (att ? ' (provisoire)' : ''); }
       else if (ligne === null) { r.st = 'c'; r.statut = 'Classé'; }
-      else if (r.total < ligne) { r.st = 'q'; r.statut = 'Dans le ' + nom; }
-      else if (r.total === ligne) { r.st = 'l'; r.statut = 'Sur la ligne du ' + nom; }
-      else { r.st = 'h'; r.statut = 'Hors du ' + nom + ' · ' + Q.coups(r.ecart); }
+      else if (r.total < ligne) { r.st = 'q'; r.statut = 'Dans le ' + nom + pv; }
+      else if (r.total === ligne) { r.st = 'l'; r.statut = 'Sur la ligne du ' + nom + pv; }
+      else { r.st = 'h'; r.statut = 'Hors du ' + nom + pv + ' · ' + Q.coups(r.ecart); }
     });
     C.ligne = ligne; C.nLigne = L.filter(function (r) { return r.q; }).length;
     if (F.departager && C.topDef) { F.departager(C); if (att) { L.forEach(function (r) { r.statut += ' (provisoire)'; }); } }
@@ -388,7 +397,7 @@
   // la ligne à côté de ma position : celle du classement qui donne mon rang et mon total. Tour du jour pas encore joué : fin du tour
   // précédent (jamais la ligne provisoire du tour du jour) ; cut manqué : le cut, sans la ligne du Top des tours suivants
   F.maLigneTxt = function (M) {
-    var v = F.verif() && !(M.r && M.r.hors) && !M.C.topDef ? ' ' + F.verifTxt() : ''; // S18 (A2)
+    var v = F.verif() && !F.cutTxtVerif() && !(M.r && M.r.hors) && !M.C.topDef ? ' ' + F.verifTxt() : ''; // S18 (A2)
     if (M.avantC) { return 'Après le tour ' + M.avantC.etat.n + '. ' + F.lignesTxt(M.avantC) + v; }
     return (M.r && M.r.hors ? F.cutTxt(M.C) + '.' : F.lignesTxt(M.C)) + v;
   };
@@ -418,7 +427,7 @@
   // tour en cours, pour un joueur qui ne joue pas (plus) : jamais « jusqu'à ce soir », qui laisserait croire qu'il peut encore jouer
   F.suivre = O.suivre || function (region, cb) { SB.L.suivreFinale(region, cb); };
   F.suivreTxt = function (r) {
-    var e = F.etat(); var v = F.verif(); var fini = e.phase === 'apres' ? X.finie + (v ? '. ' + F.verifTxt() : ' : les résultats sont définitifs.') : ''; if (v && r && (r.hors || r.ab === v)) { return fini || F.verifTxt(); }
+    var e = F.etat(); var v = F.verif(); var fini = e.phase === 'apres' ? X.finie + (v ? '. ' + F.verifTxt() : ' : les résultats sont définitifs.') : ''; if (v && r && (r.hors || r.ab === v)) { return F.cutTxtVerif() || fini || F.verifTxt(); }
     if (!r) { return fini || X.encours + ' : tour ' + e.n + ' sur ' + F.NB + '.'; }
     return (r.hors ? 'Vous n’avez pas passé le cut. ' : (r.ab ? 'Vous n’avez pas terminé de carte au tour ' + r.ab + '. ' : '')) + (fini || 'Vous pouvez suivre la suite de la finale dans le classement.');
   };
@@ -506,7 +515,7 @@
 
   // ---------- les 13 finales régionales ----------
   SB.F = creer({
-    cle: 'sb.finale', pfx: 'f', page: 'Finale.html', tours: K.finaleTours || ['2027-09-16', '2027-09-17', '2027-09-18', '2027-09-19'], top: K.finaleTop || 5, cut: true, graine: 'somabay-finale-2027|',
+    cle: 'sb.finale', pfx: 'f', page: 'Finale.html', tours: K.finaleTours || ['2027-09-16', '2027-09-17', '2027-09-18', '2027-09-19'], top: K.finaleTop || 5, cut: true, ouvertures: K.finaleOuvertures, graine: 'somabay-finale-2027|',
     pret: function () { return Q.etat() === 'clos' && !Q.verif(); }, // S18 (A2) : finalistes connus à 0 h 15, une fois les cartes vérifiées
     tx: {
       nom: 'finales régionales', commencee: 'commencées', terminee: 'terminées', titre: 'Finale régionale', ma: 'Ma finale régionale', badge: 'FINALE', court: 'Finale régionale', veille: 'Veille de la finale régionale', apres: 'Après la finale régionale',

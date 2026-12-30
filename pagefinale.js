@@ -34,7 +34,7 @@
     // joueur éliminé ou non qualifié : jamais « jusqu’à ce soir » ; salle d'attente : ni conseil d'horaire, ni nombre de présents
     var suit = clos && e.phase !== 'avant' && (!r || r.hors || r.st === 'a' || (C.topDef && r.st !== 'q'));
     var joue = tour && r && !suit; // il joue ce tour
-    $('t2').textContent = joue ? 'Tour ' + e.n + ' · jusqu’à ce soir 23 h 59' : (!clos || e.phase === 'avant' ? 'Bientôt' : (tour ? 'Tour ' + e.n + ' en cours' : (e.phase === 'pause' ? 'Entre deux tours' : 'Finale terminée')));
+    $('t2').textContent = joue ? 'Tour ' + e.n + ' · jusqu’à ce soir 23 h 59' : (!clos || e.phase === 'avant' ? 'Bientôt' : (tour ? 'Tour ' + e.n + ' en cours' : (e.phase === 'pause' ? (F.cutTxtVerif() ? 'Tour ' + (e.n + 1) : 'Entre deux tours') : 'Finale terminée')));
     $('compte').innerHTML = joue ? 'Heure de Paris. ' + esc(cp.reste) : esc(suit ? F.suivreTxt(r) : cp.txt) + (cp.reste && !suit ? ' ' + esc(cp.reste) : '');
     document.querySelector('.deux').classList.toggle('fini', !!(clos && r && e.phase === 'apres')); // finale terminée : le résultat d'abord
     // ma position
@@ -59,11 +59,12 @@
         (al ? '<div class="alerte" role="alert">' + esc(al.txt) + '<b>' + esc(al.reste) + '</b></div>' : '') +
         '<button type="button" class="btn plein" id="go">' + (P.deja ? 'Rejouer ma carte (1 seule fois)' : 'Jouer ma carte') + '</button>' + elim + '<p class="note">18 trous, environ ' + F.DUREE + ' minutes, 10 000 jetons offerts.</p>';
     } else {
-      var T = { qualif: X.pasPret, pas: e.phase === 'apres' ? X.finie + '.' : 'Seuls les joueurs qualifiés jouent la finale.', avant: 'Le tour 1 ouvre le ' + F.tour(1).date + ' à 0 h (heure de Paris).', pause: 'Le prochain tour n’est pas encore ouvert.', apres: X.finie + '.', abandon: 'Vous n’avez pas terminé de carte sur un tour : la finale s’arrête ici pour vous.', hors: 'Vous n’avez pas passé le cut : la finale s’arrête ici pour vous.',
-        cours: 'Une de vos cartes est en cours dans une autre fenêtre. Si vous l’avez fermée, cette carte est perdue.', deux: 'Vos deux possibilités du tour ' + e.n + ' sont utilisées.' + (e.n < F.NB && !elim ? ' Rendez-vous au tour ' + (e.n + 1) + ', le ' + F.tour(e.n + 1).date + '.' : '') };
-      b = (P.motif === 'apres' || P.motif === 'abandon' || P.motif === 'hors' || (P.motif === 'pas' && e.phase === 'apres') ? '' : '<p style="margin:0">' + esc(T[P.motif] || '') + '</p>') + elim + (P.motif === 'pas' || P.motif === 'avant' || P.motif === 'qualif' ? '<div class="btns"><a class="btn alt" href="' + (P.motif === 'qualif' ? X.pasPretLien : 'Practice.html">Practice') + '</a></div>' : '');
+      var T = { qualif: X.pasPret, pas: e.phase === 'apres' ? X.finie + '.' : 'Seuls les joueurs qualifiés jouent la finale.', avant: 'Le tour 1 ouvre le ' + F.tour(1).date + ' à 0 h (heure de Paris).', pause: F.cutTxtVerif() ? '' : 'Le prochain tour n’est pas encore ouvert.', apres: X.finie + '.', abandon: 'Vous n’avez pas terminé de carte sur un tour : la finale s’arrête ici pour vous.', hors: 'Vous n’avez pas passé le cut : la finale s’arrête ici pour vous.',
+        cours: 'Une de vos cartes est en cours dans une autre fenêtre. Si vous l’avez fermée, cette carte est perdue.', deux: 'Vos deux possibilités du tour ' + e.n + ' sont utilisées.' + (e.n < F.NB && !elim ? ' Rendez-vous au tour ' + (e.n + 1) + ', le ' + F.tour(e.n + 1).date + (F.tour(e.n + 1).tard ? ' à ' + F.tour(e.n + 1).ouvre + ' (heure de Paris)' : '') + '.' : '') };
+      if (P.motif === 'pause' && F.cutTxtVerif() && r && !(r.ab && r.ab < F.CUT_APRES)) { b = '<button type="button" class="btn plein" id="attendCut" disabled>Jouer ma carte</button>'; } // S19 : bloqué jusqu'à 0 h 15 ; la phrase est juste au-dessus
+      else { b = (P.motif === 'apres' || P.motif === 'abandon' || P.motif === 'hors' || (P.motif === 'pas' && e.phase === 'apres') ? '' : '<p style="margin:0">' + esc(T[P.motif] || '') + '</p>') + elim + (P.motif === 'pas' || P.motif === 'avant' || P.motif === 'qualif' ? '<div class="btns"><a class="btn alt" href="' + (P.motif === 'qualif' ? X.pasPretLien : 'Practice.html">Practice') + '</a></div>' : ''); }
     }
-    b += clos && r && r.st !== 'a' && !r.hors && !nS ? conseilHTML() + (e.phase === 'tour' ? presentsHTML() : '') : '';
+    b += clos && r && r.st !== 'a' && !r.hors && !nS && !F.cutTxtVerif() ? conseilHTML() + (e.phase === 'tour' ? presentsHTML() : '') : '';
     var act = document.activeElement && document.activeElement.id === 'go'; $('pret').innerHTML = b; if ($('go')) { $('go').onclick = preparer; if (act) { $('go').focus(); } } SB.nav.maj();
   };
   // ---------- avant la carte : ce qu'il faut savoir, et l'avertissement du soir (jamais bloquant) ----------
