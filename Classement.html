@@ -2,8 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <script id="sb-store">(function(){try{var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='somabay:';var k=function(o,x){x=String(x);return (o===window.localStorage||o===window.sessionStorage)&&x.indexOf(P)!==0?P+x:x};S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return s.call(this,k(this,x),v)};S.removeItem=function(x){return r.call(this,k(this,x))}}catch(e){}})();window.SB_MULTI=true;window.SB_TEST=true;</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0618"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Somabay 2027"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S18"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
-<script src="./support.js?v=S18"></script><script src="./golfs.js?v=S18"></script><script src="./fiches.js?v=S18"></script><script src="./calendrier.js?v=S18"></script><script src="./somabay.js?v=S18"></script><script src="./qualif.js?v=S18"></script><script src="./enligne.js?v=S18"></script><script src="./finale.js?v=S18"></script><script src="./nationale.js?v=S18"></script><script src="./engine.js?v=S18"></script><script src="./firebase-config.js?v=S18"></script><script src="./presence.js?v=S18"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,700;0,900;1,700;1,900&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&amp;display=swap"><link rel="stylesheet" href="somabay.css?v=S19"><meta name="format-detection" content="telephone=no, date=no, email=no, address=no"><style id="gc-noannot">chrome_annotation{border-bottom:0!important;border:0!important;text-decoration:none!important;background:transparent!important}</style>
+<script src="./support.js?v=S19"></script><script src="./golfs.js?v=S19"></script><script src="./fiches.js?v=S19"></script><script src="./calendrier.js?v=S19"></script><script src="./somabay.js?v=S19"></script><script src="./qualif.js?v=S19"></script><script src="./enligne.js?v=S19"></script><script src="./finale.js?v=S19"></script><script src="./nationale.js?v=S19"></script><script src="./engine.js?v=S19"></script><script src="./firebase-config.js?v=S19"></script><script src="./presence.js?v=S19"></script>
 <title>Classement · Somabay World Cup 2027</title>
 </head><body>
 <div id="sb-app">
@@ -60,7 +60,7 @@
       det = '<div class="cl-d">' + (K.length ? '<ul class="cartes">' + K.map(function (k) { return F9.carteLi(k, k.e === 'fini' ? !!(r.b[k.n] && r.b[k.n].id === k.id) : null); }).join('') + '</ul>' : '<p class="note" style="margin:0">Aucune carte de finale pour l’instant.</p>') + '</div>';
     }
     var info = tour ? '' : (r.st === 'n' || r.st === 'a' ? r.statut + (T.length ? ' · ' : '') : '') + T.join(' · '); if (nat && !info) { info = r.statut; }
-    return '<li class="' + (r.me ? 'me' : '') + (r.st === 'h' || r.st === 'a' ? ' hq' : '') + '"><div class="cl-l"><span class="cl-p">' + (pos || '–') + '</span>' + etoile(r) + '<button type="button" class="cl-n" data-d="' + esc(r.id) + '" aria-expanded="' + o + '"><b>' + esc(r.pseudo) + (r.me ? ' (vous)' : '') + '</b>' + (nat ? '<small class="cl-r">' + esc(r.region) + '</small>' : '') + '<small class="cl-i cl-tr"><span class="cl-g">' + esc(info || r.statut) + '</span>' + F9.pastille(r) + '</small></button><span class="cl-t">' + (total == null ? '' : Q.sg(total)) + '</span></div>' + (!tour && r.dep ? '<p class="cl-dep">' + esc(r.dep) + '</p>' : '') + (tour ? '' : maLigne(r, F9.ecartTxt(r, CF))) + det + '</li>';
+    return '<li class="' + (r.me ? 'me' : '') + (r.st === 'h' || r.st === 'a' ? ' hq' : '') + '"><div class="cl-l"><span class="cl-p">' + (pos || '–') + '</span>' + etoile(r) + '<button type="button" class="cl-n" data-d="' + esc(r.id) + '" aria-expanded="' + o + '"><b>' + esc(r.pseudo) + (r.me ? ' (vous)' : '') + '</b>' + (nat ? '<small class="cl-r">' + esc(r.region) + '</small>' : '') + '<small class="cl-i cl-tr"><span class="cl-g">' + esc(info || r.statut) + '</span>' + F9.pastille(r) + '</small></button><span class="cl-t">' + (total == null ? '' : Q.sg(total)) + '</span></div>' + (!tour && r.dep ? '<p class="cl-dep">' + esc(r.dep) + '</p>' : '') + (tour || ((r.st === 'n' || r.st === 'a') && r.me) /* S19 : « Tour 3 à jouer » ou « Abandon » est déjà écrit sous mon nom */ ? '' : maLigne(r, F9.ecartTxt(r, CF))) + det + '</li>';
   };
 
   // ---------- S15 : classement replié ----------
@@ -104,7 +104,7 @@
 
   var drawF = function () {
     var e = F9.etat(); var C = CF = F9.classement(reg); var g = F9.golf(reg); var h = '';
-    $('info').textContent = (F9.pret() ? C.champ + ' finalistes' + (nat ? ' des 13 régions · ' : ' en ' + reg + ' · ') : '') + (g ? g.nom : '') + '.';
+    $('info').textContent = (F9.pret() ? C.champ + ' finalistes' + (nat ? ' des 13 régions' : ' en ' + reg) + (e.phase === 'avant' ? ' · ' : ' : ' + F9.totalTxt(C) + '. ') : '') + (g ? g.nom : '') + '.';
     $('but').textContent = 'Meilleure carte au net de chaque tour. Le plus bas est devant.';
     if (!F9.pret() || e.phase === 'avant') {
       $('tours').classList.add('cache'); $('outilsCl').classList.toggle('cache', nat); $('q').classList.add('cache'); $('fav').classList.add('cache'); fixe('', '', '');
@@ -128,7 +128,7 @@
       b = liste(C.cours, gen, coupe, B(C.topDef, lg), C.cutDef ? 'Top ' + F9.TOP : 'cut');
       var G = groupe('attente', 'Tour ' + e.n + ' à jouer', C.attente, gen) + groupe('hors', 'Hors du cut', C.hors, gen) + groupe('abandon', 'Abandon', C.abandon, gen);
       h += '<section class="carte bloc-cl"><h3 class="sec">' + (C.topDef && !F9.verif() ? 'Classement final' : 'Classement provisoire · tour ' + e.n) + ' · ' + joueurs(C.cours.length) + '</h3>' + dessus + (b || (trie() ? (G ? '' : vide()) : '<p class="sb-mu" style="margin:8px 4px">Aucune carte terminée pour l’instant.</p>')) + G + '</section>' + F9.legende(C) +
-        '<p class="note">Total : la meilleure carte au net de chaque tour. ' + (F9.verif() ? F9.verifTxt() : (C.topDef ? 'Ce classement est définitif.' : 'Le classement change à chaque carte terminée.')) + ' Ex æquo : « T ». R1 à R4 : les 4 tours.' + (nat ? ' Après le tour 4, une égalité sur les 3 premières places est départagée au total brut, puis sur les derniers trous du tour 4.' : '') + '</p>';
+        '<p class="note">Total : la meilleure carte au net de chaque tour. ' + (F9.verif() ? F9.verifTxt() : (C.topDef ? 'Ce classement est définitif.' : 'Le classement change à chaque carte terminée.')) + ' R1 = tour 1 · T = ex æquo.' + (nat ? ' Après le tour 4, une égalité sur les 3 premières places est départagée au total brut, puis sur les derniers trous du tour 4.' : '') + '</p>';
     }
     $('corps').innerHTML = h;
   };
@@ -156,7 +156,7 @@
     var barre = '<div class="ligneq' + (C.clos ? ' def' : '') + '">' + esc(Q.ligneTxt(C)) + '</div>'; var b = liste(C.classes, ligneHTML, coupe, barre, 'cut'); var G = groupe('non', C.clos ? 'Non classés' : 'Pas encore classés', C.non, ligneHTML);
     html += '<section class="carte bloc-cl"><h3 class="sec">' + (C.clos && !Q.verif() ? 'Classement final' : 'Classement provisoire') + ' · ' + C.classes.length + ' classé' + (C.classes.length > 1 ? 's' : '') + '</h3>' + (coupe < 0 && !trie() ? barre : '') +
       (b || (trie() ? (G ? '' : vide()) : '<p class="sb-mu" style="margin:8px 4px">Personne n’est encore classé : il faut 4 cartes.</p>')) + G + '</section>' + Q.legende(C) +
-      '<p class="note">' + (C.clos ? 'Les qualifications sont terminées' + (Q.verif() ? '. ' + Q.VERIF_TXT : ' : ce classement est définitif.') : 'Le classement change à chaque carte déposée. Ex æquo : « T ».') + '</p>';
+      '<p class="note">' + (C.clos ? 'Les qualifications sont terminées' + (Q.verif() ? '. ' + Q.VERIF_TXT : ' : ce classement est définitif.') : 'Le classement change à chaque carte déposée. T = ex æquo.') + '</p>';
     $('corps').innerHTML = html;
   };
   // S15 : ce qui est ouvert reste ouvert, la recherche reste écrite, le bouton choisi garde le clavier et la page ne saute pas
