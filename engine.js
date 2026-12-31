@@ -13,7 +13,7 @@ class GreencutEngineBase {
 sfxCheck(p, n) {
 try { this.tourHook(p, n); } catch (x) { /* tournoi facultatif */ }
 try { this.gameSave(n); } catch (x) { /* sauvegarde facultative */ }
-if (n && ['av', 'club', 'ball', 'golf', 'league'].some((k) => k in n)) { profileSave(Object.assign({}, this.state, n)); }
+if (n && !this.navCommune() && ['av', 'club', 'ball', 'golf', 'league'].some((k) => k in n)) { profileSave(Object.assign({}, this.state, n)); }
 if (!p || !n || !p.h || !n.h) { return; }
 if (n.h.hole !== p.h.hole) { this.sfx('deal'); return; }
 if (p.h.phase !== 'done' && n.h.phase === 'done') {
@@ -196,14 +196,14 @@ let lvl = 'deb'; try { const d = JSON.parse(localStorage.getItem('greencut.parco
 let crsId = (keep && keep.course) || SB.parcoursDefaut(); if (!(keep && keep.course)) { try { const q = localStorage.getItem('greencut.course'); if (q && COURSE_DATA[q]) { crsId = q; } } catch (x) { crsId = SB.parcoursDefaut(); } }
 const s = {
 course: crsId, screen: 'table', gateHide: false, nP: NP, sortBy: 'net', soundOn: snd.on, sndVol: snd.vol, av: prf.av, pseudo: ps, pseudoDraft: ps, pseudoMsg: '', why: '', club: prf.club, ball: prf.ball, golf: prf.golf, league: prf.league,
-games: 1, gate: false, regle: false, finJetons: 0, finAvant: 0, reload: false, fees: 1250, pts: 8400, dir: 'f2p', amt: 300, expired: false, feesMsg: '',
+games: 1, gate: false, regle: false, finJetons: 0, finAvant: 0, reload: false, fees: 1250, pts: 8400, dir: 'f2p', amt: this.navCommune() ? 100 : 300, expired: false, feesMsg: '',
 hist: [ { a: 'Partie 1 : mise de départ', t: 'À l’instant', d: '−10 000 pts', e: '', cls: 'hf' }, { a: 'Points du jeu → fees', t: 'Aujourd’hui · 19:12', d: '−12 000 pts', e: '+120 fees', cls: 'hp' }, { a: 'Fees → points du jeu', t: '12 nov. · 21:40', d: '−200 fees', e: '+20 000 pts', cls: 'hf' } ],
 quit: false, askQuit: false, tuto: false, moreOpt: false, aidDetail: false, stacks: Z(10000), strokes: Array.from({ length: NP }, () => []), hole: 1, prevPos: null, trend: {}, help: lvl === 'deb', level: lvl
 };
 s.tour = false; s.lg = ''; s.tourDone = false; s.fresh = false;
 if (!keep && typeof document !== 'undefined') { const sv = this.gameLoad(); if (sv) { NP = Math.max(MIN_P, Math.min(MAX_P, sv.stacks.length)); return sv; } }
 if (!keep && typeof document !== 'undefined') { const tk = this.tourStart(); if (tk) { Object.assign(s, tk); } else if (WALLET.saved()) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() }); } }
-if (!keep && typeof window !== 'undefined' && window.location) { const g = /[?&]go=(profil|card|board)\b/.exec(window.location.search || ''); if (g) { s.screen = g[1]; if (!s.gate && !s.tour) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() }); } } } // V63 : profil, carte ou classement ouverts depuis le menu sans partie en cours : aucune main lancée en arrière-plan (sinon tout lien demandait « Quitter la table ? »)
+if (!keep && typeof window !== 'undefined' && window.location) { const g = /[?&]go=(profil|fees|card|board)\b/.exec(window.location.search || ''); if (g && (g[1] !== 'fees' || this.navCommune())) { s.screen = g[1]; if (!s.gate && !s.tour) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() }); } } } // V63 : profil, carte ou classement ouverts depuis le menu sans partie en cours : aucune main lancée en arrière-plan (sinon tout lien demandait « Quitter la table ? »)
 if (keep) { Object.assign(s, keep); }
 this._crs = s.course; try { Object.assign(s, this.deal(s.stacks, 1, s.strokes, Z(0)), { raiseTo: 200 }); } finally { this._crs = null; }
 if (typeof window !== 'undefined' && window.GreencutMP && window.location && /[?&]mp=/.test(window.location.search || '') && !this._mpTried) { this._mpTried = true; setTimeout(() => { window.GreencutMP.autoAttach(this); }, 0); }
@@ -590,41 +590,59 @@ return true;
 // ---------- Mode tournoi à la table (Somabay World Cup 2027 Tour, version solo de test) ----------
 // ---------- Partie en cours : sauvegarde, reprise, sortie protégée, couché pour la partie, spectateur (V47) ----------
 isLive(s) { return !!(s && s.h && !s.gate && !s.quit && !s.finishedEarly && !(s.h.hole >= 18 && s.h.phase === 'done')); }
+// V96 : navigation commune, deux parties gardées (une classique et une carte de tournoi), profil enregistré par son bouton. Somabay garde son fonctionnement.
+navCommune() { return false; }
 gameSave(n) {
-if (typeof localStorage === 'undefined' || typeof document === 'undefined' || this._mpOn || this._mpSend || !n || (typeof window !== 'undefined' && window.location && /[?&]mp=/.test(window.location.search || ''))) { return; }
-const ss = (typeof sessionStorage !== 'undefined') ? sessionStorage : null;
+if (typeof localStorage === 'undefined' || typeof document === 'undefined' || this._hors || this._mpOn || this._mpSend || !n || (typeof window !== 'undefined' && window.location && /[?&]mp=/.test(window.location.search || ''))) { return; }
+const ss = (typeof sessionStorage !== 'undefined') ? sessionStorage : null; const deux = this.navCommune();
 if (this.isLive(n)) {
-  if (n.tour) { if (ss) { ss.setItem(GAME_KEY, JSON.stringify({ v: 1, t: Date.now(), s: n })); } localStorage.removeItem(GAME_KEY); localStorage.setItem(ABD_KEY, JSON.stringify({ chips: Math.max(0, n.stacks[0] || 0), tour: true, lg: n.lg || '', games: n.games || 1, at: Date.now() })); }
-  else { localStorage.setItem(GAME_KEY, JSON.stringify({ v: 1, t: Date.now(), s: n })); if (ss) { ss.removeItem(GAME_KEY); } }
+  if (n.tour) { if (ss) { ss.setItem(GAME_KEY, JSON.stringify({ v: 1, t: Date.now(), s: n })); } if (!deux) { localStorage.removeItem(GAME_KEY); } localStorage.setItem(ABD_KEY, JSON.stringify({ chips: Math.max(0, n.stacks[0] || 0), tour: true, lg: n.lg || '', games: n.games || 1, at: Date.now() })); }
+  else { localStorage.setItem(GAME_KEY, JSON.stringify({ v: 1, t: Date.now(), s: n })); if (ss && !deux) { ss.removeItem(GAME_KEY); } }
 }
-else if (n.h && (n.gate || n.quit || n.finishedEarly || (n.h.hole >= 18 && n.h.phase === 'done'))) { localStorage.removeItem(GAME_KEY); localStorage.removeItem(ABD_KEY); if (ss) { ss.removeItem(GAME_KEY); } }
+else if (n.h && (n.gate || n.quit || n.finishedEarly || (n.h.hole >= 18 && n.h.phase === 'done'))) { this.gameClear(n); }
 }
-gameClear() { try { localStorage.removeItem(GAME_KEY); localStorage.removeItem(ABD_KEY); if (typeof sessionStorage !== 'undefined') { sessionStorage.removeItem(GAME_KEY); } } catch (x) { /* rien */ } }
+// La partie terminée ou quittée est effacée ; l'autre partie en pause reste.
+gameClear(n) { const s = n || this.state; const deux = this.navCommune(); try { if (!deux || !s.tour) { localStorage.removeItem(GAME_KEY); } if (!deux || s.tour) { localStorage.removeItem(ABD_KEY); if (typeof sessionStorage !== 'undefined') { sessionStorage.removeItem(GAME_KEY); } } } catch (x) { /* rien */ } }
 gameLoad() {
 if (typeof window === 'undefined' || !window.location || /[?&]mp=/.test(window.location.search || '')) { return null; }
-let raw = null; try { raw = JSON.parse((typeof sessionStorage !== 'undefined' && sessionStorage.getItem(GAME_KEY)) || 'null'); if (!raw) { const ab = settleAbandoned(); if (ab) { this._abdMsg = ab; } raw = JSON.parse(localStorage.getItem(GAME_KEY) || 'null'); } } catch (x) { raw = null; }
-if (!raw || raw.v !== 1 || !raw.s || !raw.s.h || !Array.isArray(raw.s.stacks) || Date.now() - (raw.t || 0) > 12 * 3600 * 1000) { try { localStorage.removeItem(GAME_KEY); if (typeof sessionStorage !== 'undefined') { sessionStorage.removeItem(GAME_KEY); } } catch (x) { /* rien */ } return null; }
-let tourgo = false; try { tourgo = localStorage.getItem('greencut.tourgo') === '1' || /[?&]tour=1/.test(window.location.search || ''); } catch (x) { tourgo = false; }
-let lggo = ''; try { lggo = localStorage.getItem('greencut.leaguego') || ''; } catch (x) { lggo = ''; }
-if ((tourgo && (!raw.s.tour || raw.s.lg)) || (lggo && raw.s.lg !== lggo)) { try { localStorage.removeItem(GAME_KEY); if (typeof sessionStorage !== 'undefined') { sessionStorage.removeItem(GAME_KEY); } } catch (x) { /* rien */ } return null; }
+const q = window.location.search || ''; const deux = this.navCommune(); const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+if (deux && /[?&]go=(profil|fees)\b/.test(q)) { this._hors = true; return null; } // Mon profil ouvert depuis le menu : la partie en pause n'est ni reprise ni effacée
+let tourgo = false; try { tourgo = localStorage.getItem('greencut.tourgo') === '1' || /[?&]tour=1/.test(q); } catch (x) { tourgo = false; }
+let lggo = ''; try { lggo = localStorage.getItem('greencut.leaguego') || (deux && (/[?&]league=([\w-]+)/.exec(q) || [])[1]) || ''; } catch (x) { lggo = ''; }
+const clgo = deux && /[?&]classic=1/.test(q) && !tourgo && !lggo;
+const lu = (st) => { let r = null; try { r = JSON.parse((st && st.getItem(GAME_KEY)) || 'null'); } catch (x) { r = null; }
+  if (r && (r.v !== 1 || !r.s || !r.s.h || !Array.isArray(r.s.stacks) || Date.now() - (r.t || 0) > 12 * 3600 * 1000)) { try { st.removeItem(GAME_KEY); } catch (x) { /* rien */ } r = null; } return r; };
+let raw = clgo ? null : lu(ss); if (!raw && !(ss && ss.getItem(GAME_KEY))) { try { const ab = settleAbandoned(); if (ab) { this._abdMsg = ab; } } catch (x) { /* rien */ } }
+if (!raw && !(deux && (tourgo || lggo))) { raw = lu(localStorage); }
+if (!raw) { return null; }
+if ((tourgo && (!raw.s.tour || raw.s.lg)) || (lggo && raw.s.lg !== lggo)) {
+  if (!deux) { try { localStorage.removeItem(GAME_KEY); if (ss) { ss.removeItem(GAME_KEY); } } catch (x) { /* rien */ } return null; }
+  this._deja = raw.s.lg ? 'Vous aviez déjà une carte de league en cours : la voici. Terminez-la ou quittez-la avant d’en commencer une autre.' : 'Vous aviez déjà une carte du Tour en cours : la voici. Terminez-la ou quittez-la avant d’en commencer une autre.'; }
 if (lggo) { try { localStorage.removeItem('greencut.leaguego'); } catch (x) { /* rien */ } }
 if (tourgo) { try { localStorage.removeItem('greencut.tourgo'); } catch (x) { /* rien */ } }
 const s = raw.s; if (WALLET.saved()) { const w = WALLET.get(); s.pts = w.pts; s.fees = w.fees; }
 Object.assign(s, { aiPending: false, sheet: '', askQuit: false, tuto: false, moreOpt: false, leaveTo: '', resumed: true });
 if (['fees', 'profil', 'card', 'board', 'table'].indexOf(s.screen) < 0) { s.screen = 'table'; }
-this._resumeKick = true; return s;
+if (deux) { let ps = ''; try { ps = localStorage.getItem('greencut.pseudo') || ''; } catch (x) { ps = ''; } const pr = profileGet(); Object.assign(s, { hist: HIST.get(), av: pr.av, club: pr.club, ball: pr.ball, golf: pr.golf, menu: false, pfAsk: false, nvWhy: false }); if (ps) { s.pseudo = ps; } s.pseudoDraft = s.pseudo; if (/[?&]quitter=1/.test(q)) { s.askQuit = true; s.screen = 'table'; } }
+if (this._deja) { s.tableMsg = this._deja; } this._resumeKick = true; return s;
 }
 leaveGuard() {
 if (typeof document === 'undefined' || typeof window === 'undefined' || !document.addEventListener) { return; } window.__gcTable = this; if (window.__gcLeave) { return; } window.__gcLeave = true;
 document.addEventListener('click', (e) => {
-const c = window.__gcTable; if (!c || !c.isLive(c.state)) { return; }
+const c = window.__gcTable; if (!c) { return; }
 const a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a || a.target === '_blank') { return; }
 const href = a.getAttribute('href') || ''; if (!href || href.charAt(0) === '#') { return; }
+if (!a.closest('[data-ici]') && window.__gcSortie && window.__gcSortie(href)) { e.preventDefault(); e.stopPropagation(); return; } // V96 : Mon profil modifié
+if (!c.isLive(c.state)) { return; }
 if (/(TableMobile|TableMobilePaysage|Prototype)(\.dc)?\.html/.test(href) && !/[?&]go=/.test(href)) { return; } // bascule vertical / horizontal : la partie est reprise
 e.preventDefault(); e.stopPropagation(); c.setState({ leaveTo: href, askQuit: true, sheet: 'quit', screen: 'table' });
 }, true);
 }
 // ---------- V95 : bouton Retour et touche Échap ----------
+// Hors partie : « Retour » referme la fenêtre du profil modifié, ou la demande ; du compte fees, il ramène à l'écran d'avant. Sinon on sort de la page.
+retourHors() { const s = this.state; if (!this.navCommune()) { return false; } if (s.pfAsk) { this.setState({ pfAsk: false, pfTo: '' }); return true; }
+if (s.screen === 'fees' && s.feesDe) { this.setState({ screen: s.feesDe, feesDe: '' }); return true; }
+if (s.screen === 'profil' && this.profilChange()) { this._pfFn = null; this.setState({ pfAsk: true, pfTo: 'sortir' }); return true; } return false; }
 // Ils ferment la fenêtre ouverte, ou ramènent à la table. À la table, sans fenêtre, Retour demande la confirmation habituelle : jamais de partie perdue sans accord.
 fermeFenetre() {
 const s = this.state;
@@ -633,22 +651,54 @@ if (this.isLive(s) && s.screen !== 'table') { this.setState({ screen: 'table' })
 return false;
 }
 retour() { if (typeof window.__gcFerme === 'function') { window.__gcFerme(); return; } if (this.fermeFenetre() || this._njVu) { return; } this.setState({ askQuit: true, leaveTo: '' }); }
-// Deux étapes sont ajoutées à l'historique (sans changer d'adresse) quand le joueur touche l'écran pendant une partie ; chaque Retour en retire une.
-// Deux, car certains navigateurs ignorent une étape ajoutée sans que l'écran ait été touché.
+// Quand le joueur touche l'écran pendant une partie, RETOUR_PAS étapes sont ajoutées à l'historique (sans changer d'adresse).
+// V96 : chaque Retour ramène à la dernière de ces étapes, qui existe déjà. Rien n'est ajouté pendant un Retour : Chrome ignorerait une étape
+// ajoutée sans que l'écran ait été touché, et plusieurs Retours de suite faisaient quitter la page.
 retourPose() {
-if (!this.isLive(this.state)) { return; } let e = null; try { e = window.history.state; } catch (x) { return; }
+const s = this.state; if (!this.isLive(s) && !(this.navCommune() && (s.screen === 'profil' || s.screen === 'fees'))) { return; } let e = null; try { e = window.history.state; } catch (x) { return; }
 if (e && e.gcPas === undefined && Object.keys(e).length) { return; } // étape d'une autre fenêtre (classement de Somabay)
-let n = (e && e.gcPas) || 0; try { while (n < 2) { n += 1; window.history.pushState({ gcPas: n }, ''); } } catch (x) { /* sans historique */ } window.__gcPas = n;
+let n = (e && e.gcPas) || 0; try { while (n < RETOUR_PAS) { n += 1; window.history.pushState({ gcPas: n }, ''); } } catch (x) { /* sans historique */ } window.__gcPas = n;
 }
 retourGuard() {
 if (typeof window === 'undefined' || !window.addEventListener || !window.history || window.__gcRetour) { return; } window.__gcRetour = true;
 const pas = (e) => (e && e.gcPas) || 0; try { window.__gcPas = pas(window.history.state); } catch (x) { window.__gcPas = 0; }
 document.addEventListener('click', () => { setTimeout(() => { const c = window.__gcTable; if (c) { c.retourPose(); } }, 0); }, true);
+let sorti = false; const remonte = () => { if (sorti) { return; } clearTimeout(window.__gcRemT); window.__gcRemT = setTimeout(() => { let e = null; try { e = window.history.state; } catch (x) { return; }
+  if (sorti || (e && e.gcPas === undefined && Object.keys(e).length)) { return; } const m = RETOUR_PAS - pas(e); if (m > 0) { window.history.go(m); } }, 0); };
+window.addEventListener('pageshow', () => { sorti = false; });
 window.addEventListener('popstate', (ev) => { const c = window.__gcTable; const n = pas(ev.state); const avant = window.__gcPas || 0; if (ev.state && ev.state.gcPas === undefined && Object.keys(ev.state).length) { return; }
-  window.__gcPas = n; if (!c || n >= avant) { return; } if (!c.isLive(c.state)) { window.history.go(-(n + 1)); return; } c.retour(); });
+  window.__gcPas = n; if (!c || n >= avant || window.__gcQuitte) { return; }
+  if (!c.isLive(c.state) && !c.retourHors()) { sorti = true; window.history.go(-(n + 1)); return; }
+  if (c.isLive(c.state)) { c.retour(); } remonte(); });
 window.addEventListener('keydown', (ev) => { const c = window.__gcTable; if (ev.key !== 'Escape' || ev.defaultPrevented || !c || typeof window.__gcFerme === 'function') { return; } const s = c.state;
   if (c.fermeFenetre()) { ev.preventDefault(); return; } if (s.gate && !s.gateHide && s.screen === 'table' && c._gateClose) { ev.preventDefault(); c._gateClose(); } });
 }
+// ---------- V96 : Mon profil (un seul « Enregistrer », rien de perdu sans prévenir) ----------
+profilChange() { const s = this.state; const p = profileGet(); return (s.pseudoDraft || '').trim() !== s.pseudo || ['av', 'club', 'ball', 'golf'].some((k) => s[k] !== p[k]); }
+profilNouveau() { try { return !localStorage.getItem(PROFILE_KEY) && !localStorage.getItem('greencut.pseudo'); } catch (x) { return false; } }
+// Vrai si tout est enregistré. Pseudo refusé : rien n'est enregistré, le joueur reste sur la page et lit pourquoi.
+profilSauve() { const k = this.state; const d = (k.pseudoDraft || '').trim(); const non = d.length < 2 ? '2 caractères minimum' : (d !== k.pseudo && PSEUDO.reserve(d) ? PSEUDO.msg : '');
+if (non) { this.setState({ pseudoMsg: non, pfOk: '', pfAsk: false, pfTo: '', ptab: 'main', screen: 'profil' }); setTimeout(() => { const e = typeof document !== 'undefined' && document.querySelector('.pfp input[aria-label="Pseudo"]'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); } }, 40); return false; }
+try { localStorage.setItem('greencut.pseudo', d); } catch (x) { /* stockage */ } profileSave(k); this.setState({ pseudo: d, pseudoDraft: d, pseudoMsg: '', pfOk: 'Profil enregistré.' }); return true; }
+profilPatch(v) {
+v.nvPas = true; v.nvPage = false; if (!this.navCommune()) { return v; } const s = this.state; const live = this.isLive(s); const pf = s.screen === 'profil'; const change = pf && this.profilChange(); const fav = !!v.pTabFav;
+if (s.pfOk && change) { setTimeout(() => { if (this.state.pfOk && this.profilChange()) { this.setState({ pfOk: '' }); } }, 0); }
+const vr = NAV.version(); v.mnVers = !live && vr.vmOn; v.vmLbl = vr.vmLbl; v.vmGo = vr.vmGo; v.nvPage = !live && (pf || s.screen === 'fees'); v.nvPas = !v.nvPage; if (v.navDisp !== undefined && v.nvPage) { v.navDisp = 'none'; }
+if (v.nvPage) { const ps = v.pseudo; Object.assign(v, this.navMenu(s.menu, () => this.setState({ menu: !this.state.menu }), pf ? (fav ? 'favoris' : 'profil') : 'fees', pf ? { favoris: () => v.goPTabFav(), profil: () => v.goPTabMain() } : {})); v.pseudo = ps; NAV.clavier(); }
+v.pfTitre = fav ? 'Mes favoris' : (this.profilNouveau() ? 'Créer mon joueur' : 'Mon profil'); v.pfSave = () => this.profilSauve(); v.pfNote = change ? 'Changements non enregistrés' : (s.pfOk || ''); v.pfNoteCls = change ? 'pfn chg' : 'pfn'; v.pfSaveOn = pf && !fav; v.pfErr = pf ? (s.pseudoMsg || (PSEUDO.reserve(s.pseudoDraft) ? ((s.pseudoDraft || '').trim() === s.pseudo ? PSEUDO.avisTxt : PSEUDO.msg) : '')) : ''; v.pfErrOn = !!v.pfErr;
+v.pfGolf = GOLF_NAMES[s.golf] || ''; v.pfClub = s.club; v.pfBalle = v.ballAsk ? 'à choisir' : s.ball; v.pfLg = (v.leagues || []).map((x) => x.name).join(', ') || 'aucune'; v.pfPts = this.fmt(s.pts) + ' pts'; v.pfFees = this.fmt(s.fees) + ' fees';
+v.pfAskOn = !!s.pfAsk && pf; v.pfAskX = () => this.setState({ pfAsk: false, pfTo: '' });
+const suite = () => { const f = this._pfFn; const to = s.pfTo; this._pfFn = null; this.setState({ pfAsk: false, pfTo: '' }); if (f) { f(); return; }
+  if (to === 'sortir') { window.__gcQuitte = true; window.history.go(-((window.__gcPas || 0) + 1)); return; }
+  if (to) { if (this.isLive(this.state)) { this.setState({ askQuit: true, leaveTo: to, screen: 'table' }); } else { window.location.href = to; } } else { this.setState({ screen: 'table' }); } };
+v.pfOui = () => { if (this.profilSauve()) { suite(); } }; v.pfNon = () => { const p = profileGet(); this.setState({ av: p.av, club: p.club, ball: p.ball, golf: p.golf, pseudoDraft: s.pseudo, pseudoMsg: '' }); suite(); };
+if (typeof window !== 'undefined') { window.__gcSortie = (u) => { const c = window.__gcTable; if (!c || c.state.screen !== 'profil' || !c.profilChange()) { return false; } c._pfFn = null; c.setState({ pfAsk: true, pfTo: u, menu: false }); return true; }; }
+if (pf) { ['goTable', 'goFees', 'goCard', 'goBoard', 'mnTable', 'mnCard', 'mnBoard', 'mnRegles', 'saveClose'].forEach((k) => { const f = v[k]; if (typeof f === 'function') { v[k] = (e) => { if (this.profilChange()) { this._pfFn = () => f(e); this.setState({ pfAsk: true, pfTo: '', sheet: '', menu: false }); return; } f(e); }; } }); }
+// compte fees : avant → après, et simulation de la carte dans le bloc de test
+v.fAv = this.fmt(s.fees); v.pAv = this.fmt(s.pts); Object.assign(v, NAV.test(this), NAV.plis(this, ['clubs', 'balle', 'golf', 'lg', 'aide', 'pourquoi']));
+return v;
+}
+testOuvert() { const s = this.state; return s.testOpen === undefined ? !!(typeof window !== 'undefined' && window.GREENCUT_TESTOUVERT) : !!s.testOpen; }
 // ---------- V95 : en-tête, menu ☰, fenêtre de mise, fin de partie (textes et chiffres ; les règles et les mises ne changent pas) ----------
 tablePatch(v) {
 const s = this.state; if (!v || !s || !s.h) { return v; } const h = s.h; const live = this.isLive(s); const f = (n) => this.fmt(n) + ' pts'; const set = (o) => () => this.setState(o); const mp = this.aPlusieurs(); const tr = !!s.tour;
@@ -926,14 +976,14 @@ if (!WALLET.saved()) { WALLET.set(WALLET.get()); }
 const w = WALLET.get(); return { tour: true, course: TOUR_CFG.course, pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() };
 }
 // Menu général commun (V42) : mêmes entrées, même ordre sur tous les écrans hors table
-navMenu(open, toggle) {
+navMenu(open, toggle, page, o) {
 let ps = ''; try { ps = localStorage.getItem('greencut.pseudo') || ''; } catch (x) { ps = ''; }
 ps = ps || TOUR.heroName();
 const L = (k) => this.tourLink(k);
 return { menuOpen: !!open, toggleMenu: toggle, closeMenu: () => { if (open) { toggle(); } }, pseudo: ps, initials: initialsOf(ps),
   profilHref: L('profil'), classicHref2: L('classic'), tourHref2: L('tour'), leagueHref2: L('league'), modeHref2: L('mode'), cardHref: L('card'), boardHref: L('board'), learnHref: L('learn'),
   leagueNotif: LEAGUE.notifCount(LEAGUE.load()), hasLeagueNotif: LEAGUE.notifCount(LEAGUE.load()) > 0,
-  favHref: L('favoris'), favLine: FAV.onlineTxt(FAV.load()), favN: FAV.onlineCount(FAV.load()), ...this.invBanner(L) };
+  favHref: L('favoris'), favLine: FAV.onlineTxt(FAV.load()), favN: FAV.onlineCount(FAV.load()), ...this.invBanner(L), ...(page ? NAV.test(this) : {}), ...(page ? NAV.vals(this, page, Object.assign({ pseudo: ps }, o || {})) : {}) };
 }
 // V82 : panneau « Inviter mes favoris à me rejoindre » (pages Somabay World Cup 2027 Tour et League, dans le bloc « Mes favoris dans ce tournoi »)
 invPanel(tid) { const s = this.state || {}; const c = INV.ctx(tid); const set = (o) => this.setState(o);
@@ -955,14 +1005,14 @@ invBanner(L) { const g = INV.pending(); if (!g) { return { invOn: false, invTxt:
 tourLink(kind) {
 const href = (typeof window !== 'undefined' && window.location && window.location.href) || ''; const dc = /\.dc\.html/.test(href); const desk = /(Prototype|GreencutTour|ModeJeu|LeagueTour)\.dc\.html/.test(href); const land = /Paysage/.test(href);
 // V56 : sur le site, depuis une page desktop (Prototype.html, GreencutTour.html…), les liens mènent aux pages desktop
-const siteDesk = !dc && /\/(Prototype|GreencutTour|ModeJeu|LeagueTour|Parcours|Connexion|Ouverture)\.html/.test(href);
+const siteDesk = !dc && (/\/(Prototype|GreencutTour|ModeJeu|LeagueTour|Parcours|Connexion|Ouverture)\.html/.test(href) || !!(window.GCUI && window.GCUI.desk));
 const SD = { 'TableMobile.html': 'Prototype.html', 'ModeJeuMobile.html': 'ModeJeu.html', 'ParcoursMobile.html': 'Parcours.html', 'GreencutTourMobile.html': 'GreencutTour.html', 'LeagueTourMobile.html': 'LeagueTour.html' };
 const pick = (d, m, l, site) => (dc ? (desk ? d : (land ? l : m)) : (siteDesk ? (SD[site] || site) : site));
 if (kind === 'game' || kind === 'classic') { return pick('Prototype.dc.html', 'TableMobile.dc.html', 'TableMobilePaysage.dc.html', kind === 'classic' ? 'ChoixParcoursMobile.html' : 'TableMobile.html'); }
 if (kind === 'mode') { return pick('ModeJeu.dc.html', 'ModeJeuMobile.dc.html', 'ModeJeuMobilePaysage.dc.html', 'ModeJeuMobile.html'); }
 if (kind === 'league') { return pick('LeagueTour.dc.html', 'LeagueTourMobile.dc.html', 'LeagueTourMobilePaysage.dc.html', 'LeagueTourMobile.html'); }
 if (kind === 'learn') { return pick('Parcours.dc.html', 'ParcoursMobile.dc.html', 'ParcoursMobilePaysage.dc.html', 'ParcoursMobile.html'); }
-if (kind === 'profil' || kind === 'favoris' || kind === 'card' || kind === 'board') { const from = /GreencutTour/.test(href) ? 'tour' : (/ModeJeu/.test(href) ? 'mode' : (/LeagueTour/.test(href) ? 'league' : '')); return pick('Prototype.dc.html', 'TableMobile.dc.html', 'TableMobilePaysage.dc.html', 'TableMobile.html') + '?go=' + (kind === 'favoris' ? 'profil&tab=fav' : kind) + (from ? '&from=' + from : ''); }
+if (kind === 'profil' || kind === 'favoris' || kind === 'fees' || kind === 'card' || kind === 'board') { const from = /GreencutTour/.test(href) ? 'tour' : (/ModeJeu/.test(href) ? 'mode' : (/LeagueTour/.test(href) ? 'league' : (/[?&]from=(tour|mode|league)\b/.exec(href) || [])[1] || '')); return pick('Prototype.dc.html', 'TableMobile.dc.html', 'TableMobilePaysage.dc.html', 'TableMobile.html') + '?go=' + (kind === 'favoris' ? 'profil&tab=fav' : kind) + (from ? '&from=' + from : ''); }
 return pick('GreencutTour.dc.html', 'GreencutTourMobile.dc.html', 'GreencutTourMobilePaysage.dc.html', 'GreencutTourMobile.html');
 }
 tourHook(p, n) {
@@ -985,7 +1035,7 @@ const card = c ? { round: c.r, net: c.net, brut: c.brut, bonus: c.bonus, kept: b
 this.setState({ tourDone: true, tourCard: card });
 }
 tourPatch(v) {
-v = this.tablePatch(this.tourPatch0(v)); if (v && this._abdMsg) { if (typeof v.gateIntro === 'string') { v.gateIntro = this._abdMsg + ' ' + v.gateIntro; } if (typeof v.tableMsg === 'string') { v.tableMsg = this._abdMsg; } } return v;
+v = this.tablePatch(this.tourPatch0(v)); if (v) { this.profilPatch(v); } if (v && this._abdMsg) { if (typeof v.gateIntro === 'string') { v.gateIntro = this._abdMsg + ' ' + v.gateIntro; } if (typeof v.tableMsg === 'string') { v.tableMsg = this._abdMsg; } } return v;
 }
 tourPatch0(v) {
 v = this.gamePatch(v);
@@ -1139,6 +1189,7 @@ function profileSave(k) { try { localStorage.setItem(PROFILE_KEY, JSON.stringify
 // Trous non joués (V54, décision de Cédric du 28/11/2026) : joueur éliminé, abandon, « Me coucher pour le reste de la partie » -> par + 2
 // (un trou joué jusqu'au bout sans combinaison reste à par + 4, couché : combinaison + 1, sinon par + 4)
 const UNPLAYED = 2;
+const RETOUR_PAS = 5; // étapes d'historique posées par le bouton Retour (marge pour des Retours très rapides)
 const s0q = (k) => !!(k && !k.tour && k.quit && k.refunded);
 const IDLE_MS = 60000; const TOUR_KEY = 'greencut.tour', WALLET_KEY = 'greencut.wallet', GAME_KEY = 'greencut.partie', ABD_KEY = 'greencut.abandon';
 const tourRng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -1758,10 +1809,67 @@ function playWhere() { const st = playStatus(); if (st.tour.on) { const T = TOUR
 // les jetons restants reviennent sur le solde (règle du 25/11/2026). Appelée au chargement de la table, du Tour et du Mode de jeu.
 // V69 : état de jeu affiché sur l'écran Mode de jeu et les pages Tour / League (2 états seulement, jamais cliquable) :
 // « En cours » (partie ou carte entamée) ou « Commencer une partie » (avec « · tour n » quand un tour de tournoi est ouvert au joueur).
+// ---------- V96 : navigation commune (en-tête, menu ☰, menu du bas, « Jouer », partie en cours) ----------
+const NAV = {
+  // parties gardées sur l'appareil : cl = partie classique, ss = carte de tournoi de cet onglet
+  lire() {
+    const live = (s) => !!(s && s.h && !s.gate && !s.quit && !s.finishedEarly && !(s.h.hole >= 18 && s.h.phase === 'done'));
+    const rd = (st) => { try { const r = st ? JSON.parse(st.getItem(GAME_KEY) || 'null') : null; return r && r.v === 1 && r.s && Date.now() - (r.t || 0) <= 12 * 3600 * 1000 && live(r.s) ? r.s : null; } catch (x) { return null; } };
+    return { cl: typeof localStorage !== 'undefined' ? rd(localStorage) : null, ss: typeof sessionStorage !== 'undefined' ? rd(sessionStorage) : null };
+  },
+  // parties en cours, celle du mode demandé d'abord
+  parties(c, pref) { const { cl, ss } = this.lire(); const L = []; const g = c.tourLink('game'); const u = (q) => g + (g.indexOf('?') >= 0 ? '&' : '?') + q;
+    if (cl && !cl.tour) { L.push({ k: 'classic', nom: 'Partie classique', trou: cl.h.hole, lbl: 'Reprendre ma partie classique', href: u('classic=1'), lg: '' }); }
+    if (ss && ss.tour && !ss.lg) { L.push({ k: 'tour', nom: 'Carte du tournoi', trou: ss.h.hole, lbl: 'Reprendre ma carte du Tour', href: u('tour=1'), lg: '' }); }
+    if (ss && ss.tour && ss.lg) { const ft = LEAGUE.findTour(ss.lg); L.push({ k: 'league', nom: 'Carte de league' + (ft ? ' · ' + ft.l.golf.replace(/^UGOLF /, '').replace(/ Golf Club$/, '') : ''), trou: ss.h.hole, lbl: 'Reprendre ma carte de league', href: u('league=' + ss.lg), lg: ss.lg }); }
+    return L.sort((a, b) => (b.k === pref ? 1 : 0) - (a.k === pref ? 1 : 0)); },
+  va(u) { if (typeof window !== 'undefined' && u) { if (window.__gcSortie && window.__gcSortie(u)) { return; } window.location.href = u; } },
+  // « Jouer » hors partie en cours : où il mène, ou pourquoi il est gris. Ne prélève jamais rien.
+  jouer(c, mode, lgId) { const g = c.tourLink('game'); const u = (q) => g + (g.indexOf('?') >= 0 ? '&' : '?') + q;
+    if (mode === 'tour') { const cp = TOUR.canPlay(TOUR.load()); return cp.ok ? { ok: true, href: u('tour=1') } : { ok: false, why: cp.why, lbl: 'Voir le classement', href: c.tourLink('tour') + '#board' }; }
+    if (mode !== 'league') { return { ok: true, href: c.tourLink('classic') }; }
+    const S = LEAGUE.load(); const base = c.tourLink('league'); const ouv = []; LEAGUE_CFG.forEach((l) => l.tours.forEach((t) => { if (LEAGUE.canPlay(S, t.id).ok) { ouv.push({ l, t }); } }));
+    const ici = ouv.filter((x) => x.l.id === lgId)[0]; const un = ici || (!lgId && ouv.length === 1 ? ouv[0] : null);
+    if (un) { return { ok: true, href: u('league=' + un.t.id) }; }
+    if (ouv.length) { return { ok: true, liste: true, href: base }; }
+    const l0 = lgId ? LEAGUE.get(lgId) : null; const mem = LEAGUE_CFG.filter((l) => LEAGUE.status(S, l.id) === 'member'); const l = l0 && (LEAGUE.status(S, l0.id) === 'member' || LEAGUE.status(S, l0.id) === 'pending') ? l0 : (mem[0] || LEAGUE_CFG.filter((x) => LEAGUE.status(S, x.id) === 'pending')[0]);
+    if (!l) { return { ok: false, why: 'Rejoignez d’abord la league de votre golf.', lbl: 'Voir les leagues', href: base, liste: true }; }
+    const vers = base + '#l=' + l.id; if (LEAGUE.status(S, l.id) === 'pending') { return { ok: false, why: 'Votre demande pour la ' + l.name + ' attend la validation du golf.', lbl: 'Voir ma demande', href: vers }; }
+    const t = LEAGUE.tour(S, l, l.tours[0]); if (!t.inn && !t.wait && t.regOpen) { return { ok: false, why: 'Inscrivez-vous d’abord au tournoi de la ' + l.name + '.', lbl: 'Voir le tournoi', href: vers }; }
+    return { ok: false, why: LEAGUE.canPlay(S, l.tours[0].id).why, lbl: 'Voir le tournoi', href: vers }; },
+  // une nouvelle carte de tournoi quand une autre est en pause : phrase et partie à reprendre (rien n'est jamais effacé sans prévenir)
+  occupe(c, k, lg) { const p = this.parties(c, k).filter((x) => x.k !== 'classic')[0]; return p && !(p.k === k && p.lg === (lg || '')) ? p : null; },
+  // « Version mobile / ordinateur » : dernière ligne du menu ☰ (même choix enregistré qu'avant)
+  version() { const u = typeof window !== 'undefined' ? window.GCUI : null; const on = !!(u && u.other && (u.desk || u.wide || u.big || window.innerWidth >= 1024));
+    return { vmOn: on, vmLbl: u && u.desk ? 'Version mobile' : 'Version ordinateur', vmGo: () => { if (window.gcVersion) { window.gcVersion(); } } }; },
+  // valeurs du modèle. page : mode, tour, league, parcours, learn, profil, favoris, fees
+  vals(c, page, o) { o = o || {}; const s = c.state || {}; const set = (x) => c.setState(x); let from = ''; try { from = (/[?&]from=(tour|league)\b/.exec(window.location.search || '') || [])[1] || ''; } catch (x) { from = ''; }
+    const mode = page === 'tour' || page === 'league' ? page : (page === 'profil' || page === 'favoris' || page === 'fees' ? (from || 'classic') : 'classic'); const P = this.parties(c, mode);
+    const sans = page === 'mode' || page === 'parcours'; const J = P.length ? { ok: true, href: P[0].href } : this.jouer(c, page === 'tour' || page === 'league' ? page : 'classic', o.lg || '');
+    const w = WALLET.get(); const on = page === 'mode' ? 'M' : (page === 'favoris' ? 'F' : (page === 'learn' ? 'A' : (page === 'profil' || page === 'fees' ? 'P' : ''))); const v = {};
+    ['M', 'F', 'A', 'P'].forEach((k) => { v['nv' + k] = k === on ? 'on' : ''; v['nv' + k + 'c'] = k === on ? 'page' : 'false'; });
+    const rien = () => {}; const ici = (f) => (f ? (e) => { if (e && e.preventDefault) { e.preventDefault(); } f(); } : rien);
+    return Object.assign(v, { nvGoF: ici(o.favoris), nvGoP: ici(o.profil), nvPseudo: o.pseudo || '', nvSolde: w.pts.toLocaleString('fr-FR').replace(/[   ]/g, ' ') + ' pts',
+      nvPlayOn: !sans, nvPlayLbl: P.length ? 'Reprendre' : 'Jouer', nvPlayCls: J.ok ? '' : 'gris', nvPlayOff: J.ok ? 'false' : 'true', nvBasCls: sans ? 'q4' : 'q5',
+      nvPlay: () => { if (!J.ok) { set({ nvWhy: true, menu: false }); return; } if (J.liste && o.liste) { o.liste(); return; } this.va(J.href); },
+      nvWhyOn: !!s.nvWhy && !J.ok, nvWhy: J.why || '', nvWhyLbl: J.lbl || '', nvWhyX: () => set({ nvWhy: false }), nvWhyGo: () => { set({ nvWhy: false }); if (o.motif && o.motif(J)) { return; } this.va(J.href); },
+      nvOccOn: !!s.nvOcc, nvOccTxt: s.nvOcc ? s.nvOcc.txt : '', nvOccLbl: s.nvOcc ? s.nvOcc.lbl : '', nvOccGo: () => { const x = s.nvOcc; set({ nvOcc: null }); this.va(x.href); }, nvOcc2: !!(s.nvOcc && s.nvOcc.lbl2), nvOccLbl2: s.nvOcc ? s.nvOcc.lbl2 || '' : '', nvOccGo2: () => { const x = s.nvOcc; set({ nvOcc: null }); this.va(x.href2); }, nvOccX: () => set({ nvOcc: null }),
+      ecOn: P.length > 0 && o.bandeau !== false, ecs: P.map((p) => ({ nom: p.nom, trou: p.trou, lbl: p.lbl, k: p.k, go: () => this.va(p.href) })) }, this.version()); },
+  // mise et solde avant / après, toujours visibles près du bouton pour jouer
+  mise(w) { const f = (n) => w0(n) + ' pts'; const w0 = (n) => GreencutEngineBase.prototype.fmt.call({}, n); const bas = w.pts < 10000;
+    return { soldAv: f(w.pts), soldAp: f(bas ? w.pts : w.pts - 10000), soldConv: bas, soldConvTxt: w.fees >= 100 ? 'Il vous reste moins de 10 000 pts : à la table, 100 fees deviennent 10 000 pts, avec votre accord, puis la mise est prise.' : 'Il vous reste moins de 10 000 pts et moins de 100 fees : la mise est impossible. Gagnez des fees avec votre carte LeClub Golf.' }; },
+  // blocs repliables d'une page : pl_x (ouvert), plA_x (aria), plC_x (flèche), plT_x (toucher)
+  plis(c, L) { const s = c.state || {}; const v = {}; L.forEach((k) => { const on = !!s['pl_' + k]; v['pl_' + k] = on; v['plA_' + k] = on ? 'true' : 'false'; v['plC_' + k] = on ? '▴' : '▾'; v['plT_' + k] = () => c.setState({ ['pl_' + k]: !(c.state || {})['pl_' + k] }); }); return v; },
+  // bloc « TEST · testeurs uniquement », replié en bas de chaque page
+  test(c) { const on = c.testOuvert(); return { testOuvert: on, testLbl2: on ? 'Fermer ▴' : 'Ouvrir ▾', testAria: on ? 'true' : 'false', testTap: () => c.setState({ testOpen: !c.testOuvert() }) }; },
+  // téléphone : quand le clavier est ouvert, le menu du bas s'efface puis revient (modèle Somabay S16)
+  clavier() { if (typeof window === 'undefined' || !window.document || !window.addEventListener || window.__gcClav) { return; } window.__gcClav = true; const vv = window.visualViewport; let haut = vv ? vv.height : 0; let att = 0;
+    const champ = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(range|checkbox|radio|button)$/.test(a.type)); };
+    const maj = () => { clearTimeout(att); att = setTimeout(() => { const h = vv ? vv.height : window.innerHeight; if (!champ()) { haut = Math.max(h, window.innerHeight); } const tactile = window.matchMedia && matchMedia('(pointer: coarse)').matches; document.documentElement.classList.toggle('gc-clav', champ() && (tactile || h < haut - 120)); }, 60); };
+    document.addEventListener('focusin', maj); document.addEventListener('focusout', maj); if (vv) { vv.addEventListener('resize', maj); } }
+};
 function playStatus() {
-  const live = (s) => !!(s && s.h && !s.gate && !s.quit && !s.finishedEarly && !(s.h.hole >= 18 && s.h.phase === 'done'));
-  const rd = (st) => { try { const r = st ? JSON.parse(st.getItem(GAME_KEY) || 'null') : null; return r && r.v === 1 && r.s && Date.now() - (r.t || 0) <= 12 * 3600 * 1000 && live(r.s) ? r.s : null; } catch (x) { return null; } };
-  const cl = typeof localStorage !== 'undefined' ? rd(localStorage) : null; const ss = typeof sessionStorage !== 'undefined' ? rd(sessionStorage) : null;
+  const { cl, ss } = NAV.lire();
   const mk = (on, round) => ({ on, txt: on ? 'En cours' : 'Commencer une partie' + (round ? ' · tour ' + round : ''), cls: 'gc-state' + (on ? ' on' : '') });
   const T = TOUR.load(); const tr = T.phase <= 4 && TOUR.canPlay(T).ok ? T.phase : 0;
   const S = LEAGUE.load(); const lgOf = (tid) => { const ft = LEAGUE.findTour(tid); return ft && LEAGUE.canPlay(S, tid).ok ? LEAGUE.phaseOf(S, ft.t) : 0; };
@@ -1784,6 +1892,7 @@ window.GreencutEngine = {
   initials: initialsOf,
   settleAbandoned,
   playStatus,
+  nav: NAV,
   tour: TOUR,
   league: LEAGUE,
   wallet: WALLET,
