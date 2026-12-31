@@ -305,7 +305,7 @@
     if (typeof v.gateTxt === 'string' && /pts|fees|solde/i.test(v.gateTxt)) { v.gateTxt = ''; }
     if (k.gate && k.fresh && typeof v.startLabel === 'string') { v.startLabel = TXT.start; }
     v.golfName = SB.monGolf(); var cid = this && this.crs ? this.crs().id : ''; var dist = SB.distances(cid);
-    v.sbDist = dist && v.yds ? v.yds + ' m · ' : ''; v.sbDistL = dist ? 'table-row' : 'none'; v.sbDistG = dist ? 'grid' : 'none';
+    v.sbDist = dist && v.dist ? v.dist + ' · ' : ''; v.sbDistL = dist ? 'table-row' : 'none'; v.sbDistG = dist ? 'grid' : 'none';
     if (k.club && SB.MARQUES.indexOf(k.club) < 0) { v.club = 'À CHOISIR'; v.sbMarqueOn = true; } else { v.sbMarqueOn = false; } v.sbMarqueTxt = SB.MARQUE_TXT;
     v.sbModeleOn = v.sbMarqueOn || SB.malAssorti(k.club, k.ball); v.sbModeleTxt = v.sbMarqueOn ? 'Choisissez d’abord votre marque de balle.' : SB.MODELE_TXT;
     v.sbPseudo = c.pseudo || ''; v.sbRegion = c.region || ''; v.sbHasGolf = !!g; v.sbNoGolf = !g; v.sbGolf = g ? g.nom + ' · ' + g.ville : '';
@@ -460,8 +460,8 @@
     var box = document.createElement('div'); box.className = 'gm-box'; var fond = [].filter.call(document.body.children, function (x) { return !/^(SCRIPT|STYLE)$/.test(x.tagName) && !x.inert; });
     box.innerHTML = '<div class="gm-scrim"></div><nav class="gm" aria-label="Menu général"><div class="gm-h"><b>Menu</b><button class="gm-x" type="button" aria-label="Fermer le menu">✕</button></div>' + contenu + '</nav>';
     var touche = function (e) { if (e.key === 'Escape') { fermer(); } };
-    var fermer = function () { if (!box) { return; } box.remove(); box = null; fond.forEach(function (x) { x.inert = false; }); removeEventListener('keydown', touche); if (btn && btn.isConnected) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); } };
-    fond.forEach(function (x) { x.inert = true; }); document.body.appendChild(box); if (btn) { btn.setAttribute('aria-expanded', 'true'); } addEventListener('keydown', touche);
+    var fermer = function () { if (!box) { return; } box.remove(); box = null; W.__gcFerme = null; fond.forEach(function (x) { x.inert = false; }); removeEventListener('keydown', touche); if (btn && btn.isConnected) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); } };
+    fond.forEach(function (x) { x.inert = true; }); document.body.appendChild(box); W.__gcFerme = fermer; /* S23 : Retour ferme le menu */ if (btn) { btn.setAttribute('aria-expanded', 'true'); } addEventListener('keydown', touche);
     box.querySelector('.gm-scrim').onclick = fermer; box.querySelector('.gm-x').onclick = fermer; box.querySelector('.gm-x').focus();
     return { box: box, fermer: fermer };
   };
