@@ -136,7 +136,11 @@ isHuman(i) { return i === 0 || !!(this._humans && this._humans[i]); }
 nP() { return NP; }
 minP() { return MIN_P; }
 maxP() { return MAX_P; }
-oppBrands() { return ['CALLAWAY', 'TAYLORMADE', 'SRIXON', 'TITLEIST', 'BRIDGESTONE', 'CALLAWAY', 'TAYLORMADE']; }
+oppBrands() { const B = this.oppBrands0(); return this._mpProf ? B.map((x, k) => { const p = this._mpProf[k + 1]; return p ? this.marqueRecue(p.ball) : x; }) : B; }
+oppBrands0() { return ['CALLAWAY', 'TAYLORMADE', 'SRIXON', 'TITLEIST', 'BRIDGESTONE', 'CALLAWAY', 'TAYLORMADE']; }
+// V94 : golf et balle d'un vrai joueur, reçus avec sa place (_mpProf, tourné dans mon repère) ; information absente : rien
+marqueRecue(b) { return b; }
+golfDe(i) { const p = this._mpProf && this._mpProf[i]; return p ? texteCourt(p.golf) : 'Joueur simulé'; }
 fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 signed(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : '−' + Math.abs(n)); }
 term(rel, par) {
@@ -194,8 +198,8 @@ quit: false, askQuit: false, tuto: false, moreOpt: false, aidDetail: false, stac
 };
 s.tour = false; s.lg = ''; s.tourDone = false; s.fresh = false;
 if (!keep && typeof document !== 'undefined') { const sv = this.gameLoad(); if (sv) { NP = Math.max(MIN_P, Math.min(MAX_P, sv.stacks.length)); return sv; } }
-if (!keep && typeof document !== 'undefined') { const tk = this.tourStart(); if (tk) { Object.assign(s, tk); } else if (WALLET.saved()) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: [] }); } }
-if (!keep && typeof window !== 'undefined' && window.location) { const g = /[?&]go=(profil|card|board)\b/.exec(window.location.search || ''); if (g) { s.screen = g[1]; if (!s.gate && !s.tour) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: [] }); } } } // V63 : profil, carte ou classement ouverts depuis le menu sans partie en cours : aucune main lancée en arrière-plan (sinon tout lien demandait « Quitter la table ? »)
+if (!keep && typeof document !== 'undefined') { const tk = this.tourStart(); if (tk) { Object.assign(s, tk); } else if (WALLET.saved()) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() }); } }
+if (!keep && typeof window !== 'undefined' && window.location) { const g = /[?&]go=(profil|card|board)\b/.exec(window.location.search || ''); if (g) { s.screen = g[1]; if (!s.gate && !s.tour) { const w = WALLET.get(); Object.assign(s, { pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() }); } } } // V63 : profil, carte ou classement ouverts depuis le menu sans partie en cours : aucune main lancée en arrière-plan (sinon tout lien demandait « Quitter la table ? »)
 if (keep) { Object.assign(s, keep); }
 this._crs = s.course; try { Object.assign(s, this.deal(s.stacks, 1, s.strokes, Z(0)), { raiseTo: 200 }); } finally { this._crs = null; }
 if (typeof window !== 'undefined' && window.GreencutMP && window.location && /[?&]mp=/.test(window.location.search || '') && !this._mpTried) { this._mpTried = true; setTimeout(() => { window.GreencutMP.autoAttach(this); }, 0); }
@@ -252,7 +256,7 @@ const s = this.state; const n = NP; const ri = (x) => (x - k + n) % n; const R =
 const names = []; for (let i = 1; i < n; i++) { names.push(worldNames[(i + k) % n]); }
 const keep = this._opp; const keepOn = this._mpOn; this._opp = names; this._mpOn = false;
 try {
-const mk = (h) => { const g = JSON.parse(JSON.stringify(h)); ['out', 'hands', 'rb', 'tot', 'folded', 'allin', 'acted', 'status', 'tag', 'rec', 'reveal', 'gains', 'ab'].forEach((f) => { if (Array.isArray(g[f])) { g[f] = R(g[f]); } }); g.dealer = ri(g.dealer); g.turn = ri(g.turn); return g; };
+const mk = (h) => { const g = JSON.parse(JSON.stringify(h)); ['out', 'hands', 'rb', 'tot', 'folded', 'allin', 'acted', 'status', 'tag', 'rec', 'reveal', 'gains', 'ab', 'bf', 'eh'].forEach((f) => { if (Array.isArray(g[f])) { g[f] = R(g[f]); } }); g.dealer = ri(g.dealer); g.turn = ri(g.turn); return g; };
 if (s.h.phase === 'done' && s.pre) {
 const p = s.pre; const out = this.showdown(mk(p.h), R(p.st), [], R(p.strokes));
 return { h: out.h, stacks: out.stacks, strokes: out.strokes, tableMsg: out.tableMsg, why: out.why, log: [], hole: s.hole, nP: n, names, turnSeat: -1 };
@@ -287,7 +291,9 @@ Object.keys(needP).forEach((rk) => { const r = Number(rk); let n = needP[rk]; fo
 return { g, p };
 }
 parts() { const cols = ['#ffd166', '#ff4fa3', '#5eead4', '#ffffff', '#ff7a3d', '#9b5de5']; const out = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2 + (i % 3) * 0.13; const d = 160 + ((i * 53) % 260); out.push({ dx: Math.round(Math.cos(a) * d), dy: Math.round(Math.sin(a) * d * 0.8), c: cols[i % NP], dl: ((i * 37) % 30) / 100, sz: 6 + ((i * 7) % 9) }); } return out; }
-roundName(r) { return ['PRÉ-FLOP', 'FLOP', 'TURN', 'RIVER'][r]; }
+roundName(r) { return ['Pré-flop', 'Flop', 'Turn', 'River'][r]; } // V94 : sans le mot « Tour » (réservé au tour d'un tournoi)
+// V94 : rang en toutes lettres : « 1er », « 6e », « 2e ex æquo » (T2)
+rankTxt(pos) { const m = /^(T?)(\d+)$/.exec(String(pos)); return m ? m[2] + (m[2] === '1' ? 'er' : 'e') + (m[1] ? ' ex æquo' : '') : String(pos); }
 shownCount(r) { return [0, 3, 4, 5][r]; }
 round50(x) { return Math.max(0, Math.round(x / 50) * 50); }
 strength(hand, comm, par, round) {
@@ -334,7 +340,7 @@ else { this.apply(h, st, log, i, 'call'); }
 }
 startMsg(h) {
 const toCall = Math.max(0, h.cur - h.rb[0]);
-return 'Tour ' + this.roundName(h.round) + ' · pot ' + this.fmt(h.pot) + ' · ' + (toCall > 0 ? 'à suivre : ' + this.fmt(toCall) + '. Suivre, relancer, tapis ou vous coucher ?' : 'personne n’a misé. Checker, miser, tapis ou vous coucher ?');
+return this.roundName(h.round) + ' · pot ' + this.fmt(h.pot) + ' · ' + (toCall > 0 ? 'à suivre : ' + this.fmt(toCall) + '. Suivre, relancer, tapis ou vous coucher ?' : 'personne n’a misé. Checker, miser, tapis ou vous coucher ?');
 }
 run(h, st, log, strokes) {
 for (let guard = 0; guard < 400; guard++) {
@@ -356,7 +362,7 @@ if (this._pace) { const tok = (this._tok = (this._tok || 0) + 1); h.tok = tok; s
 this.aiAct(h, st, log, who);
 }
 }
-deal(stacks, hole, strokes, recIn) {
+deal(stacks, hole, strokes, recIn, prev) {
 const rc = (recIn || Z(0)).slice(); const st = stacks.slice(); const par = this.pars()[hole - 1]; const dealer = (hole - 1) % NP;
 const log = [ { a: 'Trou ' + hole + ' · par ' + par, b: SB.metres(this.crs().id, this.yards()[hole - 1]) } ];
 const outP = st.map((v) => v <= 0);
@@ -371,6 +377,8 @@ const h = { rec: rc, out: outP, hole, par, hands, comm, dealer, rb: z(), tot: z(
 const nextA = (from) => { let k = from; for (let n = 0; n < NP; n++) { k = (k + 1) % NP; if (!outP[k]) { return k; } } return from; };
 // V89 (décision de Cédric du 22/12/2026) : un joueur qui quitte une table à plusieurs abandonne ; sa place reste vide (ABANDON), il ne joue plus aucun trou
 const abS = this._abdSeats || []; h.ab = Z(0); for (let i = 0; i < NP; i++) { if (abS[i]) { h.ab[i] = abS[i]; } }
+// V94 : bf = bonus de jetons fixé au départ du joueur (null : pas fixé) ; eh = trou où il a perdu ses derniers jetons (« Éliminé au trou N ») ; gardés de trou en trou
+h.bf = prev && Array.isArray(prev.bf) ? prev.bf.slice() : Z(null); h.eh = prev && Array.isArray(prev.eh) ? prev.eh.slice() : Z(0);
 for (let i = 0; i < NP; i++) { if (outP[i]) { h.folded[i] = true; h.status[i] = h.ab[i] ? 'ABANDON' : 'ÉLIMINÉ'; } }
 if (noBet) { h.noBet = true; h.round = 3; log.push({ a: 'Plus d’adversaire avec des jetons : trou joué sans mise', b: '' }); return this.showdown(h, st, log, strokes); }
 const sb = nextA(dealer); const bb = nextA(sb);
@@ -446,6 +454,7 @@ else { rel[i] = base; how[i] = ev[i].type === null ? 'bluff raté' : ev[i].type;
 mainWinners.forEach((w) => { if (ev[w].rel === null) { rel[w] = h.allin[w] ? 1 - par : 0; how[w] = h.allin[w] ? 'tapis bluff' : 'bluff'; } });
 const strokes = strokesIn.map((a) => a.slice());
 for (let i = 0; i < NP; i++) { strokes[i][h.hole - 1] = par + rel[i]; }
+if (!Array.isArray(h.eh)) { h.eh = Z(0); } for (let i = 0; i < NP; i++) { if (st[i] <= 0 && !h.eh[i] && !(h.ab && h.ab[i])) { h.eh[i] = h.hole; } }
 log.push({ a: '— Showdown —', b: '' });
 for (let i = 0; i < NP; i++) {
 h.status[i] = how[i] === 'abandon' ? 'ABANDON' : this.term(rel[i], par).toUpperCase() + (how[i] === 'golf' ? '' : ' · ' + how[i].toUpperCase());
@@ -548,7 +557,7 @@ net(s) { return s.stacks.map((v, i) => v - 10000 - 10000 * (s.h && s.h.rec ? s.h
 advance(reloadHero) {
 const s = this.state; const h = s.h; const st = s.stacks.slice(); const rec = h.rec.slice(); let fees = s.fees; let hist = s.hist;
 const mkPos = (md) => { const m = {}; this.board(md).rows.forEach((r, n) => { m[r.i] = n + 1; }); return m; }; const curPos = { net: mkPos('net'), brut: mkPos('brut') }; const trend = { net: {}, brut: {} }; if (s.prevPos) { ['net', 'brut'].forEach((md) => { Object.keys(curPos[md]).forEach((k) => { trend[md][k] = s.prevPos[md][k] - curPos[md][k]; }); }); }
-const d = this.deal(st, h.hole + 1, s.strokes, rec);
+const d = this.deal(st, h.hole + 1, s.strokes, rec, h);
 this.setState(Object.assign({}, d, { hole: h.hole + 1, reload: false, fees, hist, prevPos: curPos, trend }));
 }
 finishNow() {
@@ -556,19 +565,22 @@ const pace0 = this._pace; this._pace = false; try { return this.finishNow2(); } 
 }
 finishNow2() {
 const s = this.state; const h = s.h; if (!h || s.stacks[0] > 0) { return false; }
-if (this._mpOn || this._mpSend) { this.setState({ watch: true }); return false; }
+if (this._mpOn || this._mpSend) { this.partir(''); return false; } // V94 : à plusieurs, le joueur quitte vraiment la table
+const dejaOut = h.phase === 'done' || !this.mainEnJeu(s); let fixe = dejaOut ? this.bonusDepart(s, 0) : null;
 let st = s.stacks.slice(); let strokes = s.strokes; let hole = h.hole; let d = null;
 let cur = null;
 if (h.phase !== 'done') {
 const pace = this._pace; this._pace = false;
 try { const hh = JSON.parse(JSON.stringify(h)); let out = this.run(hh, st.slice(), [], strokes.map((a) => a.slice())); if (!out.h || out.h.phase !== 'done') { const h3 = JSON.parse(JSON.stringify(h)); h3.round = 3; out = this.showdown(h3, st.slice(), [], strokes.map((a) => a.slice())); } cur = out; } finally { this._pace = pace; }
 if (cur.stacks[0] > 0) { this.setState(cur); return false; }
+if (fixe === null) { fixe = this.bonusDepart(Object.assign({}, s, { h: cur.h, stacks: cur.stacks }), 0); }
 st = cur.stacks.slice(); strokes = cur.strokes;
 }
 for (let i = 0; i < NP; i++) { for (let k = 0; k < hole; k++) { if (typeof strokes[i][k] !== 'number' || isNaN(strokes[i][k])) { strokes[i][k] = this.pars()[k] + UNPLAYED; } } }
-while (hole < 18) { d = this.deal(st, hole + 1, strokes, h.rec); hole += 1; st = d.stacks; strokes = d.strokes; }
+let prev = cur && cur.h ? cur.h : h; while (hole < 18) { d = this.deal(st, hole + 1, strokes, h.rec, prev); prev = d.h; hole += 1; st = d.stacks; strokes = d.strokes; }
+{ const f = d || cur; if (f) { this.fixeBonus(f.h, 0, fixe); } }
 if (!d) { if (cur) { this.setState(Object.assign({}, cur, { reload: false, finishedEarly: true })); return true; } return false; }
-this.setState(Object.assign({}, d, { hole, reload: false, prevPos: null, trend: { net: {}, brut: {} }, finishedEarly: true }));
+this.setState(Object.assign({}, d, { hole, reload: false, prevPos: null, trend: { net: {}, brut: {} }, finishedEarly: true, watch: false }));
 return true;
 }
 // ---------- Mode tournoi à la table (Somabay World Cup 2027 Tour, version solo de test) ----------
@@ -617,14 +629,14 @@ foldRest() {
 const s = this.state; const h = s.h; if (!this.isLive(s) || s.stacks[0] <= 0 || this._mpOn || this._mpSend) { return false; }
 const pace0 = this._pace; this._pace = false;
 try {
-let st = s.stacks.slice(); let strokes = s.strokes.map((a) => a.slice()); let cur = null;
+let st = s.stacks.slice(); let strokes = s.strokes.map((a) => a.slice()); let cur = null; const trou = h.phase === 'done' ? Math.min(18, h.hole + 1) : h.hole;
 if (h.phase !== 'done') { const hh = JSON.parse(JSON.stringify(h)); hh.folded[0] = true; let out = this.run(hh, st.slice(), [], strokes.map((a) => a.slice())); if (!out.h || out.h.phase !== 'done') { const h3 = JSON.parse(JSON.stringify(hh)); h3.round = 3; out = this.showdown(h3, st.slice(), [], strokes.map((a) => a.slice())); } cur = out; st = cur.stacks.slice(); strokes = cur.strokes; }
+const fixe = this.bonusDepart(cur ? Object.assign({}, s, { h: cur.h, stacks: cur.stacks }) : s, 0); // V94 : bonus fixé au départ (fin du trou en cours)
 const bank = st[0]; st[0] = 0; let hole = cur && cur.h ? cur.h.hole : h.hole; let d = null;
 for (let i = 0; i < NP; i++) { for (let k = 0; k < hole; k++) { if (typeof strokes[i][k] !== 'number' || isNaN(strokes[i][k])) { strokes[i][k] = this.pars()[k] + UNPLAYED; } } }
-while (hole < 18) { d = this.deal(st, hole + 1, strokes, h.rec); hole += 1; st = d.stacks; strokes = d.strokes; }
-const fin = d || cur || {}; const stacks = (fin.stacks || st).slice(); stacks[0] = bank;
-const hist = [ { a: 'Partie ' + (s.games || 1) + ' : couché jusqu’à la fin', t: 'À l’instant', d: 'Score enregistré', e: '', cls: 'hp' } ].concat(s.hist);
-this.setState(Object.assign({}, fin, { stacks, strokes: fin.strokes || strokes, hole, reload: false, prevPos: null, trend: { net: {}, brut: {} }, finishedEarly: true, foldedRest: true, watch: false, askQuit: false, sheet: '', screen: 'board', hist }));
+let prev = cur && cur.h ? cur.h : h; while (hole < 18) { d = this.deal(st, hole + 1, strokes, h.rec, prev); prev = d.h; hole += 1; st = d.stacks; strokes = d.strokes; }
+const fin = d || cur || {}; if (fin.h) { this.fixeBonus(fin.h, 0, fixe); if (fin.h.eh) { fin.h.eh[0] = 0; } } const stacks = (fin.stacks || st).slice(); stacks[0] = bank;
+this.setState(Object.assign({}, fin, { stacks, strokes: fin.strokes || strokes, hole, reload: false, prevPos: null, trend: { net: {}, brut: {} }, finishedEarly: true, foldedRest: trou, watch: false, askQuit: false, sheet: '', screen: 'board' }));
 } finally { this._pace = pace0; this._tok = (this._tok || 0) + 1; }
 if (!this.state.gate) { this.settle(); }
 return true;
@@ -635,9 +647,87 @@ const n = (s.idle || 0) + 1; const toCall = s.h.cur - s.h.rb[0];
 this._autoAct = true; try { this.heroAct(toCall > 0 ? 'fold' : 'call'); } finally { this._autoAct = false; }
 this._idleKey = '';
 if (n < 3) { this.setState({ idle: n, tableMsg: 'Temps écoulé : ' + (toCall > 0 ? 'couché' : 'check') + ' automatique.' }); return; }
-const k = this.state; const c = Math.max(0, k.stacks[0]);
-const hist = [ { a: 'Carte abandonnée (3 tours sans action) : mise perdue', t: 'À l’instant', d: c ? '+' + this.fmt(c) + ' pts recrédités' : '0 pt rendu', e: '', cls: 'hf' } ].concat(k.hist);
-this.setState({ idle: 0, quit: true, gate: true, refunded: true, abdReason: 'Carte abandonnée après 3 tours sans action', pts: k.pts + c, askQuit: false, sheet: '', screen: 'table', hist });
+this.abandonner('Carte abandonnée après 3 tours sans action.');
+}
+// ---------- V94 (décisions de Cédric des 29 et 30/12/2026) : départ d'un joueur, bonus de jetons fixé ----------
+// main encore en jeu sur ce trou (tapis compris) : le joueur peut encore gagner
+mainEnJeu(s) { const h = s && s.h; return !!(h && h.phase !== 'done' && !(h.folded && h.folded[0]) && !(h.out && h.out[0])); }
+// bonus selon les jetons à la fin du dernier trou terminé (pendant un trou, les jetons au pot comptent encore à ceux qui les ont misés)
+bonusDepart(s, i) { const h = s.h; const st = h.phase === 'done' ? s.stacks : s.stacks.map((x, k) => x + ((h.tot && h.tot[k]) || 0)); const b = h.bf && h.bf[i]; return typeof b === 'number' ? b : this.bonus(this.net(Object.assign({}, s, { stacks: st })))[i]; }
+fixeBonus(h, i, b) { if (!Array.isArray(h.bf)) { h.bf = Z(null); } h.bf[i] = b; }
+// bonus de chaque joueur : le seul calcul utilisé partout (table, carte de score, leaderboard, cartes déposées, fin de partie)
+bonusAll(s) { s = s || this.state; const b = this.bonus(this.net(s)); const f = s.h && s.h.bf; return Array.isArray(f) ? b.map((x, i) => (typeof f[i] === 'number' ? f[i] : x)) : b; }
+// score d'un joueur qui part : trous joués, trous restants à par + 2, bonus fixé
+bilanDepart(s, i) { i = i || 0; const P = this.pars(); const L = s.strokes[i] || []; let sum = 0; for (let k = 0; k < L.length; k++) { sum += (typeof L[k] === 'number' && isFinite(L[k]) ? L[k] : P[k] + UNPLAYED) - P[k]; }
+const left = Math.max(0, 18 - L.length); const bonus = this.bonusDepart(s, i); return { joues: L.length, sum, left, reste: left * UNPLAYED, bonus, net: sum + left * UNPLAYED + bonus, trou: (s.h.eh && s.h.eh[i]) || s.h.hole }; }
+aPlusieurs() { return !!(this._mpOn || this._mpSend); }
+// historique : une seule ligne de résultat par partie (trou, score net, rang quand il est connu)
+histFin(s, fin) { const n = this.aPlusieurs() || this._mpWallet ? 'Partie à plusieurs' : 'Partie ' + (s.games || 1); const r = this.board('net').rows.find((x) => x.i === 0); const cours = s.h && !(s.h.hole >= 18 && s.h.phase === 'done');
+const quoi = s.foldedRest ? 'couché à partir du trou ' + s.foldedRest : (s.h && s.h.eh && s.h.eh[0] ? 'éliminé au trou ' + s.h.eh[0] : 'terminée'); const net = cours ? this.bilanDepart(s).net : (r ? r.net : 0);
+return { a: n + ' : ' + quoi + ' · net ' + this.signed(net) + (cours || !r || r.abd ? '' : ' · ' + this.rankTxt(r.pos)), t: 'À l’instant', d: fin > 0 ? '+' + this.fmt(fin) + ' pts' : 'Score gardé', e: '', cls: 'hp' }; }
+// écran montré après un abandon (Somabay garde le sien)
+apresAbandon() { return { screen: 'abandon', gate: false }; }
+// « Quitter » avec des jetons : la partie (ou la carte) ne compte pas, les jetons restants reviennent sur le solde
+abandonner(raison) {
+const s = this.state; if (!this.isLive(s) || s.quit) { return false; } const c = Math.max(0, s.stacks[0] || 0); const to = s.leaveTo; const mp = this.aPlusieurs();
+const hist = [ { a: (s.tour ? 'Carte' : (mp ? 'Partie à plusieurs' : 'Partie ' + (s.games || 1))) + ' abandonnée au trou ' + s.h.hole + (raison ? ' (3 tours sans action)' : ''), t: 'À l’instant', d: c ? '+' + this.fmt(c) + ' pts recrédités' : '0 pt rendu', e: '', cls: c ? 'hp' : 'hf' } ].concat(s.hist);
+if (this._mpQuit) { try { this._mpQuit(c); } catch (x) { /* multijoueur */ } }
+this.setState(Object.assign({ idle: 0, quit: true, refunded: true, refundAmt: c, abdMp: mp, abdReason: raison || '', pts: s.pts + c, askQuit: false, sheet: '', leaveTo: '', depart: false, hist }, this.apresAbandon()));
+this.gameClear(); if (to && typeof window !== 'undefined' && window.location) { window.location.href = to; } return true;
+}
+// « Quitter » sans jetons : pas un abandon, le score est gardé. Tapis en cours : on attend la fin du trou (demande annulable)
+partir(to) {
+const s = this.state; if (!this.isLive(s) || s.stacks[0] > 0) { return false; } to = to || s.leaveTo || '';
+if (this.mainEnJeu(s)) { this.setState({ depart: true, departTo: to, askQuit: false, sheet: '', leaveTo: '', screen: 'table' }); return true; }
+this.setState({ askQuit: false, sheet: '', leaveTo: '', depart: false, departTo: '' }); this.partirFin(to); return true;
+}
+partirFin(to) {
+const s = this.state; const go = (u) => { if (u && typeof window !== 'undefined' && window.location) { window.location.href = u; } };
+if (!this.aPlusieurs()) { if (this.finishNow()) { this.setState({ screen: 'board', watch: false }); this.gameClear(); go(to); } return; }
+if (this._parti) { return; } this._parti = true; const b = this.bilanDepart(s);
+try { sessionStorage.setItem('greencut.parti', JSON.stringify({ net: this.signed(b.net), t: Date.now() })); } catch (x) { /* stockage */ }
+this.setState({ hist: [this.histFin(s, 0)].concat(s.hist), parti: true }); try { if (this._mpQuit) { this._mpQuit(0); } } catch (x) { /* réseau */ }
+setTimeout(() => go(to || this.tourLink('mode')), 500); // le temps de prévenir la table
+}
+// départ demandé pendant un tapis : trou perdu, on part ; trou gagné, la demande est annulée
+departAttendu(n) {
+if (!n.depart || !n.h || this.mainEnJeu(n) || this._depT) { return; }
+if (n.stacks[0] > 0) { this._depT = setTimeout(() => { this._depT = null; if (this.state.depart) { this.setState({ depart: false, departTo: '', departGagne: n.h.hole }); } }, 0); return; }
+this._depT = setTimeout(() => { this._depT = null; const k = this.state; if (k.depart && k.stacks[0] <= 0) { this.setState({ depart: false }); this.partirFin(k.departTo); } }, this._pace === false ? 30 : 2500);
+}
+// fenêtres de départ : une seule à la fois. qt = avec des jetons ; nj = sans jetons ; tp = tapis en cours ; ab = écran après l'abandon
+departPatch(v) {
+const s = this.state; const live = this.isLive(s); const mp = this.aPlusieurs(); const f = (n) => this.fmt(n) + ' pts'; const c = Math.max(0, (s.stacks && s.stacks[0]) || 0); const elim = c <= 0; const jeu = this.mainEnJeu(s);
+const regarde = !!(s.mpAbd || s.mpStop || s.mpAtt || s.mpParti); const ask = !!(s.askQuit || s.sheet === 'quit') && !s.parti; const tr = !!s.tour;
+v.tpOn = !!(live && ask && elim && jeu && !regarde); const auto = !!(live && elim && s.h.phase === 'done' && s.h.hole < 18 && !s.watch && !s.reload && s.screen === 'table');
+v.njOn = !!(live && elim && !jeu && !regarde && !s.depart && !s.parti && (ask || auto)); v.qtOn = !!(ask && !v.tpOn && !v.njOn); v.quitAsk = v.qtOn; v.shQuit = v.qtOn; if (v.sheetOpen !== undefined) { v.sheetOpen = !!s.sheet && !(s.sheet === 'quit' && !v.qtOn); }
+v.elimOver = false; v.elimOverM = false;
+const close = () => this.setState({ askQuit: false, sheet: '', leaveTo: '' }); v.qtStay = close;
+// sans jetons
+const b = live && elim && !jeu ? this.bilanDepart(s) : { joues: 0, sum: 0, left: 0, reste: 0, bonus: 0, net: 0 }; const pl = (n) => (n > 1 ? 's' : ''); const sg = (n) => this.signed(n);
+v.njTitle = 'Vous n’avez plus de jetons'; v.njLead = mp ? 'Quitter n’est pas un abandon.' : 'Terminer n’est pas un abandon.'; v.njTxt = mp ? 'La partie continue sans vous.' : 'La partie s’arrête tout de suite.';
+v.njRows = [ { l: b.joues > 1 ? 'Vos ' + b.joues + ' trous joués' : 'Votre trou joué', v: sg(b.sum) } ].concat(b.left ? [ { l: b.left + ' trou' + pl(b.left) + ' restant' + pl(b.left) + ', par + 2', v: sg(b.reste) } ] : []).concat([ { l: 'Bonus de jetons', v: sg(b.bonus) } ]);
+v.njNet = sg(b.net); v.njNote = 'Votre bonus de jetons est fixé maintenant. Aucun point en plus n’est perdu : la mise était déjà payée.'; v.njWarn = ''; v.njGoLbl = mp ? 'Quitter : mon score est gardé' : 'Terminer maintenant'; v.njWatchLbl = 'Regarder la fin de la partie';
+v.njGo = () => { this.partir(''); }; v.njWatch = () => this.setState({ watch: true, askQuit: false, sheet: '', leaveTo: '' }); v.finishAct = v.njGo; v.watchAct = v.njWatch;
+// tapis en cours
+v.tpTitle = 'Votre tapis se joue encore'; v.tpTxt = 'Attendez la fin du trou : vous pouvez encore gagner.'; v.tpWin = 'votre partie continue.'; v.tpLose = mp ? 'vous quittez la table et votre score est gardé.' : 'la partie s’arrête et votre score est gardé.'; v.tpGoLbl = 'Quitter à la fin du trou si je perds';
+v.tpGo = () => { this.partir(''); }; v.dpOn = !!(live && s.depart && jeu && !regarde); v.dpTxt = ' : à la fin du trou, si vous perdez.'; v.dpCancel = () => this.setState({ depart: false, departTo: '' });
+if (s.departGagne && s.h && s.departGagne === s.h.hole && s.h.phase === 'done' && typeof v.tableMsg === 'string' && v.tableMsg.indexOf('Trou gagné') !== 0) { v.tableMsg = 'Trou gagné : votre partie continue. ' + v.tableMsg; }
+// avec des jetons
+const perte = Math.max(0, 10000 - c); v.qtMoney = !regarde && live; v.quitTitle = tr ? 'Abandonner cette carte ?' : 'Quitter la table ?'; v.quitLead = tr ? 'Cette carte ne comptera pas pour le tournoi.' : 'La partie ne comptera pas.';
+v.qtRows = [ { l: 'Mise payée au départ', v: f(10000), cls: '' }, { l: 'Jetons recrédités', v: '+ ' + f(c), cls: 'tl' } ]; v.qtPerd = perte > 0; v.qtPas = perte === 0; v.qtPerte = f(perte); v.qtPasTxt = 'Vous ne perdez aucun point, mais ' + (tr ? 'la carte' : 'la partie') + ' ne compte pas.';
+v.qtAvant = f(s.pts); v.qtApres = f(s.pts + c); v.qtPot = !!(s.h && s.h.phase === 'bet'); v.qtPotTxt = 'Les jetons déjà misés sur ce trou restent dans le pot.'; v.foldLbl = 'Me coucher jusqu’à la fin'; v.foldSub = (tr ? 'Votre carte est déposée' : 'Votre score compte') + ' · par + 2 par trou restant · jetons recrédités';
+v.quitBtnLbl = (tr ? 'Abandonner la carte' : 'Abandonner') + (perte > 0 ? ' et perdre ' + f(perte) : (tr ? '' : ' la partie')); v.quitTour = false; v.quitTourTxt = ''; v.quitNoElim = false; v.quitElim = false;
+v.quitNow = () => { this.abandonner(''); }; v.quitGame = v.quitNow;
+if (regarde) { v.quitTitle = 'Quitter la table ?'; v.quitLead = s.mpElim ? 'Vous êtes éliminé : votre score est gardé.' : (s.mpAbd || s.mpParti ? 'Vous avez abandonné : la partie ne compte pas pour vous.' : (s.mpStop ? 'La partie est interrompue.' : 'Votre tapis se joue encore : le résultat sera connu à la fin du trou.')); v.quitBtnLbl = 'Quitter la table';
+  v.quitNow = () => { const u = s.leaveTo || this.tourLink('mode'); this.setState({ askQuit: false, sheet: '', leaveTo: '', parti: true }); if (typeof window !== 'undefined' && window.location) { window.location.href = u; } }; v.quitGame = v.quitNow; }
+// après un abandon : ce qui revient, ce qui est perdu, le solde ; la mise n'est demandée que si le joueur rejoue
+v.abOn = s.screen === 'abandon' && !!s.quit; const a = Math.max(0, s.refundAmt || 0); v.abTitle = tr ? 'Carte abandonnée' : 'Partie abandonnée'; v.abTxt = (s.abdReason ? s.abdReason + ' ' : '') + (tr ? 'Elle ne compte pas pour le tournoi. Vous pouvez en rejouer une.' : 'Elle ne compte pas.');
+v.abRows = [ { l: 'Jetons recrédités', v: '+ ' + f(a), cls: 'tl' } ]; v.abPerte = f(Math.max(0, 10000 - a)); v.abSolde = f(s.pts); v.abGoLbl = tr ? 'Rejouer une carte' : 'Nouvelle partie'; v.abOutLbl = tr ? 'Retour au tournoi' : 'Choisir un autre mode';
+const nav = (u) => { this._leaving = true; if (typeof window !== 'undefined' && window.location) { window.location.href = u; } };
+v.abGo = () => { if (s.abdMp) { nav(this.tourLink('classic')); return; } this.setState({ screen: 'table', gate: true, gateHide: false }); }; v.abOut = () => nav(tr ? (v.tourHref || this.tourLink(s.lg ? 'league' : 'tour')) : this.tourLink('mode'));
+if (v.abOn) { v.goTable = v.abGo; }
+return v;
 }
 gamePatch(v) {
 const s = this.state; if (!v || !s) { return v; }
@@ -646,7 +736,7 @@ if (this._resumeKick && typeof setTimeout !== 'undefined') { this._resumeKick = 
 this.autoWatch();
 const live = this.isLive(s); if (this._abdMsg && live) { this._abdMsg = ''; } const elim = !!(s.stacks && s.stacks[0] <= 0); const left = s.h ? 18 - s.h.hole + (s.h.phase === 'done' ? 0 : 1) : 0;
 v.gameLive = live; v.canFoldRest = live && !elim && !this._mpOn && !this._mpSend;
-v.foldRestTxt = 'Vous vous couchez pour ' + (left > 1 ? 'les ' + left + ' trous restants' : 'le dernier trou') + ' : ' + (s.h && s.h.phase !== 'done' ? 'le trou en cours compte comme un coup couché (score de votre combinaison + 1, sinon par + 4), les suivants par + 2. ' : 'chacun compte par + 2. ') + 'Votre score est enregistré tout de suite et vos ' + this.fmt(s.stacks ? s.stacks[0] : 0) + ' pts de jetons sont recrédités. Ce n’est pas un abandon.' + (s.tour ? ' Votre carte est déposée avec ce score.' : '');
+v.foldRestTxt = 'Vous vous couchez pour ' + (left > 1 ? 'les ' + left + ' trous restants' : 'le dernier trou') + ' : ' + (s.h && s.h.phase !== 'done' ? 'le trou en cours compte comme un coup couché (score de votre combinaison + 1, sinon par + 4), les suivants par + 2. ' : 'chacun compte par + 2. ') + 'Votre score compte. Votre bonus de jetons est fixé ' + (s.h && s.h.phase !== 'done' ? 'à la fin de ce trou' : 'maintenant') + ' et vos ' + this.fmt(s.stacks ? s.stacks[0] : 0) + ' pts de jetons sont recrédités. Ce n’est pas un abandon.' + (s.tour ? ' Votre carte est déposée avec ce score.' : '');
 v.hasLeave = !!s.leaveTo; v.leaveNote = s.leaveTo ? 'Vous allez quitter la table pour ' + this.leaveLabel(s.leaveTo) + ' : la partie en cours ne pourra pas être reprise.' : '';
 const to = s.leaveTo; const go = () => { if (to && typeof window !== 'undefined') { window.location.href = to; } };
 v.foldRestAct = () => { if (this.foldRest()) { go(); } };
@@ -658,16 +748,7 @@ v.saveClose = () => { const k = this.state; const d = (k.pseudoDraft || '').trim
   const m = typeof window !== 'undefined' && window.location ? /[?&]from=(tour|mode|league)\b/.exec(window.location.search || '') : null;
   if (m && !this.isLive(this.state)) { window.location.href = this.tourLink(m[1]); return; }
   const q = this.state; this.setState(q.quit ? { screen: 'table', gate: true, sheet: '' } : { screen: 'table', sheet: '' }); }; v.shFold = s.sheet === 'fold';
-const refund = () => { const k = this.state; if (!k.quit || k.refunded) { return; } const c = Math.max(0, k.stacks ? k.stacks[0] : 0);
-  if (this._mpQuit) { try { this._mpQuit(c); } catch (x) { /* multijoueur */ } }
-  let hist = k.hist; if (!k.tour && hist[0] && /abandonnée : mise perdue/.test(hist[0].a)) { hist = [ Object.assign({}, hist[0], { a: hist[0].a + ', jetons restants recrédités', d: '+' + this.fmt(c) + ' pts recrédités', cls: c ? 'hp' : 'hf' }) ].concat(hist.slice(1)); }
-  else if (c > 0) { hist = [ { a: (k.tour ? 'Carte abandonnée' : 'Partie abandonnée') + ' : jetons restants recrédités', t: 'À l’instant', d: '+' + this.fmt(c) + ' pts', e: '', cls: 'hp' } ].concat(hist); }
-  this.setState({ pts: k.pts + c, refunded: true, refundAmt: c, hist }); };
-if (typeof v.quitGame === 'function') { const q = v.quitGame; v.quitGame = () => { q(); refund(); this.gameClear(); go(); }; }
-if (typeof v.quitNow === 'function') { const q = v.quitNow; v.quitNow = () => { q(); refund(); this.gameClear(); go(); }; }
-if (s.tour && live && !elim) { v.quitNoElim = false; v.quitTour = true; v.quitTourTxt = 'Abandonner la carte : elle ne compte pas pour le tournoi et la mise de départ (10 000 pts) est perdue ; vos ' + this.fmt(s.stacks[0]) + ' pts de jetons sont recrédités. Vous pouvez rejouer une carte tant que le tour est ouvert.'; v.quitBtnLbl = 'Abandonner la carte'; }
-else if (live && !elim) { v.quitNoElim = false; v.quitTour = true; v.quitTourTxt = 'Quitter, c’est abandonner la partie : la mise de départ (10 000 pts) est perdue et la partie ne compte pas ; vos ' + this.fmt(s.stacks[0]) + ' pts de jetons restants sont recrédités (les jetons déjà misés sur le trou en cours restent dans le pot). Une nouvelle partie demandera une nouvelle mise de départ, avec votre accord.'; }
-else { v.quitTour = false; v.quitTourTxt = ''; }
+this.departPatch(v); // V94 : quitter la table, joueur sans jetons, écran après un abandon
 // Tournoi : 60 s pour jouer ; au bout de 3 tours d'affilée sans action, la carte est abandonnée (règle du 25/11/2026)
 const myTurn = !!(s.tour && live && s.h.phase === 'bet' && !s.aiPending && s.turnSeat === 0 && !(s.h.folded && s.h.folded[0]) && s.stacks[0] > 0);
 if (myTurn && typeof setTimeout !== 'undefined') { const key = [s.h.hole, s.h.round, s.h.pot, s.h.cur].join('|'); if (this._idleKey !== key) { clearTimeout(this._idleT); clearTimeout(this._cdT); clearInterval(this._cdI); this._idleKey = key; const ms = (typeof window !== 'undefined' && window.GREENCUT_IDLE_MS) || IDLE_MS; this._idleEnd = Date.now() + ms; this._idleT = setTimeout(() => { clearInterval(this._cdI); this.idleTimeout(key); }, ms);
@@ -769,10 +850,10 @@ tourStart() {
 let on = false; try { on = /[?&]tour=1/.test(window.location.search || '') || localStorage.getItem('greencut.tourgo') === '1'; localStorage.removeItem('greencut.tourgo'); } catch (x) { on = false; }
 let lg = ''; try { lg = localStorage.getItem('greencut.leaguego') || ''; const q = /[?&]league=([\w-]+)/.exec(window.location.search || ''); if (q) { lg = q[1]; } localStorage.removeItem('greencut.leaguego'); } catch (x) { lg = ''; }
 const ft = lg ? LEAGUE.findTour(lg) : null;
-if (ft) { if (!WALLET.saved()) { WALLET.set(WALLET.get()); } const w0 = WALLET.get(); return { tour: true, lg, course: ft.l.course, pts: w0.pts, fees: w0.fees, gate: true, fresh: true, hist: [] }; }
+if (ft) { if (!WALLET.saved()) { WALLET.set(WALLET.get()); } const w0 = WALLET.get(); return { tour: true, lg, course: ft.l.course, pts: w0.pts, fees: w0.fees, gate: true, fresh: true, hist: HIST.get() }; }
 if (!on) { return null; }
 if (!WALLET.saved()) { WALLET.set(WALLET.get()); }
-const w = WALLET.get(); return { tour: true, course: TOUR_CFG.course, pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: [] };
+const w = WALLET.get(); return { tour: true, course: TOUR_CFG.course, pts: w.pts, fees: w.fees, gate: true, fresh: true, hist: HIST.get() };
 }
 // Menu général commun (V42) : mêmes entrées, même ordre sur tous les écrans hors table
 navMenu(open, toggle) {
@@ -816,15 +897,17 @@ return pick('GreencutTour.dc.html', 'GreencutTourMobile.dc.html', 'GreencutTourM
 }
 tourHook(p, n) {
 if (!n) { return; }
+if (typeof document !== 'undefined' && p && Array.isArray(n.hist) && n.hist !== p.hist) { HIST.set(n.hist); } // V94 : l'historique du compte est gardé d'une page à l'autre
+this.departAttendu(n);
 // V83 : table à plusieurs : fin de partie (18 trous joués) -> multiplayer.js rend les jetons restants sur le solde, une seule fois
 if (this._mpEnd && n.h && n.hole >= 18 && n.h.phase === 'done' && Array.isArray(n.stacks)) { try { this._mpEnd(n); } catch (x) { /* solde local */ } }
 // V83 : à une table à plusieurs, le solde est tenu par multiplayer.js (mise prise au lancement, jetons restants recrédités à la fin)
 if (typeof document !== 'undefined' && !this._mpWallet && (n.tour || WALLET.saved()) && p && (n.pts !== p.pts || n.fees !== p.fees) && typeof n.pts === 'number') { WALLET.set({ pts: n.pts, fees: n.fees }); }
 if (!n.tour || n.tourDone || !n.h || n.h.hole < 18 || n.h.phase !== 'done' || !n.strokes || !n.strokes[0] || n.strokes[0].length < 18) { return; }
 const key = (n.games || 1) + ':' + (n.tourAt || 0); if (this._tourKey === key) { return; } this._tourKey = key;
-if (n.lg) { const S = LEAGUE.load(); const ft = LEAGUE.findTour(n.lg); const c2 = LEAGUE.depositCard(S, n.lg, { strokes: n.strokes[0], bonus: this.bonus(this.net(n))[0], nP: n.nP, chips: n.stacks[0] }); const b2 = ft ? LEAGUE.bestCard(S, ft.t, c2 ? c2.r : 0) : null;
+if (n.lg) { const S = LEAGUE.load(); const ft = LEAGUE.findTour(n.lg); const c2 = LEAGUE.depositCard(S, n.lg, { strokes: n.strokes[0], bonus: this.bonusAll(n)[0], nP: n.nP, chips: n.stacks[0] }); const b2 = ft ? LEAGUE.bestCard(S, ft.t, c2 ? c2.r : 0) : null;
   this.setState({ tourDone: true, tourCard: c2 ? { round: c2.r, net: c2.net, brut: c2.brut, bonus: c2.bonus, kept: b2 === c2 || (b2 && b2.net === c2.net && b2.dep === c2.dep), best: b2 ? b2.net : null, at: TOUR.hhmm(c2.dep) } : null }); return; }
-const T = TOUR.load(); const bn = this.bonus(this.net(n))[0];
+const T = TOUR.load(); const bn = this.bonusAll(n)[0];
 const c = TOUR.depositCard(T, { strokes: n.strokes[0], bonus: bn, nP: n.nP, chips: n.stacks[0] });
 const best = TOUR.bestCard(T, T.phase);
 const card = c ? { round: c.r, net: c.net, brut: c.brut, bonus: c.bonus, kept: best === c || (best && best.net === c.net && best.dep === c.dep), best: best ? best.net : null, at: TOUR.hhmm(c.dep) } : null;
@@ -835,7 +918,7 @@ v = this.tourPatch0(v); if (v && this._abdMsg) { if (typeof v.gateIntro === 'str
 }
 tourPatch0(v) {
 v = this.gamePatch(v);
-if (v && s0q(this.state)) { const k = this.state; v.gateIntro = 'Vous avez quitté la table : la mise de départ (10 000 pts) est perdue ; ' + (k.refundAmt ? 'vos ' + this.fmt(k.refundAmt) + ' pts de jetons restants sont recrédités.' : 'il ne vous restait aucun jeton à rendre.'); }
+if (v && s0q(this.state) && this.apresAbandon().screen !== 'abandon') { const k = this.state; v.gateIntro = 'Vous avez quitté la table : la mise de départ (10 000 pts) est perdue ; ' + (k.refundAmt ? 'vos ' + this.fmt(k.refundAmt) + ' pts de jetons restants sont recrédités.' : 'il ne vous restait aucun jeton à rendre.'); }
 const s = this.state; if (v) { v.modeBadge = 'MODE TOURNOI'; v.tourChipTip = 'Retour au tournoi (carte en cours non déposée si vous quittez la table)'; v.modeCls = s && s.tour ? (s.lg ? 'tourmode leaguemode' : 'tourmode') : 'classicmode'; v.modeHref = this.tourLink('mode'); v.classicHref = this.tourLink('classic'); v.lowFunds = !!(s && s.gate && s.pts < 10000 && (s.fees < 100 || s.expired)); v.lowLbl = 'Recharger le solde'; }
 if (!s || (!s.tour && !s.fresh)) { if (v) { v.tourOn = false; v.tourHref = this.tourLink('tour'); v.tourBackLbl = 'tournoi'; } return v; }
 if (s.tour && s.lg) { return this.leaguePatch(v); }
@@ -846,11 +929,11 @@ const c = s.tourCard; const st = s.pts >= 10000 ? 'Je confirme : 10 000 pts' : '
 if (s.gate) {
   if (!cp.ok) { v.gateTitle = 'Carte de tournoi impossible'; v.gateIntro = cp.why; v.gateTxt = ''; v.startCls = 'off'; v.startGame = () => {}; v.startLabel = 'Tour fermé'; }
   else if (s.tourDone && c) { v.gateTitle = 'Carte déposée au tournoi'; v.gateIntro = 'Tour ' + c.round + ' · net ' + U.signed(c.net) + ' (brut ' + U.signed(c.brut) + ', bonus de jetons ' + U.signed(c.bonus) + '), déposée à ' + c.at + '. ' + (c.kept ? 'Carte retenue pour ce jour.' : 'Votre meilleure carte du jour reste à ' + U.signed(c.best) + '.') + ' Vos jetons ont été recrédités. Vous pouvez rejouer une carte (nouvelle mise de 10 000 pts) ou revenir au tournoi.'; v.startLabel = st; }
-  else if (s.quit) { v.gateTitle = 'Carte abandonnée'; v.gateIntro = (s.abdReason || 'Vous avez quitté la table') + ' : la carte ne compte pas et la mise de 10 000 pts est perdue ; vos jetons sont recrédités. Vous pouvez rejouer une carte tant que le tour est ouvert.'; v.startLabel = st; }
+  else if (s.quit && this.apresAbandon().screen !== 'abandon') { v.gateTitle = 'Carte abandonnée'; v.gateIntro = (s.abdReason || 'Vous avez quitté la table') + ' : la carte ne compte pas et la mise de 10 000 pts est perdue ; vos jetons sont recrédités. Vous pouvez rejouer une carte tant que le tour est ouvert.'; v.startLabel = st; }
   else { v.gateTitle = 'Mode tournoi · carte du tour ' + T.phase; v.gateIntro = TOUR_CFG.name + ' · ' + TOUR_CFG.days[T.phase - 1] + '. Votre solde : ' + f(s.pts) + ' pts. Seule votre meilleure carte du jour (au net) compte.'; v.startLabel = st; }
   if (cp.ok && typeof v.startGame === 'function') { const go = v.startGame; v.startGame = () => { const k = this.state; const can = k.pts >= 10000 || (!k.expired && k.fees >= 100); const n = k.nP; go(); if (can) { const T2 = TOUR.load(); TOUR.dropCard(T2); TOUR.startCard(T2, n); } }; }
 }
-if (v.finalTxt !== undefined && s.tourDone && c) { v.finalTxt = (v.finalTxt ? v.finalTxt + ' ' : '') + 'Carte déposée au tournoi : net ' + U.signed(c.net) + (c.kept ? ' (retenue).' : ' (votre meilleure du jour reste ' + U.signed(c.best) + ').'); }
+if (v.finalTxt !== undefined && s.tourDone && c && v.finalTxt.indexOf('Carte déposée') < 0) { v.finalTxt = (v.finalTxt ? v.finalTxt + ' ' : '') + 'Carte déposée au tournoi : net ' + U.signed(c.net) + (c.kept ? ' (retenue).' : ' (votre meilleure du jour reste ' + U.signed(c.best) + ').'); }
 if (Array.isArray(v.nOpts)) { v.nOpts = v.nOpts.map((o) => Object.assign({}, o, { pick: () => { if (!this.state.gate) { return; } const k = this.state; this.setState(this.initial({ nP: Number(o.n), tour: true, course: TOUR_CFG.course, gate: true, fresh: true, pts: k.pts, fees: k.fees, hist: k.hist, soundOn: k.soundOn, sndVol: k.sndVol, av: k.av, pseudo: k.pseudo, pseudoDraft: k.pseudoDraft, club: k.club, ball: k.ball, level: k.level, help: k.help, tourDone: k.tourDone, tourCard: k.tourCard, sheet: '' })); } })); }
 if (v.lowFunds && v.gateIntro) { v.gateIntro += ' Solde insuffisant pour la mise : pour continuer le test, rechargez le solde de démonstration.'; }
 v.tourChip = 'TOURNOI · TOUR ' + Math.min(T.phase, 4); v.tourRound = String(Math.min(T.phase, 4)); v.tourChipLbl = '← tournoi · tour ' + v.tourRound;
@@ -865,22 +948,22 @@ const c = s.tourCard; const st = s.pts >= 10000 ? 'Je confirme : 10 000 pts' : '
 if (s.gate) {
   if (!cp.ok && !(s.tourDone && c)) { v.gateTitle = 'Carte de league impossible'; v.gateIntro = cp.why; v.gateTxt = ''; v.startCls = 'off'; v.startGame = () => {}; v.startLabel = 'Tour fermé'; }
   else if (s.tourDone && c) { v.gateTitle = 'Carte déposée · ' + t.name; v.gateIntro = 'Tour ' + c.round + ' · net ' + U.signed(c.net) + ' (brut ' + U.signed(c.brut) + ', bonus de jetons ' + U.signed(c.bonus) + '), déposée à ' + c.at + '. ' + (c.kept ? 'Carte retenue pour ce tour.' : 'Votre meilleure carte du tour reste à ' + U.signed(c.best) + '.') + ' Vos jetons ont été recrédités. Vous pouvez rejouer une carte tant que le tour est ouvert (nouvelle mise de 10 000 pts) ou revenir à la league pour voir le classement.'; v.startLabel = st; if (!cp.ok) { v.startCls = 'off'; v.startGame = () => {}; v.startLabel = 'Tour fermé'; } }
-  else if (s.quit) { v.gateTitle = 'Carte abandonnée'; v.gateIntro = (s.abdReason || 'Vous avez quitté la table') + ' : la carte ne compte pas et la mise de 10 000 pts est perdue ; vos jetons sont recrédités. Vous pouvez rejouer une carte tant que le tour est ouvert.'; v.startLabel = st; }
+  else if (s.quit && this.apresAbandon().screen !== 'abandon') { v.gateTitle = 'Carte abandonnée'; v.gateIntro = (s.abdReason || 'Vous avez quitté la table') + ' : la carte ne compte pas et la mise de 10 000 pts est perdue ; vos jetons sont recrédités. Vous pouvez rejouer une carte tant que le tour est ouvert.'; v.startLabel = st; }
   else { v.gateTitle = 'Mode league · carte du tour ' + r + (t.rounds > 1 ? ' sur ' + t.rounds : ''); v.gateIntro = t.name + ' · ' + crs.name + (l.holes === 9 ? ' (9 trous joués deux fois)' : '') + ', Par ' + LEAGUE.parOf(l) + ' · ' + LEAGUE.dayTxt(t.start, r - 1) + '. Votre solde : ' + f(s.pts) + ' pts. Vous pouvez jouer plusieurs cartes ce jour-là : seule la meilleure au net compte. Sans carte déposée avant la fin du tour : abandon (ABD).'; v.startLabel = st; }
   if (cp.ok && typeof v.startGame === 'function') { const go = v.startGame; v.startGame = () => { const k = this.state; const can = k.pts >= 10000 || (!k.expired && k.fees >= 100); const n = k.nP; go(); if (can) { const S2 = LEAGUE.load(); LEAGUE.dropCard(S2, k.lg); LEAGUE.startCard(S2, k.lg, n); } }; }
 }
-if (v.finalTxt !== undefined && s.tourDone && c) { v.finalTxt = (v.finalTxt ? v.finalTxt + ' ' : '') + 'Carte déposée en league : net ' + U.signed(c.net) + (c.kept ? ' (retenue).' : ' (votre meilleure du tour reste ' + U.signed(c.best) + ').'); }
+if (v.finalTxt !== undefined && s.tourDone && c && v.finalTxt.indexOf('Carte déposée') < 0) { v.finalTxt = (v.finalTxt ? v.finalTxt + ' ' : '') + 'Carte déposée en league : net ' + U.signed(c.net) + (c.kept ? ' (retenue).' : ' (votre meilleure du tour reste ' + U.signed(c.best) + ').'); }
 if (Array.isArray(v.nOpts)) { v.nOpts = v.nOpts.map((o) => Object.assign({}, o, { pick: () => { if (!this.state.gate) { return; } const k = this.state; this.setState(this.initial({ nP: Number(o.n), tour: true, lg: k.lg, course: l.course, gate: true, fresh: true, pts: k.pts, fees: k.fees, hist: k.hist, soundOn: k.soundOn, sndVol: k.sndVol, av: k.av, pseudo: k.pseudo, pseudoDraft: k.pseudoDraft, club: k.club, ball: k.ball, level: k.level, help: k.help, tourDone: k.tourDone, tourCard: k.tourCard, sheet: '' })); } })); }
 if (v.lowFunds && v.gateIntro) { v.gateIntro += ' Solde insuffisant pour la mise : pour continuer le test, rechargez le solde de démonstration.'; }
 return v;
 }
 settle() {
 const s = this.state; const fin = s.stacks[0]; const pts = s.pts + fin;
-const hist = [ { a: 'Partie ' + s.games + ' : retour des jetons', t: 'À l’instant', d: '+' + this.fmt(fin) + ' pts', e: '', cls: 'hp' } ].concat(s.hist);
+const hist = [ this.histFin(s, fin) ].concat(s.hist); // V94 : une seule ligne par partie terminée
 this.setState({ gate: true, pts, hist });
 }
 newGame(pts, hist) {
-const s = this.state; const g = (s.games || 1) + 1;
+const s = this.state; const g = 1 + (hist || []).reduce((m, x) => { const q = /^(?:Partie|Carte) (\d+)/.exec((x && x.a) || ''); return q ? Math.max(m, Number(q[1])) : m; }, s.fresh ? 0 : (s.games || 1)); // V94 : la première partie est la « Partie 1 »
 const keep = { tour: !!s.tour, lg: s.tour ? (s.lg || '') : '', tourAt: s.tour ? Date.now() : 0, course: s.course, nP: s.nP, soundOn: s.soundOn, sndVol: s.sndVol, av: s.av, pseudo: s.pseudo, pseudoDraft: s.pseudoDraft, club: s.club, ball: s.ball, golf: s.golf, league: s.league, level: s.level, help: s.help, expired: s.expired, fees: s.fees, dir: s.dir, amt: s.amt, games: g, gate: false, finishedEarly: false, reload: false, screen: 'table', pts: pts - 10000, hist: [ { a: 'Partie ' + g + ' : mise de départ', t: 'À l’instant', d: '−10 000 pts', e: '', cls: 'hf' } ].concat(hist) };
 this.setState(this.initial(keep));
 }
@@ -888,7 +971,7 @@ bonus(stacks) {
 const table = [-4, -2, -1, 2, 2, 2, 2, 2]; return stacks.map((v) => table[stacks.filter((x) => x > v).length]);
 }
 board(mode) {
-const s = this.state; const P = this.pars(); const finished = s.strokes[0].length >= 18; const bn = this.bonus(this.net(s));
+const s = this.state; const P = this.pars(); const finished = s.strokes[0].length >= 18; const bn = this.bonusAll(s);
 const nm = this.displayName(); const rows = [];
 const names = [nm].concat(this.oppNames()); const brands = [SB.marque(s.club)].concat(this.oppBrands());
 for (let i = 0; i < NP; i++) {
@@ -898,7 +981,7 @@ const net = sum + (played > 0 ? bn[i] : 0);
 const lastRel = played ? ((isFinite(s.strokes[i][played - 1]) ? s.strokes[i][played - 1] : P[played - 1] + UNPLAYED) - P[played - 1]) : null;
 let back = 0; let backAbs = 0; for (let k = 9; k < played; k++) { const sv = isFinite(s.strokes[i][k]) ? s.strokes[i][k] : P[k] + UNPLAYED; back += sv - P[k]; backAbs += sv; }
 const abd = (s.h && s.h.ab && s.h.ab[i]) || 0;
-rows.push({ i, bonus0: played > 0, name: names[i], brand: brands[i], played, brut, sum, net, bonus: bn[i], last: lastRel, stack: s.stacks[i], back, backAbs, abd });
+rows.push({ i, bonus0: played > 0, name: names[i], brand: brands[i], played, brut, sum, net, bonus: bn[i], last: lastRel, stack: s.stacks[i], back, backAbs, abd, elim: (!abd && s.stacks[i] <= 0 && s.h && s.h.eh && s.h.eh[i]) || 0 });
 }
 const sb = (mode || s.sortBy) === 'brut' ? 'sum' : 'net'; const ob = sb === 'sum' ? 'back' : 'sum'; const tb3 = sb === 'sum' ? 'net' : 'back';
 rows.sort((a, b) => ((a.abd ? 1 : 0) - (b.abd ? 1 : 0)) || (a.abd && b.abd ? a.i - b.i : 0) || (a[sb] - b[sb]) || (a[ob] - b[ob]) || (a[tb3] - b[tb3]) || (b.stack - a.stack));
@@ -967,6 +1050,8 @@ const TOUR_CFG = {
 };
 const TOUR_Q = [-15, -3, 0, 2, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18, 20, 22, 25, 28, 34]; // brut / par sur 2 000 cartes simulées par le moteur (V37)
 // Profil du joueur (V52) : avatar, marques, golf de rattachement et ligue, gardés sur l'appareil
+// V94 : texte reçu d'un autre joueur : une seule ligne, 40 caractères au plus (les pages l'affichent comme du texte simple)
+const texteCourt = (x) => (typeof x === 'string' ? Array.from(x.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 40).join('') : '');
 const PROFILE_KEY = 'greencut.profil';
 const PROFILE_DEF = { av: 0, club: 'Titleist', ball: 'Pro V1', golf: 0, league: 0 };
 const GOLF_NAMES = ['']; // V61 : + les 3 golfs des leagues de démonstration
@@ -996,6 +1081,8 @@ const WALLET = {
   demo: WALLET_DEMO,
   low(w) { w = w || this.get(); return w.pts < 10000 && w.fees < 100; }
 };
+// V94 : historique du compte (mises, résultats, conversions), gardé sur l'appareil
+const HIST = { KEY: 'greencut.hist', get() { const L = tourStore.get(this.KEY); return Array.isArray(L) ? L.filter((x) => x && typeof x.a === 'string').slice(0, 30) : []; }, set(L) { tourStore.set(this.KEY, L.slice(0, 30)); } };
 const TOUR = {
   cfg: TOUR_CFG,
   signed(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : '−' + Math.abs(n)); },
@@ -1623,6 +1710,12 @@ window.GreencutEngine = {
   tour: TOUR,
   league: LEAGUE,
   wallet: WALLET,
+  hist: HIST,
+  texteCourt,
+  // V94 : golf et balle envoyés avec ma place à une table à plusieurs
+  maCarte() { const p = profileGet(); return { golf: GOLF_NAMES[p.golf] || '', ball: '' }; },
+  // V94 : message du Mode de jeu après un départ sans jetons (montré une fois)
+  departMsg() { try { const d = JSON.parse(sessionStorage.getItem('greencut.parti') || 'null'); sessionStorage.removeItem('greencut.parti'); return d && Date.now() - d.t < 600000 ? d : null; } catch (x) { return null; } },
   fav: FAV,
   pseudo: PSEUDO,
   inv: INV,

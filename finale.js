@@ -153,7 +153,8 @@
     // finale nationale : le brut trou par trou est gardé avec la carte (tr), avec le par du parcours (pa)
     return F.reg.maj(id, Object.assign({ e: 'fini', at: t, brut: o.brut, bonus: o.bonus, net: o.brut + o.bonus, nP: o.nP || 6, du: Math.max(0, Math.round((Date.now() - (c.ouvert || c.r0)) / 1000)) /* depuis l’ouverture de la table */ }, o.tr ? { tr: o.tr, pa: o.pa } : {}));
   };
-  F.abandonner = function (id, motif) { return enCoursId(id) ? F.reg.maj(id, { e: 'ab', at: Q.maintenant(), motif: motif || 'abandon' }) : null; };
+  F.abandonner = function (id, motif) { // S22 : sj = le joueur n'avait plus de jetons et n'a pas touché « Quitter »
+    var c = enCoursId(id); if (!c) { return null; } var o = { e: 'ab', at: Q.maintenant(), motif: motif || 'abandon' }; if (motif !== 'bouton') { var sj = F.inst ? SB.sansJetons(F.inst) : (c.sj || 0); if (sj) { o.sj = sj; } } return F.reg.maj(id, o); };
   // partie arrêtée : rendue si le joueur était encore là, avec d'autres vrais joueurs ; seul vrai joueur : abandon, jamais rendue
   F.interrompue = function (id) { var c = enCoursId(id); if (!c) { return null; } return c.vj > 1 ? F.reg.maj(id, { e: 'rendue', at: Q.maintenant() }) : F.abandonner(id, 'fermee'); };
 
@@ -309,7 +310,7 @@
       var t = Date.now(); var trou = t - dernier; dernier = t;
       if (trou >= veille) { F.perdre('veille'); return; }
       if (F.horsLigne()) { coupe = coupe || t; if (t - coupe >= veille) { F.perdre('reseau'); return; } } else { coupe = 0; }
-      m.vie = t; var r = F.reg.lire(); r.cartes.forEach(function (x) { if (x.id === m.id) { x.vie = t; } }); F.reg.ecrire(r);
+      m.vie = t; var r = F.reg.lire(); r.cartes.forEach(function (x) { if (x.id === m.id) { x.vie = t; x.sj = F.inst ? SB.sansJetons(F.inst) : 0; } }); F.reg.ecrire(r);
     }, 1000);
     W.addEventListener('pagehide', function () {
       var m = maCarte(); if (m && m.e === 'cours') { F.abandonner(m.id, 'fermee'); }
@@ -339,13 +340,14 @@
     if (!F.table || !n || inst._sbParti) { return; } F.inst = inst; var c = maCarte(); if (!c || c.e !== 'cours') { return; }
     // partie arrêtée : si c'est mon réseau qui est coupé, c'est un abandon (point A) ; sinon la carte m'est rendue
     if (n.mpStop) { if (F.horsLigne && F.horsLigne()) { F.abandonner(c.id, 'reseau'); } else { F.interrompue(c.id); } return; }
-    var abd = !!(n.mpAbd || (n.h && Array.isArray(n.h.ab) && n.h.ab[0]));
+    var abd = !!(n.mpAbd || n.mpAtt || n.mpParti || (n.h && Array.isArray(n.h.ab) && n.h.ab[0]));
     if (abd || (n.quit && p && !p.quit)) { F.abandonner(c.id, abd ? 'absent' : 'bouton'); return; }
     if (n.h && n.h.hole >= 18 && n.h.phase === 'done' && n.strokes && n.strokes[0] && n.strokes[0].length >= 18) {
       terminer(inst, n); inst.setState({ sbFinale: Date.now() });
     }
   };
   F.MOTIFS = { fermee: 'La page a été fermée pendant la partie.', veille: 'Votre téléphone s’est mis en veille pendant la partie.', reseau: 'Le réseau a été perdu pendant la partie.', absent: 'Vous n’étiez plus à la table.', bouton: 'Vous avez abandonné cette carte.' };
+  F.sansTxt = function (c) { return c.motif === 'fermee' ? SB.SANS_QUITTER[c.sj] : (F.MOTIFS[c.motif] || '').replace(/\.$/, '') + (c.sj === 2 ? ', pendant votre tapis' : ', et vous n’aviez plus de jetons : sans « Quitter », votre score n’est pas enregistré'); };
   F.RENDUE = 'Partie interrompue : cette carte ne compte pas, elle vous est rendue.';
   // ce qu'il reste à faire après une carte
   F.resteTxt = function (n) {
@@ -360,7 +362,7 @@
     var retour = function () { W.location.href = O.page; }; v.replay = retour;
     if (v.quitTour && typeof v.quitTourTxt === 'string') { v.quitTourTxt = 'Cette carte sera perdue : elle ne comptera pas et elle utilise une de vos deux possibilités du jour (tour ' + c.n + '). Les jetons disparaissent, rien n’est crédité.'; SB.quitterCarte(v); }
     if (k.mpStop || c.e === 'rendue') { if (typeof v.tableMsg === 'string') { v.tableMsg = F.RENDUE; } if (typeof v.turnTxt === 'string') { v.turnTxt = c.e === 'rendue' ? 'Partie interrompue : carte rendue' : 'Partie interrompue : cette carte ne compte pas'; } }
-    else if (c.e === 'ab' && typeof v.tableMsg === 'string' && !k.quit) { v.tableMsg = 'Abandon : cette carte ne compte pas et utilise une de vos deux possibilités. ' + F.resteTxt(c.n); }
+    else if (c.e === 'ab' && typeof v.tableMsg === 'string' && !k.quit) { v.tableMsg = (c.sj && c.motif !== 'bouton' ? 'Éliminé : ' : 'Abandon : ') + 'cette carte ne compte pas et utilise une de vos deux possibilités. ' + F.resteTxt(c.n); }
     var x = F.tour(c.n); var tard = c.e === 'fini' && c.at > x.fin; var dep = '';
     if (c.e === 'fini') {
       var b = F.meilleure(F.reg.cartes(), c.n); dep = tard ? 'Carte terminée après 23 h 59 (heure de Paris) : elle ne compte pas.' :
@@ -374,7 +376,7 @@
     }
     v.startGame = retour; v.startLabel = 'Retour à ma finale'; v.startCls = '';
     if (c.e === 'fini') { v.gateTitle = tard ? 'Carte trop tardive' : 'Carte déposée · tour ' + c.n; v.gateIntro = 'Net ' + Q.sg(c.net) + ' (brut ' + Q.sg(c.brut) + ', bonus de jetons ' + Q.sg(c.bonus) + '). ' + dep + ' ' + F.resteTxt(c.n); }
-    else { v.gateTitle = 'Carte abandonnée'; v.gateIntro = (F.MOTIFS[c.motif] || '') + ' Cette carte ne compte pas et utilise une de vos deux possibilités. ' + F.resteTxt(c.n); }
+    else { v.gateTitle = c.sj && c.motif !== 'bouton' ? 'Carte non enregistrée' : 'Carte abandonnée'; v.gateIntro = (c.sj && c.motif !== 'bouton' ? F.sansTxt(c) + '.' : F.MOTIFS[c.motif] || '') + ' Cette carte ne compte pas et utilise une de vos deux possibilités. ' + F.resteTxt(c.n); }
     if (typeof v.turnTxt === 'string') { v.turnTxt = 'Carte terminée : touchez « Retour à ma finale »'; }
     return v;
   };
@@ -414,7 +416,7 @@
   F.minutes = function (s) { return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0'); };
   // état d'une carte du joueur, en mots simples
   F.carteTxt = function (c, compte) {
-    if (c.e === 'cours') { return 'carte en cours'; } if (c.e === 'ab') { return 'carte abandonnée · ne compte pas'; } if (c.e === 'rendue') { return 'partie interrompue · carte rendue'; }
+    if (c.e === 'cours') { return 'carte en cours'; } if (c.e === 'ab') { return (c.sj && c.motif !== 'bouton' ? F.sansTxt(c) : 'carte abandonnée') + ' · ne compte pas'; } if (c.e === 'rendue') { return 'partie interrompue · carte rendue'; }
     if (!fiables([c], (SB.compte && SB.compte() || {}).region).length) { return 'reçue après 0 h 15 · ne compte pas'; }
     var x = F.tour(c.n); if (c.at > x.fin || c.at < x.debut) { return 'terminée après 23 h 59 · ne compte pas'; }
     return 'brut ' + Q.sg(c.brut) + ' · bonus de jetons ' + Q.sg(c.bonus) + (compte == null ? '' : ' · ' + (compte ? 'compte' : 'ne compte pas'));

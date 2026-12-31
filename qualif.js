@@ -217,29 +217,34 @@
     return !!Q.registre.deposer({ id: id, at: t, golf: m.golf, brut: brut, bonus: bonus, net: brut + bonus, ab: false, nP: n.nP || 6, tb: m.code || '' });
   };
   Q.crochet = function (inst, p, n) {
-    if (!n || inst._sbParti) { return; }
+    if (!n || inst._sbParti) { return; } Q.inst = inst;
     var m = Q.enCours(n, inst); if (!m) { return; }
     // carte jouée en ligne : fermer ou quitter la page la fait perdre, le navigateur demande donc une confirmation (comme en finale)
     Q.quitter = !!(m.code && n.h && !n.gate && !n.quit && !n.mpAbd && !n.mpStop && !(n.h.hole >= 18 && n.h.phase === 'done'));
     var g = n.games || 1; var t = Q.maintenant();
     // carte terminée (18 trous, y compris « Me coucher pour le reste » et plus de jetons) : déposée une seule fois
     // S08 : jamais pour une carte abandonnée (3 tours sans action, page fermée : place vide) ni pour une partie interrompue
-    var abd = !!(n.mpAbd || n.mpStop || (n.h && Array.isArray(n.h.ab) && n.h.ab[0]));
+    var abd = !!(n.mpAbd || n.mpAtt || n.mpParti || n.mpStop || (n.h && Array.isArray(n.h.ab) && n.h.ab[0]));
     if (n.h && n.h.hole >= 18 && n.h.phase === 'done' && n.strokes && n.strokes[0] && n.strokes[0].length >= 18 && !n.quit && !abd) {
       var id = m.debut + ':' + g; if (inst._sbQ === id) { return; } inst._sbQ = id;
       if (Q.registre.lire().some(function (x) { return x.id === id; })) { return; }
       if (Q.etat(t) !== 'ouvert') { inst.setState({ sbCarte: { g: g, refus: Q.etat(t) } }); return; }
-      var brut = brutDe(inst, n); var bonus = 0; try { bonus = inst.bonus(inst.net(n))[0] || 0; } catch (e) { bonus = 0; }
+      var brut = brutDe(inst, n); var bonus = SB.bonusTable(inst, n); // S22 : bonus fixé au départ (« Me coucher », « Terminer maintenant »)
       var carte = Q.registre.deposer({ id: id, at: t, golf: m.golf, brut: brut, bonus: bonus, net: brut + bonus, ab: false, nP: n.nP || 6, tb: m.code || '' });
       if (carte) { var b = Q.bilan(Q.registre.lire(), Q.FIN); inst.setState({ sbCarte: { g: g, net: carte.net, brut: brut, bonus: bonus, at: t, compte: b.meilleures.some(function (x) { return x.id === id; }), n: b.n, total: b.total, manque: b.manque } }); }
       return;
     }
     // carte abandonnée (« Abandonner cette carte » pendant la partie) : gardée dans « Mes cartes », elle ne compte pas
-    if ((n.quit && p && !p.quit && p.h && !p.gate) || (abd && m.code && !(p && (p.mpAbd || p.mpStop || (p.h && Array.isArray(p.h.ab) && p.h.ab[0]))))) {
+    if ((n.quit && p && !p.quit && p.h && !p.gate) || (abd && m.code && !(p && (p.mpAbd || p.mpAtt || p.mpParti || p.mpStop || (p.h && Array.isArray(p.h.ab) && p.h.ab[0]))))) {
       var ida = m.debut + ':' + g + ':ab'; if (inst._sbQ === ida) { return; } inst._sbQ = ida;
       Q.registre.deposer({ id: ida, at: t, golf: m.golf, brut: null, bonus: null, net: null, ab: true, nP: n.nP || 6 });
     }
   };
+  // S22 (choix 2 de Cédric) : page fermée sans jetons sans toucher « Quitter » : la carte ne compte pas, et « Mes cartes » dit pourquoi
+  W.addEventListener && W.addEventListener('pagehide', function () {
+    var i = Q.inst; var sj = Q.quitter && i && !i._sbParti ? SB.sansJetons(i) : 0; var m = sj && Q.enCours(i.state, i); if (!m) { return; }
+    Q.registre.deposer({ id: m.debut + ':' + (i.state.games || 1) + ':ab', at: Q.maintenant(), golf: m.golf, brut: null, bonus: null, net: null, ab: true, nP: i.state.nP || 6, sj: sj });
+  });
   W.addEventListener && W.addEventListener('beforeunload', function (e) { if (Q.quitter) { e.preventDefault(); e.returnValue = ''; } });
   // textes de la table pendant une carte de qualification (les autres textes restent ceux du Practice)
   Q.vue = function (inst, v) {
@@ -315,7 +320,7 @@
   // o.etiq : « compte » / « ne compte pas » ; o.ko : carte grisée
   Q.carteLi = function (c, o) {
     o = o || {}; var g = SB.golf && SB.golf(c.golf); var nom = SB.esc(g ? g.nom : 'Parcours');
-    if (c.ab) { return '<li class="ko"><span class="g">' + nom + '</span><small>' + SB.esc(Q.jour(c.at)) + ' · carte abandonnée · ne compte pas</small><span class="nt">—</span></li>'; }
+    if (c.ab) { return '<li class="ko"><span class="g">' + nom + '</span><small>' + SB.esc(Q.jour(c.at)) + ' · ' + (c.sj ? SB.esc(SB.SANS_QUITTER[c.sj]) + ' : cette carte ne compte pas' : 'carte abandonnée · ne compte pas') + '</small><span class="nt">—</span></li>'; }
     return '<li' + (o.ko ? ' class="ko"' : '') + '><span class="g">' + nom + '</span><small>' + SB.esc(Q.jour(c.at)) + ' · brut ' + Q.sg(c.brut) + ' · bonus de jetons ' + Q.sg(c.bonus) +
       (o.etiq ? ' · <b>' + o.etiq + '</b>' : '') + '</small><span class="nt">' + Q.sg(c.net) + '<small>net</small></span></li>';
   };
